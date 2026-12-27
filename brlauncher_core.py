@@ -1,0 +1,2059 @@
+"""BlackRiver Launcher — cœur autonome (hors BlackRiver Workspace).
+
+Gère deux familles de moteurs avec des ports et des espaces d'état dédiés :
+
+* Halogen Flash : conteneur podman `blackriver-launcher-halogen`, API 8741,
+  volume de modèles Workspace monté en lecture seule (aucun téléchargement).
+* DeepRiver Flash Server : profil `start.sh`/`stop.sh` avec un fichier de
+  configuration dédié, RUN_DIR/LOG_DIR/CACHE_DISK isolés, API 8092.
+
+Le launcher n'arrête, n'adopte et ne modifie jamais un processus ou un
+conteneur qu'il n'a pas lui-même créé et enregistré (identité + starttime /
+ID + labels). Toutes les vérifications mémoire/GTT et de coexistence sont en
+lecture seule.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import re
+import shlex
+import socket
+import stat as stat_module
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable
+
+GIB = 1024 ** 3
+
+WORKSPACE_CONTAINER = "blackriver-halogen-flash"
+WORKSPACE_HALOGEN_PORT = 8731
+WORKSPACE_DEEPRIVER_PORT = 8091
+
+LAUNCHER_LABEL_KEY = "ai.blackriver.launcher"
+LAUNCHER_LABEL_VALUE = "blackriver-launcher"
+VARIANT_LABEL_KEY = "ai.blackriver.launcher.variant"
+INSTANCE_LABEL_KEY = "ai.blackriver.launcher.instance"
+
+HALOGEN_INTERNAL_API_PORT = 8731
+HALOGEN_CONTEXT_PROFILES: dict[str, dict[str, int]] = {
+    "native": {"context": 262144, "max_tok": 32768, "yarn": 0},
+    "1m": {"context": 1048576, "max_tok": 8192, "yarn": 4},
+}
+
+DSH_HALOGEN_PROVIDER = "blackriver-launcher-halogen"
+DSH_DEEPRIVER_PROVIDER = "blackriver-launcher-deepriver"
+DSH_API_KEY_ENV = "BLACKRIVER_LOCAL_API_KEY"
+DSH_MAX_TOKENS = 32768
+DSH_CONTEXT_WINDOW = 1048576
+# Plafond des timers JavaScript (setTimeout 32 bits). Utilisé pour les délais
+# DSH (idle SSE, timeout de requête, appels d'outils MCP) afin qu'aucune
+# inférence ou aucun rendu long ne soit interrompu par un timeout arbitraire.
+DSH_MAX_TIMER_DELAY_MS = 2147483647
+# Délais d'inactivité SSE : un prefill 1M ou une file d'attente sur un slot
+# unique peut dépasser le défaut DSH de 300 000 ms (5 min), ce qui provoquait
+# des « pi-ai stream idle timeout » pendant les longues requêtes.
+DSH_HALOGEN_STREAM_IDLE_TIMEOUT_MS = DSH_MAX_TIMER_DELAY_MS
+DSH_DEEPRIVER_STREAM_IDLE_TIMEOUT_MS = DSH_MAX_TIMER_DELAY_MS
+DSH_REQUEST_TIMEOUT_MS = DSH_MAX_TIMER_DELAY_MS
+DSH_REASONING_EFFORTS: dict[str, str | None] = {
+    "off": None,
+    "minimal": "minimal",
+    "low": "low",
+    "medium": "medium",
+    "high": "high",
+    "xhigh": "xhigh",
+    "max": "max",
+}
+
+
+class LauncherError(RuntimeError):
+    """Erreur fonctionnelle présentable à l'utilisateur."""
+
+
+# ---------------------------------------------------------------------------
+# Chemins et configuration
+# ---------------------------------------------------------------------------
+
+def launcher_dir() -> Path:
+    override = os.environ.get("BRLAUNCHER_HOME", "").strip()
+    if override:
+        return Path(override).expanduser().resolve()
+    return Path(__file__).resolve().parent
+
+
+def state_dir() -> Path:
+    return launcher_dir() / "state"
+
+
+def config_path() -> Path:
+    return launcher_dir() / "config" / "launcher.json"
+
+
+def catalog_path() -> Path:
+    return launcher_dir() / "catalog" / "halogen-variants.json"
+
+
+def default_halogen_model_dir() -> Path:
+    override = os.environ.get("BRLAUNCHER_HALOGEN_MODEL_DIR", "").strip()
+    if override:
+        return Path(override).expanduser()
+    return Path.home() / "BlackRiver-Halogen" / "models"
+
+
+def default_config() -> dict[str, Any]:
+    return {
+        "halogen": {
+            "container_name": "blackriver-launcher-halogen",
+            "api_port": 8741,
+            "context_profile": "1m",
+            "kv_slots": 1,
+            "kv_pool_positions": None,
+            "kv8": False,
+            "vision": None,
+            "prefill_max_tok": None,
+            "prompt_cache_dir": "",
+            "stop_timeout_s": 120,
+        },
+        "deepriver": {
+            "server_dir": str(Path.home() / "BlackRiver-DeepRiver-Flash-Server"),
+            "config_file": str(launcher_dir() / "config" / "deepriver.launcher.env"),
+            "host": "127.0.0.1",
+            "port": 8092,
+            "stop_timeout_s": 120,
+        },
+        "guards": {
+            "ram_headroom_gib": 4.0,
+            "gtt_headroom_gib": 2.0,
+        },
+        # 0 = aucune limite (les longues inférences et rendus ne doivent jamais
+        # être interrompus par un délai arbitraire). Une valeur positive reste
+        # un plafond explicite.
+        "gateway": {
+            "host": "127.0.0.1",
+            "port": 8740,
+            "idle_ttl_s": 600,
+            "startup_timeout_s": 0,
+            "request_timeout_s": 0,
+            "queue_timeout_s": 0,
+            "lease_drain_timeout_s": 0,
+            "gpu_release_timeout_s": 0,
+            "mcp_port": 8743,
+            "autostart": True,
+            "default_halogen_key": "",
+            "default_deepriver_profile": "flash",
+        },
+        "npu": {
+            "enabled": True,
+            "container_name": "blackriver-launcher-npu-worker",
+            "port": 8742,
+            "model_dir": "",
+            "image": "",
+            "keep_warm": ["qwen3-asr-0.6b"],
+            "keep_warm_ttl_s": 600,
+            "choices": {},
+            "startup_timeout_s": 0,
+            "request_timeout_s": 0,
+        },
+        "riverflash": {
+            "freefield_dir": str(Path.home() / "freefield"),
+            "mcp_url": "",
+            "workflow_id": "h3-ref2va-riverflash",
+            "start_timeout_s": 0,
+            "job_timeout_s": 0,
+            "submit_timeout_s": 0,
+            "poll_interval_s": 5.0,
+            "stop_after_render": True,
+            "keep_warm": False,
+            "keep_warm_ttl_s": 600,
+            "comfyui_root": "",
+        },
+        # Harness DSH (DeepSeek Harness) : serveur web autonome, sans bail GPU.
+        # Le launcher le gère comme un service (démarrage/arrêt/détection/update)
+        # et réserve son port pour éviter toute interférence avec les autres engines.
+        "harness": {
+            "dir": str(Path.home() / "deepseek-harness"),
+            "port": 3080,
+            "stop_timeout_s": 30,
+            "start_timeout_s": 120,
+        },
+    }
+
+
+def _deep_merge(base: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
+    out = dict(base)
+    for key, value in patch.items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = _deep_merge(out[key], value)
+        else:
+            out[key] = value
+    return out
+
+
+def load_config() -> dict[str, Any]:
+    cfg = default_config()
+    path = config_path()
+    if path.is_file():
+        try:
+            loaded = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as error:
+            raise LauncherError(f"Configuration illisible ({path}) : {error}") from error
+        if not isinstance(loaded, dict):
+            raise LauncherError(f"Configuration invalide ({path}) : objet JSON attendu")
+        cfg = _deep_merge(cfg, loaded)
+    return cfg
+
+
+def save_config(cfg: dict[str, Any]) -> None:
+    path = config_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _atomic_write_json(path, cfg)
+
+
+def _atomic_write_json(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            json.dump(value, handle, ensure_ascii=False, indent=2)
+            handle.write("\n")
+        os.replace(tmp, path)
+    finally:
+        try:
+            os.unlink(tmp)
+        except FileNotFoundError:
+            pass
+
+
+def read_state(name: str) -> dict[str, Any] | None:
+    path = state_dir() / name
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        return value if isinstance(value, dict) else None
+    except FileNotFoundError:
+        return None
+    except Exception:
+        return None
+
+
+def write_state(name: str, value: dict[str, Any]) -> None:
+    _atomic_write_json(state_dir() / name, value)
+
+
+def remove_state(name: str) -> None:
+    try:
+        (state_dir() / name).unlink()
+    except FileNotFoundError:
+        pass
+
+
+def active_gateway_lease() -> dict[str, Any] | None:
+    """Bail GPU actif écrit par le daemon gateway (source partagée avec l'adoption)."""
+    record = read_state("gateway-lease.json")
+    if not isinstance(record, dict):
+        return None
+    lease = record.get("lease") if isinstance(record.get("lease"), dict) else record
+    if str(lease.get("state") or "") != "active":
+        return None
+    if not str(lease.get("owner") or "").strip():
+        return None
+    return lease
+
+
+def _now_iso() -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z")
+
+
+# ---------------------------------------------------------------------------
+# Utilitaires semver / fichiers / système
+# ---------------------------------------------------------------------------
+
+def semver_parts(value: str | None) -> tuple[int, int, int] | None:
+    match = re.match(r"^v?(\d+)\.(\d+)\.(\d+)$", str(value or "").strip())
+    if not match:
+        return None
+    return int(match.group(1)), int(match.group(2)), int(match.group(3))
+
+
+def compare_semver(a: str | None, b: str | None) -> int:
+    pa, pb = semver_parts(a), semver_parts(b)
+    if pa is None or pb is None:
+        sa, sb = str(a or ""), str(b or "")
+        return (sa > sb) - (sa < sb)
+    return (pa > pb) - (pa < pb)
+
+
+def _max_version(*values: str | None) -> str:
+    result = ""
+    for value in values:
+        if not value:
+            continue
+        if not result or compare_semver(value, result) > 0:
+            result = value
+    return result
+
+
+def _file_bytes(path: Path) -> int:
+    try:
+        info = os.stat(path)
+        return info.st_size if stat_module.S_ISREG(info.st_mode) else 0
+    except OSError:
+        return 0
+
+
+def _verified_bundle_file(path: Path, file_entry: dict[str, Any] | None) -> bool:
+    if not file_entry:
+        return False
+    try:
+        info = os.stat(path)
+    except OSError:
+        return False
+    if not stat_module.S_ISREG(info.st_mode) or info.st_size != file_entry.get("size"):
+        return False
+    try:
+        receipt = json.loads(Path(str(path) + ".verified.json").read_text(encoding="utf-8"))
+        identity = receipt.get("identity")
+        if isinstance(identity, str):
+            identity = json.loads(identity)
+        if not isinstance(identity, dict):
+            return False
+        if identity.get("sha256") != file_entry.get("sha256"):
+            return False
+        if identity.get("size") != file_entry.get("size"):
+            return False
+        if receipt.get("size") != info.st_size:
+            return False
+        receipt_mtime = float(receipt.get("mtimeMs"))
+        if abs(receipt_mtime - info.st_mtime * 1000.0) > 0.5:
+            return False
+        return True
+    except Exception:
+        return False
+
+
+def timeout_or_none(value: Any) -> float | None:
+    """Normalise un délai en secondes : None/0/négatif/non fini => illimité (None)."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(seconds) or seconds <= 0:
+        return None
+    return seconds
+
+
+def run_cmd(
+    cmd: list[str],
+    *,
+    timeout: float | None = 30.0,
+    cwd: str | Path | None = None,
+    env: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    """Exécute une commande sans shell et renvoie un résultat structuré."""
+    try:
+        completed = subprocess.run(
+            cmd,
+            cwd=str(cwd) if cwd else None,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            errors="replace",
+            timeout=timeout,
+        )
+        return {
+            "code": completed.returncode,
+            "stdout": completed.stdout or "",
+            "stderr": completed.stderr or "",
+            "timed_out": False,
+        }
+    except FileNotFoundError:
+        return {"code": 127, "stdout": "", "stderr": f"commande introuvable : {cmd[0]}", "timed_out": False}
+    except subprocess.TimeoutExpired as error:
+        return {
+            "code": 124,
+            "stdout": (error.stdout or "") if isinstance(error.stdout, str) else "",
+            "stderr": f"délai dépassé ({timeout}s) : {' '.join(shlex.quote(str(c)) for c in cmd[:4])}",
+            "timed_out": True,
+        }
+
+
+def _tail(text: str, limit: int = 4000) -> str:
+    text = (text or "").strip()
+    return text if len(text) <= limit else text[-limit:]
+
+
+# ---------------------------------------------------------------------------
+# Catalogue Halogen et disponibilité (port Python de halogen-weights.mjs)
+# ---------------------------------------------------------------------------
+
+def load_catalog() -> dict[str, Any]:
+    path = catalog_path()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise LauncherError(f"Catalogue Halogen illisible ({path}) : {error}") from error
+    if not isinstance(data, dict) or not isinstance(data.get("variants"), dict):
+        raise LauncherError(f"Catalogue Halogen invalide ({path})")
+    return data
+
+
+def halogen_checkpoint_name(variant: dict[str, Any]) -> str:
+    return variant.get("localCheckpoint") or variant.get("checkpoint") or ""
+
+
+def halogen_draft(variant: dict[str, Any]) -> dict[str, Any]:
+    draft = variant.get("draft_default")
+    if not isinstance(draft, dict) or "error" in draft:
+        message = draft.get("error") if isinstance(draft, dict) else "draft absent"
+        raise LauncherError(f"Draft par défaut indisponible pour {variant.get('id')} : {message}")
+    return draft
+
+
+def halogen_model_id(key: str) -> str:
+    return f"halogen-{key}"
+
+
+def halogen_weight_status(key: str, catalog: dict[str, Any] | None = None, model_dir: Path | None = None) -> dict[str, Any]:
+    catalog = catalog or load_catalog()
+    variants = catalog["variants"]
+    if key not in variants:
+        raise LauncherError(f"Variante Halogen inconnue : {key}")
+    variant = variants[key]
+    plan = catalog["flash_plan"]
+    model_dir = model_dir or default_halogen_model_dir()
+    draft = variant.get("draft_default") if isinstance(variant.get("draft_default"), dict) else {}
+    tokenizer = variant.get("tokenizer") or plan.get("tokenizer") or []
+
+    required_bundle_files: list[dict[str, Any]] | None = None
+    if variant.get("bundle"):
+        bundle_files = variant.get("bundleFiles") or []
+        hybrid = variant.get("loom") or variant.get("geometry") == "loom"
+        required_bundle_files = [
+            f for f in bundle_files
+            if not f.get("optional")
+            and (hybrid or variant.get("directory", "") + "/" + f.get("name", "") != variant.get("vision"))
+        ]
+
+    if required_bundle_files is not None:
+        required = [variant.get("directory", "") + "/" + f.get("name", "") for f in required_bundle_files]
+    elif variant.get("ngram"):
+        required = [halogen_checkpoint_name(variant), variant["ngram"], *tokenizer]
+    else:
+        required = [plan.get("checkpoint", ""), *(plan.get("tokenizer") or [])]
+
+    missing: list[str] = []
+    problems: list[str] = []
+    for name in required:
+        if not _file_bytes(model_dir / name):
+            missing.append(name)
+
+    if not variant.get("checkpointBytes"):
+        pass
+    elif variant.get("checkpointBytes"):
+        name = halogen_checkpoint_name(variant)
+        size = _file_bytes(model_dir / name)
+        if size and size != variant.get("checkpointBytes"):
+            if name not in missing:
+                missing.append(name)
+            problems.append(
+                f"{name} fait {size} octets ; ce build épinglé exige {variant.get('checkpointBytes')}. Le fichier existant est préservé."
+            )
+
+    if required_bundle_files:
+        for file_entry in required_bundle_files:
+            rel = variant.get("directory", "") + "/" + file_entry.get("name", "")
+            if not _verified_bundle_file(model_dir / variant.get("directory", "") / file_entry.get("name", ""), file_entry):
+                if rel not in missing:
+                    missing.append(rel)
+        if variant.get("loom") or variant.get("geometry") == "loom":
+            for file_entry in required_bundle_files:
+                path = model_dir / variant.get("directory", "") / file_entry.get("name", "")
+                rel = variant.get("directory", "") + "/" + file_entry.get("name", "")
+                try:
+                    info = os.stat(path)
+                except OSError:
+                    continue
+                if not stat_module.S_ISREG(info.st_mode) or not info.st_size:
+                    continue
+                if info.st_size != file_entry.get("size"):
+                    problems.append(
+                        f"{rel} fait {info.st_size} octets ; ce package épinglé exige {file_entry.get('size')}. Le fichier existant est préservé."
+                    )
+                    continue
+                try:
+                    receipt = json.loads(Path(str(path) + ".verified.json").read_text(encoding="utf-8"))
+                    identity = receipt.get("identity")
+                    if isinstance(identity, str):
+                        identity = json.loads(identity)
+                    if isinstance(identity, dict) and identity.get("sha256") and identity.get("sha256") != file_entry.get("sha256"):
+                        problems.append(
+                            f"{rel} appartient à une autre révision ; ce package exige sha256 {file_entry.get('sha256')}. Le fichier existant est préservé."
+                        )
+                except Exception:
+                    pass
+
+    head = draft.get("head") if isinstance(draft, dict) else None
+    draft_path = draft.get("path", "") if isinstance(draft, dict) else ""
+    if head:
+        if not _verified_bundle_file(model_dir / draft_path, head) and draft_path not in missing:
+            missing.append(draft_path)
+
+    vision = False
+    if variant.get("bundle") and variant.get("vision"):
+        rel = variant.get("vision")
+        file_entry = next((f for f in variant.get("bundleFiles") or [] if variant.get("directory", "") + "/" + f.get("name", "") == rel), None)
+        vision = _verified_bundle_file(model_dir / rel, file_entry)
+    elif plan.get("vision"):
+        vision = bool(_file_bytes(model_dir / plan["vision"]))
+
+    mtp = True if variant.get("bundle") else (bool(_file_bytes(model_dir / plan["mtp"])) if plan.get("mtp") else None)
+    quality = bool(_file_bytes(model_dir / plan["quality"])) if plan.get("quality") else None
+
+    return {
+        "ready": len(missing) == 0,
+        "missing": missing,
+        "problems": problems,
+        "vision": bool(vision),
+        "mtp": mtp,
+        "quality": quality,
+    }
+
+
+def local_halogen_images() -> list[str]:
+    result = run_cmd(["podman", "images", "--format", "{{.Repository}}:{{.Tag}}"], timeout=10)
+    if result["code"] != 0:
+        return []
+    seen: list[str] = []
+    for line in result["stdout"].splitlines():
+        line = line.strip()
+        if line and line not in seen:
+            seen.append(line)
+    return seen
+
+
+def choose_halogen_image(
+    catalog: dict[str, Any],
+    variant: dict[str, Any],
+    draft: dict[str, Any],
+    local_images: list[str] | None = None,
+) -> tuple[str | None, str]:
+    """Choisit une image locale satisfaisant minimumVersion / imageTag / draft."""
+    repo = catalog["image_repo"]
+    if local_images is None:
+        local_images = local_halogen_images()
+    required_tag = variant.get("imageTag")
+    if required_tag:
+        full = f"{repo}:{required_tag}"
+        if full not in local_images:
+            return None, f"image requise absente localement : {full}"
+        return full, ""
+    minimum = _max_version(variant.get("minimumVersion"), draft.get("minimumVersion"))
+    candidates: list[tuple[tuple[int, int, int], str]] = []
+    prefix = repo + ":"
+    for ref in local_images:
+        if not ref.startswith(prefix):
+            continue
+        tag = ref[len(prefix):]
+        parts = semver_parts(tag)
+        if parts is None:
+            continue
+        if minimum and compare_semver(tag, minimum) < 0:
+            continue
+        candidates.append((parts, tag))
+    if not candidates:
+        if not local_images:
+            return None, "podman indisponible ou aucune image Halogen locale"
+        suffix = f" >= {minimum}" if minimum else ""
+        return None, f"aucune image locale {repo}*{suffix}"
+    best = max(candidates)[1]
+    return f"{repo}:{best}", ""
+
+
+def _image_tag(image: str | None) -> str:
+    if not image or ":" not in image.rsplit("/", 1)[-1]:
+        return ""
+    return image.rsplit(":", 1)[-1]
+
+
+def _variant_native_context(variant: dict[str, Any]) -> int:
+    native = variant.get("nativeContext")
+    if native:
+        return int(native)
+    return 1048576 if variant.get("geometry") == "inkling" else 262144
+
+
+def _profile_yarn(profile_name: str, variant: dict[str, Any]) -> int:
+    profile = HALOGEN_CONTEXT_PROFILES[profile_name]
+    if _variant_native_context(variant) >= profile["context"]:
+        return 0
+    return profile["yarn"]
+
+
+def _variant_allows_vision(variant: dict[str, Any], image_tag: str) -> bool:
+    if variant.get("geometry") != "qwen4a3":
+        return True
+    if not variant.get("vision"):
+        return False
+    minimum = variant.get("visionMinimumVersion")
+    if minimum and compare_semver(image_tag, minimum) < 0:
+        return False
+    return True
+
+
+def _is_loom(variant: dict[str, Any]) -> bool:
+    return bool(variant.get("loom")) or variant.get("geometry") == "loom"
+
+
+def _dense27_kv8_blocked(variant: dict[str, Any]) -> bool:
+    return variant.get("geometry") == "dense27"
+
+
+def _hard_memlock_bytes() -> float | None:
+    try:
+        text = Path("/proc/self/limits").read_text(encoding="utf-8")
+    except OSError:
+        return None
+    match = re.search(r"^Max locked memory\s+(\S+)\s+(\S+)\s+bytes\s*$", text, re.M)
+    if not match:
+        return None
+    if match.group(2) == "unlimited":
+        return math.inf
+    try:
+        return float(match.group(2))
+    except ValueError:
+        return None
+
+
+def _weight_lock_ready(weights_gib: float) -> bool:
+    hard = _hard_memlock_bytes()
+    required = math.ceil((weights_gib + 2) * GIB)
+    return hard == math.inf or (hard is not None and hard >= required)
+
+
+def host_memory() -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "mem_total_gib": 0.0,
+        "mem_available_gib": 0.0,
+        "gtt_total_gib": 0.0,
+        "gtt_used_gib": 0.0,
+        "gtt_free_gib": 0.0,
+        "vram_total_gib": 0.0,
+        "vram_used_gib": 0.0,
+        "hard_memlock_bytes": None,
+    }
+    try:
+        meminfo: dict[str, int] = {}
+        for line in Path("/proc/meminfo").read_text(encoding="utf-8").splitlines():
+            if ":" in line:
+                name, rest = line.split(":", 1)
+                parts = rest.strip().split()
+                if parts and parts[0].isdigit():
+                    meminfo[name] = int(parts[0]) * 1024
+        total = meminfo.get("MemTotal", 0)
+        available = meminfo.get("MemAvailable", 0)
+        cma_total = meminfo.get("CmaTotal", 0)
+        cma_free = meminfo.get("CmaFree", 0)
+        if cma_free:
+            available = max(0, available - min(cma_free, cma_total if cma_total else cma_free))
+        out["mem_total_gib"] = round(total / GIB, 2)
+        out["mem_available_gib"] = round(available / GIB, 2)
+    except OSError:
+        pass
+    for card in sorted(Path("/sys/class/drm").glob("card*/device")):
+        gtt_total = card / "mem_info_gtt_total"
+        if gtt_total.is_file():
+            try:
+                out["gtt_total_gib"] = round(int(gtt_total.read_text().strip()) / GIB, 2)
+                out["gtt_used_gib"] = round(int((card / "mem_info_gtt_used").read_text().strip()) / GIB, 2)
+                out["gtt_free_gib"] = round(out["gtt_total_gib"] - out["gtt_used_gib"], 2)
+            except Exception:
+                pass
+            try:
+                if (card / "mem_info_vram_total").is_file():
+                    out["vram_total_gib"] = round(int((card / "mem_info_vram_total").read_text().strip()) / GIB, 2)
+                    out["vram_used_gib"] = round(int((card / "mem_info_vram_used").read_text().strip()) / GIB, 2)
+            except Exception:
+                pass
+            break
+    hard = _hard_memlock_bytes()
+    out["hard_memlock_bytes"] = None if hard is None else ("unlimited" if hard == math.inf else int(hard))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Estimation mémoire Halogen
+# ---------------------------------------------------------------------------
+
+def _qwen4_arena_gib(prefill: int) -> float:
+    return 6.0 + 3.1 * prefill / 32768.0
+
+
+def _halogen_kv_gib(variant: dict[str, Any], pool: int, kv8: bool, slots: int) -> float:
+    geometry = variant.get("geometry")
+    if geometry == "dense27":
+        return pool * (41360 if kv8 else 74816) / GIB
+    if geometry == "inkling":
+        return pool * 36864 / GIB
+    if geometry == "qwen4a3":
+        return pool * (14456 if kv8 else 25280) / GIB + 1 / 16
+    if _is_loom(variant):
+        return 21.4 * (slots / 4.0)
+    return pool / 262144.0 * (4.1 if kv8 else 7.2)
+
+
+def _halogen_working_gib(variant: dict[str, Any], prefill: int, image_tag: str, slots: int) -> float:
+    geometry = variant.get("geometry")
+    if geometry == "dense27":
+        return 10.0 + 6.0 * prefill / 32768.0
+    if geometry == "inkling":
+        return 10.0
+    if _is_loom(variant):
+        return 2.66 * (slots / 4.0)
+    if geometry == "qwen4a3":
+        return _qwen4_arena_gib(prefill) + 3.8 + 7 / 16
+    if variant.get("ngram"):
+        return 3.8 + 8.8 * prefill / 32768.0 + 0.12 + 0.67
+    if (variant.get("id") == "w4b" or variant.get("memoryFamily") == "w4b") and compare_semver(image_tag, "0.18.10") >= 0:
+        return 9.5 + 3.1 * prefill / 32768.0 + 0.12 + 0.67
+    return 4.6 + 16.7 * prefill / 32768.0
+
+
+def _halogen_gpu_gib(variant: dict[str, Any], pool: int, prefill: int, kv8: bool, slots: int) -> float:
+    geometry = variant.get("geometry")
+    if geometry == "qwen4a3":
+        return _halogen_kv_gib(variant, pool, kv8, slots) + _qwen4_arena_gib(prefill)
+    if geometry:
+        return _halogen_kv_gib(variant, pool, kv8, slots) + _halogen_working_gib(variant, prefill, "", slots)
+    if variant.get("ngram"):
+        return (
+            pool * (16712 if kv8 else 29500) / GIB
+            + 120586240 / GIB
+            + 8.8 * prefill / 32768.0
+        )
+    return _halogen_kv_gib(variant, pool, kv8, slots) + _halogen_working_gib(variant, prefill, "", slots)
+
+
+def _halogen_vision_gib(variant: dict[str, Any], vision_gib_in_bundle: float) -> float:
+    return vision_gib_in_bundle
+
+
+# ---------------------------------------------------------------------------
+# Spécification de lancement Halogen (args validés + estimation)
+# ---------------------------------------------------------------------------
+
+def _normalise_halogen_options(cfg: dict[str, Any], overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+    options = dict(cfg.get("halogen") or {})
+    if overrides:
+        options.update({k: v for k, v in overrides.items() if v is not None or k in ("kv_pool_positions", "vision", "prefill_max_tok")})
+    return options
+
+
+def halogen_launch_spec(
+    key: str,
+    cfg: dict[str, Any] | None = None,
+    *,
+    overrides: dict[str, Any] | None = None,
+    catalog: dict[str, Any] | None = None,
+    model_dir: Path | None = None,
+    local_images: list[str] | None = None,
+    require_ready: bool = False,
+) -> dict[str, Any]:
+    """Construit la commande podman complète et l'estimation mémoire GTT/RAM."""
+    cfg = cfg or load_config()
+    catalog = catalog or load_catalog()
+    variants = catalog["variants"]
+    if key not in variants:
+        raise LauncherError(f"Variante Halogen inconnue : {key}")
+    variant = variants[key]
+    draft = halogen_draft(variant)
+    model_dir = model_dir or default_halogen_model_dir()
+    options = _normalise_halogen_options(cfg, overrides)
+
+    profile_name = str(options.get("context_profile") or "1m")
+    if profile_name not in HALOGEN_CONTEXT_PROFILES:
+        raise LauncherError(f"Profil de contexte Halogen inconnu : {profile_name} (native ou 1m)")
+    profile = HALOGEN_CONTEXT_PROFILES[profile_name]
+    geometry = variant.get("geometry")
+    qwen4 = geometry == "qwen4a3"
+    inkling = geometry == "inkling"
+    loom = _is_loom(variant)
+
+    status = halogen_weight_status(key, catalog=catalog, model_dir=model_dir)
+    if require_ready and not status["ready"]:
+        preview = ", ".join(status["missing"][:4])
+        raise LauncherError(f"Variante {key} incomplète : {len(status['missing'])} fichier(s) manquant(s) : {preview}")
+
+    image, image_error = choose_halogen_image(catalog, variant, draft, local_images)
+    if require_ready and not image:
+        raise LauncherError(image_error or "image Halogen indisponible localement")
+    image_tag = _image_tag(image) or "0.0.0"
+
+    # Contexte, slots KV et pool KV : configurables séparément (sauf Loom/Inkling).
+    context = profile["context"]
+    if loom:
+        context = 1048576
+        slots = int(variant.get("loomSlots") or 4)
+        pool = 1048576
+        max_tok = 8192
+        cap = 65536
+    elif inkling:
+        slots = 1
+        pool = context
+        max_tok = profile["max_tok"]
+        cap = context
+    else:
+        slots = options.get("kv_slots")
+        try:
+            slots = int(slots) if slots is not None else 1
+        except (TypeError, ValueError):
+            raise LauncherError("HALOGEN_KV_SLOTS doit être un entier")
+        if slots < 1 or slots > 16:
+            raise LauncherError("HALOGEN_KV_SLOTS doit être compris entre 1 et 16")
+        raw_pool = options.get("kv_pool_positions")
+        if raw_pool in (None, "", 0, "0"):
+            pool = context
+        else:
+            try:
+                pool = int(raw_pool)
+            except (TypeError, ValueError):
+                raise LauncherError("HALOGEN_KV_POOL_POSITIONS doit être un entier")
+            if pool < 512 or pool > 16 * 1024 * 1024:
+                raise LauncherError("HALOGEN_KV_POOL_POSITIONS doit être compris entre 512 et 16777216")
+        max_tok = profile["max_tok"]
+        cap = context
+
+    prefill_override = options.get("prefill_max_tok")
+    if prefill_override in (None, ""):
+        prefill = max_tok
+    else:
+        try:
+            prefill = max(1024, min(max_tok, int(prefill_override)))
+        except (TypeError, ValueError):
+            raise LauncherError("prefill_max_tok doit être un entier")
+
+    kv8_requested = bool(options.get("kv8"))
+    if kv8_requested and (loom or _dense27_kv8_blocked(variant)):
+        if loom:
+            raise LauncherError("Les presets Loom utilisent leur propre cache KV Q8_0 ; HALOGEN_KV8 ne s'applique pas.")
+        raise LauncherError("Le preset Qwen3.8-27B HT4 utilise un cache KV 16 bits ; HALOGEN_KV8 est bloqué.")
+
+    vision_option = options.get("vision")
+    requested_vision = status["vision"] if vision_option is None else bool(vision_option)
+    use_vision = bool(requested_vision and _variant_allows_vision(variant, image_tag))
+
+    vision_gib = 0.0
+    if use_vision:
+        if variant.get("bundle") and variant.get("vision"):
+            rel = variant["vision"]
+            entry = next((f for f in variant.get("bundleFiles") or [] if variant.get("directory", "") + "/" + f.get("name", "") == rel), None)
+            vision_gib = (float(entry.get("size") or 0) / GIB) if entry else 0.84
+        elif variant.get("ngram"):
+            vision_gib = 0.84
+
+    weights_gib = float(draft.get("weightsGiB", variant.get("weightsGiB", 0)) or 0)
+    kv_gib = 0.0 if (loom or inkling) and False else _halogen_kv_gib(variant, pool, kv8_requested, slots)
+    if inkling:
+        kv_gib = _halogen_kv_gib(variant, pool, False, slots)
+    working_gib = _halogen_working_gib(variant, prefill, image_tag, slots)
+    total_gib = weights_gib + kv_gib + working_gib + vision_gib
+    gpu_gib = _halogen_gpu_gib(variant, pool, prefill, kv8_requested, slots)
+    estimate = {
+        "weights_gib": round(weights_gib, 2),
+        "kv_gib": round(kv_gib, 2),
+        "working_gib": round(working_gib, 2),
+        "vision_gib": round(vision_gib, 2),
+        "total_gib": round(total_gib, 2),
+        "gpu_gib": round(gpu_gib, 2),
+        "context": context,
+        "pool_positions": pool,
+        "slots": slots,
+        "prefill_max_tok": prefill,
+    }
+
+    container_name = str(options.get("container_name") or "blackriver-launcher-halogen").strip()
+    api_port = int(options.get("api_port") or 8741)
+    if container_name == WORKSPACE_CONTAINER:
+        raise LauncherError("Le nom de conteneur réservé à Workspace ne peut pas être réutilisé.")
+    if api_port in (WORKSPACE_HALOGEN_PORT, WORKSPACE_DEEPRIVER_PORT) or api_port == int(cfg.get("deepriver", {}).get("port", 8092)):
+        raise LauncherError(f"Le port {api_port} est réservé à Workspace/DeepRiver ; choisissez un port dédié (8741 par défaut).")
+    if not image:
+        # Aperçu possible sans image : arguments non construits.
+        return {
+            "key": key,
+            "variant": variant,
+            "label": variant.get("label") or key,
+            "draft": draft,
+            "image": None,
+            "image_error": image_error,
+            "image_tag": image_tag,
+            "model_id": halogen_model_id(key),
+            "context_profile": profile_name,
+            "context": context,
+            "slots": slots,
+            "pool": pool,
+            "kv8": kv8_requested,
+            "vision": use_vision,
+            "max_tok": max_tok,
+            "prefill_max_tok": prefill,
+            "weights_lock": False,
+            "estimate": estimate,
+            "args": [],
+            "container_name": container_name,
+            "api_port": api_port,
+            "status": status,
+            "ready": bool(status["ready"] and image),
+        }
+
+    model_id = halogen_model_id(key)
+    args: list[str] = [
+        "run", "-d", "--pull=never", "--name", container_name,
+        "--label", f"{LAUNCHER_LABEL_KEY}={LAUNCHER_LABEL_VALUE}",
+        "--label", f"{VARIANT_LABEL_KEY}={key}",
+        "--label", f"{INSTANCE_LABEL_KEY}={model_id}",
+        # L'entrypoint lit HALOGEN_API_PORT (défaut 8731 dans l'image) ; on le
+        # fixe au port dédié du launcher et on publie le même port côté hôte.
+        "-p", f"127.0.0.1:{api_port}:{api_port}",
+        "--device", "/dev/kfd", "--device", "/dev/dri",
+    ]
+    if variant.get("embeddedDraft") and qwen4:
+        args.append("--init")
+    args += ["--group-add", "keep-groups"]
+    args += ["--security-opt", "seccomp=unconfined", "--ipc=host", "--ulimit", "memlock=-1:-1"]
+    if not loom:
+        args += ["-e", f"HALOGEN_CTX={context}"]
+    args += [
+        "-e", f"HALOGEN_CHECKPOINT=/models/{halogen_checkpoint_name(variant)}",
+    ]
+    if variant.get("ngram"):
+        args += ["-e", f"HALOGEN_NGRAM_TABLE=/models/{variant['ngram']}"]
+    if variant.get("ngram") or variant.get("tokenizerDirectory"):
+        args += ["-e", f"HALOGEN_TOKENIZER=/models/{variant.get('tokenizerDirectory') or 'tokenizer'}"]
+    args += ["-e", f"HALOGEN_MODEL_ID={model_id}", "-e", f"HALOGEN_API_PORT={api_port}"]
+    environment: dict[str, Any] = {}
+    environment.update(variant.get("environment") or {})
+    environment.update(draft.get("environment") or {})
+    for name, value in environment.items():
+        args += ["-e", f"{name}={value}"]
+
+    prompt_cache_dir = str(options.get("prompt_cache_dir") or "").strip()
+    weights_lock = profile_name == "1m" and _weight_lock_ready(weights_gib)
+
+    if inkling:
+        args += [
+            "-e", "HALOGEN_KV_SLOTS=1",
+            "-e", f"HALOGEN_INK_KV_POOL_POSITIONS={context}",
+            "-e", "HALOGEN_INK_MTP=1",
+            "-e", f"HALOGEN_INK_VISION={'/models/' + variant['vision'] if use_vision else '0'}",
+            "-e", f"HALOGEN_MAX_TOKENS_CAP={context}",
+            "-e", f"HALOGEN_QUEUE_TIMEOUT={math.ceil(context / 10) + 1800}",
+            "-e", "HALOGEN_KEEPALIVE_TIMEOUT=300",
+            "-e", "HALOGEN_SSE_KEEPALIVE_S=10",
+            "-v", f"{model_dir}:/models:ro",
+            image,
+        ]
+    elif loom:
+        args += ["--unsetenv", "HALOGEN_CTX", "--unsetenv", "HALOGEN_ROPE_YARN"]
+        args += [
+            "-e", "HALOGEN_LOOM_PRESET=chat",
+            "-e", "HALOGEN_LOOM_MODE=native",
+            "-e", f"HALOGEN_KV_SLOTS={slots}",
+            "-e", "HALOGEN_MAX_TOKENS_DEFAULT=8192",
+            "-e", "HALOGEN_MAX_TOKENS_CAP=65536",
+        ]
+        if prompt_cache_dir:
+            args += ["-v", f"{prompt_cache_dir}:/cache:rw", "-e", "HALOGEN_CACHE_DIR=/cache", "-e", "HALOGEN_CACHE_DISK_GIB=64"]
+        args += ["-v", f"{model_dir}:/models:ro", image]
+    else:
+        if kv8_requested:
+            args += ["-e", "HALOGEN_KV8=1"]
+        yarn = _profile_yarn(profile_name, variant)
+        if yarn:
+            args += ["-e", f"HALOGEN_ROPE_YARN={yarn}"]
+        if weights_lock:
+            args += ["-e", "HALOGEN_WEIGHTS_LOCK=1"]
+        args += [
+            "-e", f"HALOGEN_KV_SLOTS={slots}",
+            "-e", f"HALOGEN_KV_POOL_POSITIONS={pool}",
+            "-e", f"HALOGEN_MAX_TOK={max_tok}",
+            "-e", "HALOGEN_DRAFTER_DEFAULT=1",
+            "-e", "HALOGEN_PROMPT_CACHE=2",
+            "-e", "HALOGEN_RETRY_GRACE_S=0",
+        ]
+        if use_vision:
+            args += ["-e", "HALOGEN_VISION_TOWER=" + (f"/models/{variant['vision']}" if qwen4 else "1")]
+        args += [
+            "-e", f"HALOGEN_MAX_TOKENS_CAP={cap}",
+            "-e", f"HALOGEN_QUEUE_TIMEOUT={math.ceil(context / 10) + 1800}",
+            "-e", "HALOGEN_KEEPALIVE_TIMEOUT=300",
+            "-e", "HALOGEN_SSE_KEEPALIVE_S=10",
+        ]
+        if prompt_cache_dir:
+            args += ["-v", f"{prompt_cache_dir}:/cache", "-e", "HALOGEN_CACHE_DIR=/cache"]
+        args += ["-v", f"{model_dir}:/models:ro", image]
+
+    return {
+        "key": key,
+        "variant": variant,
+        "label": variant.get("label") or key,
+        "draft": draft,
+        "image": image,
+        "image_error": "",
+        "image_tag": image_tag,
+        "model_id": model_id,
+        "context_profile": profile_name,
+        "context": context,
+        "slots": slots,
+        "pool": pool,
+        "kv8": kv8_requested,
+        "vision": use_vision,
+        "max_tok": max_tok,
+        "prefill_max_tok": prefill,
+        "weights_lock": weights_lock,
+        "estimate": estimate,
+        "args": args,
+        "container_name": container_name,
+        "api_port": api_port,
+        "status": status,
+        "ready": bool(status["ready"] and image),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Détection des processus, conteneurs, ports, GPU
+# ---------------------------------------------------------------------------
+
+def read_proc_cmdline(pid: int) -> str:
+    try:
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return ""
+    return raw.replace(b"\0", b" ").decode("utf-8", "replace").strip()
+
+
+def read_proc_starttime(pid: int | str) -> str:
+    try:
+        text = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    # Le champ comm peut contenir des espaces/parenthèses : on coupe après le dernier ')'.
+    index = text.rfind(")")
+    if index < 0:
+        return ""
+    rest = text[index + 2:].split()
+    # rest[0] = champ 3 (state) ; starttime = champ 22 -> index 19.
+    return rest[19] if len(rest) > 19 else ""
+
+
+def proc_identity(pid: int, expected_binary: str, expected_starttime: str = "", require_serve: bool = True) -> tuple[bool, str, str]:
+    if not pid or not Path(f"/proc/{int(pid)}").is_dir():
+        return False, "", ""
+    cmdline = read_proc_cmdline(pid)
+    starttime = read_proc_starttime(pid)
+    if not cmdline:
+        return False, cmdline, starttime
+    if expected_binary and expected_binary not in cmdline:
+        return False, cmdline, starttime
+    if require_serve and "serve" not in cmdline:
+        return False, cmdline, starttime
+    if expected_starttime and starttime != expected_starttime:
+        return False, cmdline, starttime
+    return True, cmdline, starttime
+
+
+def port_in_use(port: int) -> bool:
+    result = run_cmd(["ss", "-ltnH"], timeout=4)
+    if result["code"] == 0:
+        for line in result["stdout"].splitlines():
+            parts = line.split()
+            if len(parts) >= 4:
+                local = parts[3]
+                if ":" in local and local.rsplit(":", 1)[1] == str(port):
+                    return True
+        return False
+    # Repli : tentative de connexion locale.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.2)
+        return sock.connect_ex(("127.0.0.1", port)) == 0
+
+
+def kfd_workloads() -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    root = Path("/sys/class/kfd/kfd/proc")
+    try:
+        pids = sorted(int(p.name) for p in root.iterdir() if p.name.isdigit())
+    except OSError:
+        return rows
+    for pid in pids:
+        cmdline = read_proc_cmdline(pid)
+        if not cmdline:
+            continue
+        rows.append({"pid": pid, "cmdline": cmdline[:240]})
+    return rows
+
+
+def podman_ps_running() -> list[dict[str, str]]:
+    result = run_cmd(["podman", "ps", "--format", "{{.Names}}\t{{.Image}}\t{{.Ports}}"], timeout=8)
+    if result["code"] != 0:
+        return []
+    rows: list[dict[str, str]] = []
+    for line in result["stdout"].splitlines():
+        parts = line.split("\t")
+        if not parts or not parts[0].strip():
+            continue
+        rows.append({
+            "name": parts[0].strip(),
+            "image": (parts[1] if len(parts) > 1 else "").strip(),
+            "ports": (parts[2] if len(parts) > 2 else "").strip(),
+        })
+    return rows
+
+
+def podman_inspect(name_or_id: str) -> dict[str, Any] | None:
+    result = run_cmd(["podman", "inspect", name_or_id], timeout=8)
+    if result["code"] != 0:
+        lowered = (result["stderr"] + result["stdout"]).lower()
+        if "no such" in lowered or "no container" in lowered or "does not exist" in lowered:
+            return None
+        raise LauncherError(f"podman inspect a échoué pour {name_or_id} : {_tail(result['stderr'] or result['stdout'], 500)}")
+    try:
+        data = json.loads(result["stdout"])
+        if isinstance(data, list) and data:
+            return data[0]
+        if isinstance(data, dict):
+            return data
+    except Exception as error:
+        raise LauncherError(f"réponse podman inspect illisible : {error}") from error
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Halogène : statut, démarrage, arrêt, journaux
+# ---------------------------------------------------------------------------
+
+def _http_json(url: str, timeout: float = 1.0) -> Any:
+    try:
+        request = urllib.request.Request(url, headers={"Accept": "application/json"})
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return json.loads(response.read().decode("utf-8", "replace"))
+    except Exception:
+        return None
+
+
+def _http_ok(url: str, timeout: float = 1.0) -> bool:
+    try:
+        request = urllib.request.Request(url)
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return 200 <= response.status < 300
+    except Exception:
+        return False
+
+
+def _inspect_summary(info: dict[str, Any] | None) -> dict[str, Any]:
+    if not info:
+        return {}
+    config = info.get("Config") or {}
+    state = info.get("State") or {}
+    labels = config.get("Labels") or {}
+    return {
+        "id": info.get("Id", ""),
+        "name": str(info.get("Name", "")).lstrip("/"),
+        "image": config.get("Image", ""),
+        "labels": labels,
+        "running": bool(state.get("Running")),
+        "status": str(state.get("Status", "")),
+        "exit_code": state.get("ExitCode"),
+        "started_at": state.get("StartedAt", ""),
+        "finished_at": state.get("FinishedAt", ""),
+    }
+
+
+def halogen_status(cfg: dict[str, Any] | None = None, *, query_health: bool = True) -> dict[str, Any]:
+    cfg = cfg or load_config()
+    options = cfg["halogen"]
+    container_name = str(options.get("container_name") or "blackriver-launcher-halogen")
+    api_port = int(options.get("api_port") or 8741)
+    record = read_state("halogen.json")
+    out: dict[str, Any] = {
+        "engine": "halogen",
+        "container_name": container_name,
+        "api_port": api_port,
+        "record": record,
+        "container": None,
+        "exists": False,
+        "owned": False,
+        "running": False,
+        "ready": False,
+        "stale_record": False,
+        "foreign_container": False,
+        "health": None,
+        "model_present": None,
+        "model_id": record.get("model_id") if record else None,
+    }
+    try:
+        info = podman_inspect(container_name)
+    except LauncherError as error:
+        out["error"] = str(error)
+        return out
+    summary = _inspect_summary(info)
+    if not summary:
+        if record:
+            out["stale_record"] = True
+        if query_health and _http_json(f"http://127.0.0.1:{api_port}/health", 0.5) is not None:
+            out["port_answered"] = True
+        return out
+    out["exists"] = True
+    out["container"] = summary
+    labels = summary.get("labels") or {}
+    matches_record = bool(
+        record
+        and summary.get("id") == record.get("container_id")
+        and labels.get(LAUNCHER_LABEL_KEY) == LAUNCHER_LABEL_VALUE
+        and labels.get(VARIANT_LABEL_KEY) == record.get("variant")
+    )
+    if matches_record:
+        out["owned"] = True
+        out["running"] = bool(summary.get("running"))
+        out["model_id"] = record.get("model_id")
+        out["variant"] = record.get("variant")
+        if out["running"] and query_health:
+            # La sonde moteur de Halogen peut prendre ~1 s même au repos : un
+            # délai trop court ferait croire à tort que le moteur n'est pas prêt.
+            health = _http_json(f"http://127.0.0.1:{api_port}/health", 5.0)
+            if isinstance(health, dict):
+                out["health"] = {
+                    "model": health.get("model"),
+                    "context": health.get("context"),
+                    "slots": health.get("slots"),
+                    "kv_pool_positions": health.get("kv_pool_positions"),
+                    "in_flight": health.get("in_flight"),
+                    "queued": health.get("queued"),
+                    "busy": health.get("busy"),
+                    "checkpoint_format": health.get("checkpoint_format"),
+                    "version": health.get("version"),
+                    "engine": health.get("engine"),
+                }
+                engine = health.get("engine") or {}
+                out["ready"] = bool(health) and engine.get("responds") is not False
+            models = _http_json(f"http://127.0.0.1:{api_port}/v1/models", 2.0)
+            if isinstance(models, dict) and isinstance(models.get("data"), list):
+                ids = [entry.get("id") for entry in models["data"] if isinstance(entry, dict)]
+                out["models"] = ids
+                out["model_present"] = record.get("model_id") in ids if record else None
+    elif record:
+        out["foreign_container"] = True
+    else:
+        out["foreign_container"] = True
+    return out
+
+
+def start_halogen(
+    key: str,
+    cfg: dict[str, Any] | None = None,
+    *,
+    overrides: dict[str, Any] | None = None,
+    catalog: dict[str, Any] | None = None,
+    model_dir: Path | None = None,
+    local_images: list[str] | None = None,
+    require_ready: bool = True,
+) -> dict[str, Any]:
+    cfg = cfg or load_config()
+    catalog = catalog or load_catalog()
+    port = int(cfg["halogen"].get("api_port") or 8741)
+    if port_in_use(port):
+        raise LauncherError(f"Le port {port} est déjà utilisé ; rien n'a été lancé.")
+
+    hal = halogen_status(cfg, query_health=False)
+    if hal["owned"] and hal["running"]:
+        raise LauncherError(f"Halogen launcher est déjà actif ({hal['record'].get('variant')}).")
+    if hal["exists"]:
+        if hal["owned"]:
+            raise LauncherError("Un conteneur Halogen launcher arrêté existe déjà ; utilisez 'halogen stop' pour le retirer.")
+        raise LauncherError(
+            f"Le nom de conteneur {hal['container_name']} est déjà occupé par un conteneur non possédé ; inspection manuelle requise."
+        )
+
+    spec = halogen_launch_spec(key, cfg, overrides=overrides, catalog=catalog, model_dir=model_dir, local_images=local_images, require_ready=require_ready)
+    blockers = guard_blockers(cfg, engine="halogen", estimate=spec["estimate"], catalog=catalog, hal_status=hal)
+    if blockers:
+        raise LauncherError("Démarrage refusé :\n  - " + "\n  - ".join(blockers))
+
+    # Création du conteneur sans plafond arbitraire : le chargement du modèle
+    # peut être long et un timeout ici laisserait un conteneur à moitié créé.
+    result = run_cmd(["podman", *spec["args"]], timeout=None)
+    if result["code"] != 0:
+        message = _tail((result["stderr"] or "") + "\n" + (result["stdout"] or ""), 2500)
+        raise LauncherError(f"podman run a échoué : {message}")
+
+    container_id = result["stdout"].strip().splitlines()[-1].strip() if result["stdout"].strip() else ""
+    info = podman_inspect(container_id or spec["container_name"])
+    summary = _inspect_summary(info)
+    if not summary or not summary.get("id"):
+        raise LauncherError("Le conteneur a été créé mais son identité n'a pas pu être vérifiée.")
+    labels = summary.get("labels") or {}
+    if summary.get("id") != container_id and container_id:
+        # podman run -d peut renvoyer l'ID complet ; sinon on compare le préfixe.
+        if not summary.get("id", "").startswith(container_id[:12]) and not container_id.startswith(summary.get("id", "")[:12]):
+            raise LauncherError("L'identité du conteneur créé ne correspond pas à l'ID retourné.")
+    if labels.get(LAUNCHER_LABEL_KEY) != LAUNCHER_LABEL_VALUE or labels.get(VARIANT_LABEL_KEY) != key:
+        raise LauncherError("Le conteneur créé ne porte pas les labels de possession attendus ; ne sera pas adopté.")
+
+    record = {
+        "container_name": spec["container_name"],
+        "container_id": summary["id"],
+        "variant": key,
+        "label": spec["label"],
+        "model_id": spec["model_id"],
+        "image": spec["image"],
+        "api_port": spec["api_port"],
+        "context_profile": spec["context_profile"],
+        "context": spec["context"],
+        "slots": spec["slots"],
+        "pool": spec["pool"],
+        "kv8": spec["kv8"],
+        "vision": spec["vision"],
+        "prefill_max_tok": spec["prefill_max_tok"],
+        "weights_lock": spec["weights_lock"],
+        "estimate": spec["estimate"],
+        "args": spec["args"],
+        "started_at": _now_iso(),
+    }
+    write_state("halogen.json", record)
+    return {
+        "ok": True,
+        "record": record,
+        "status": halogen_status(cfg, query_health=True),
+    }
+
+
+def stop_halogen(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    cfg = cfg or load_config()
+    record = read_state("halogen.json")
+    if not record:
+        raise LauncherError(
+            "Aucun conteneur Halogen possédé par le launcher n'est enregistré ; refus d'arrêter un conteneur non possédé (Workspace n'est jamais ciblé)."
+        )
+    info = podman_inspect(str(record.get("container_id") or record.get("container_name") or ""))
+    if info is None:
+        remove_state("halogen.json")
+        return {"ok": True, "already_stopped": True, "message": "Conteneur déjà absent ; état launcher nettoyé."}
+    summary = _inspect_summary(info)
+    labels = summary.get("labels") or {}
+    if (
+        summary.get("id") != record.get("container_id")
+        or labels.get(LAUNCHER_LABEL_KEY) != LAUNCHER_LABEL_VALUE
+        or labels.get(VARIANT_LABEL_KEY) != record.get("variant")
+    ):
+        raise LauncherError(
+            "REFUS : le conteneur enregistré ne correspond plus (ID/labels) ; aucun signal envoyé."
+        )
+    container_id = summary["id"]
+    output: list[str] = []
+    timeout = int(cfg["halogen"].get("stop_timeout_s") or 120)
+    if summary.get("running"):
+        result = run_cmd(["podman", "stop", "--time", str(timeout), container_id], timeout=timeout + 30)
+        output.append((result["stdout"] + result["stderr"]).strip())
+        if result["code"] != 0:
+            raise LauncherError(f"podman stop a échoué : {_tail(result['stderr'] or result['stdout'], 1500)}")
+    result = run_cmd(["podman", "rm", container_id], timeout=60)
+    output.append((result["stdout"] + result["stderr"]).strip())
+    if result["code"] != 0:
+        raise LauncherError(f"podman rm a échoué : {_tail(result['stderr'] or result['stdout'], 1500)}")
+    remove_state("halogen.json")
+    return {"ok": True, "already_stopped": False, "container_id": container_id, "output": "\n".join(x for x in output if x)}
+
+
+def halogen_logs(cfg: dict[str, Any] | None = None, lines: int = 200) -> str:
+    cfg = cfg or load_config()
+    record = read_state("halogen.json")
+    if not record:
+        raise LauncherError("Aucun conteneur Halogen possédé par le launcher : journaux indisponibles (Workspace n'est pas lu ici).")
+    info = podman_inspect(str(record.get("container_id") or ""))
+    if info is None:
+        return "(conteneur absent)"
+    summary = _inspect_summary(info)
+    labels = summary.get("labels") or {}
+    if summary.get("id") != record.get("container_id") or labels.get(LAUNCHER_LABEL_KEY) != LAUNCHER_LABEL_VALUE:
+        raise LauncherError("REFUS : identité du conteneur modifiée ; journaux non lus.")
+    result = run_cmd(["podman", "logs", "--tail", str(max(1, min(lines, 5000))), summary["id"]], timeout=12)
+    return ((result["stdout"] or "") + (result["stderr"] or "")).rstrip()
+
+
+# ---------------------------------------------------------------------------
+# DeepRiver : config dédiée, profils, statut, démarrage, arrêt, journaux
+# ---------------------------------------------------------------------------
+
+def deepriver_paths(cfg: dict[str, Any]) -> dict[str, Path]:
+    dr = cfg["deepriver"]
+    server_dir = Path(str(dr.get("server_dir") or (Path.home() / "BlackRiver-DeepRiver-Flash-Server")))
+    config_file = Path(str(dr.get("config_file") or (launcher_dir() / "config" / "deepriver.launcher.env")))
+    base = launcher_dir() / "state" / "deepriver"
+    return {
+        "server_dir": server_dir,
+        "config_file": config_file,
+        "run_dir": base / "run",
+        "log_dir": base / "logs",
+        "cache_dir": base / "cache",
+        "start_output": base / "start.log",
+    }
+
+
+def deepriver_read_profiles(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    paths = deepriver_paths(cfg)
+    profiles_file = paths["server_dir"] / "config" / "model-profiles.json"
+    try:
+        doc = json.loads(profiles_file.read_text(encoding="utf-8"))
+    except Exception as error:
+        raise LauncherError(f"Profils DeepRiver illisibles ({profiles_file}) : {error}") from error
+    profiles = doc.get("profiles")
+    if not isinstance(profiles, list):
+        raise LauncherError(f"Profils DeepRiver invalides ({profiles_file})")
+    return profiles
+
+
+def _deepriver_profile_availability(cfg: dict[str, Any]) -> tuple[dict[str, bool], dict[str, list[str]]]:
+    """Interroge start.sh --list-profiles (lecture seule) puis repli Python."""
+    paths = deepriver_paths(cfg)
+    start_sh = paths["server_dir"] / "start.sh"
+    config_file = paths["config_file"]
+    available: dict[str, bool] = {}
+    reasons: dict[str, list[str]] = {}
+    if start_sh.is_file() and config_file.is_file():
+        result = run_cmd(
+            [str(start_sh), "--config", str(config_file), "--list-profiles"],
+            timeout=20,
+            cwd=paths["server_dir"],
+        )
+        if result["code"] == 0:
+            current: str | None = None
+            for line in result["stdout"].splitlines():
+                if not line.strip() or line.lstrip().startswith("id "):
+                    continue
+                if line.startswith(" ") and current:
+                    reasons.setdefault(current, []).append(line.strip())
+                    continue
+                match = re.match(r"^(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(yes|NO)\s+(.*)$", line)
+                if match:
+                    pid, _backbone, _engram, _adapter, flag, _name = match.groups()
+                    available[pid] = flag == "yes"
+                    reasons.setdefault(pid, [])
+                    current = pid
+    if available:
+        return available, reasons
+
+    # Repli : même logique de disponibilité que start.sh --list-profiles.
+    profiles = deepriver_read_profiles(cfg)
+    try:
+        local_text = (paths["server_dir"] / "config" / "deepriver.local.env").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        local_text = ""
+
+    def env_value(name: str) -> str:
+        match = re.search(rf'^\s*{re.escape(name)}=(["\']?)(.*?)\1\s*$', local_text, re.M)
+        return match.group(2) if match else ""
+
+    model_home = env_value("MODEL_HOME") or "/opt/models/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF"
+    model_root = env_value("MODEL_ROOT") or "/opt/models/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF/IQ2_XXS"
+    parent = Path(model_home).parent
+    native_root = Path(env_value("NATIVE_MODEL_ROOT") or (parent / "DeepSeek-V4.1-Flash-1214-Native-Lossless"))
+    turbo_root = Path(env_value("TURBO_MODEL_ROOT") or (parent / "DeepSeek-V4.1-Flash-1214-Turbo"))
+    engram_path = Path(env_value("ENGRAM_MXFP8_PATH") or (parent / "DeepSeek-V4.1-Flash-1214-engram-MXFP8" / "DeepSeek-V4.1-Flash-1214-engram-MXFP8.gguf_file"))
+    adapter_path = Path(env_value("ADAPTER_UNCENSORED_PATH") or (Path(model_home) / "lora" / "DeepSeek-V4.1-Flash-1214-Uncensored-LoRA.gguf"))
+    try:
+        caps = json.loads((paths["server_dir"] / "config" / "native-capabilities.json").read_text(encoding="utf-8"))
+    except Exception:
+        caps = {}
+    need = {"native-decode": "decode", "native-prefill": "prefill", "native-adapter": "adapter"}
+
+    def has_first_shard(root: Path) -> bool:
+        try:
+            return any(root.glob("*-00001-of-*.gguf"))
+        except OSError:
+            return False
+
+    for profile in profiles:
+        pid = profile.get("id")
+        if not pid:
+            continue
+        reasons_list: list[str] = []
+        if profile.get("backbone", "mixed") == "native":
+            if not has_first_shard(native_root):
+                reasons_list.append(f"needs the native backbone in {native_root}")
+            if not (native_root / "native-manifest.json").is_file():
+                reasons_list.append("needs native-manifest.json")
+        if profile.get("backbone", "mixed") == "turbo":
+            if not has_first_shard(turbo_root):
+                reasons_list.append(f"needs the Turbo candidate in {turbo_root}")
+            if not (turbo_root / "turbo-manifest.json").is_file():
+                reasons_list.append("needs turbo-manifest.json")
+        if profile.get("engram") == "external" and not os.access(engram_path, os.R_OK):
+            reasons_list.append(f"needs {engram_path}")
+        if profile.get("adapter", "none") != "none" and not os.access(adapter_path, os.R_OK):
+            reasons_list.append(f"needs {adapter_path}")
+        for cap in profile.get("capabilities") or []:
+            if caps.get(need.get(cap, cap)) is not True:
+                reasons_list.append(f"needs runtime capability {cap}")
+        available[pid] = not reasons_list
+        reasons[pid] = reasons_list
+    return available, reasons
+
+
+def deepriver_profiles(cfg: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    cfg = cfg or load_config()
+    profiles = deepriver_read_profiles(cfg)
+    available, reasons = _deepriver_profile_availability(cfg)
+    out: list[dict[str, Any]] = []
+    for profile in profiles:
+        pid = profile.get("id")
+        if not pid:
+            continue
+        context = int(profile.get("context") or 0) or 1048576
+        label = profile.get("label") or profile.get("name") or pid
+        out.append({
+            **profile,
+            "id": pid,
+            "name": profile.get("name") or pid,
+            "label": label,
+            "context_window": context,
+            "available": bool(available.get(pid, False)),
+            "reasons": reasons.get(pid, []),
+            "dsh_id": profile.get("name") or pid,
+            "dsh_name": f"DeepRiver · {label}",
+        })
+    return out
+
+
+def deepriver_model_id(profile: dict[str, Any]) -> str:
+    return str(profile.get("name") or profile.get("id"))
+
+
+def _deepriver_probe_url(cfg: dict[str, Any], path: str) -> str:
+    host = str(cfg["deepriver"].get("host") or "127.0.0.1")
+    port = int(cfg["deepriver"].get("port") or 8092)
+    if host in ("0.0.0.0", ""):
+        host = "127.0.0.1"
+    if host == "::":
+        host = "[::1]"
+    return f"http://{host}:{port}{path}"
+
+
+def deepriver_status(cfg: dict[str, Any] | None = None, *, query_health: bool = True) -> dict[str, Any]:
+    cfg = cfg or load_config()
+    paths = deepriver_paths(cfg)
+    run_dir = paths["run_dir"]
+    record = read_state("deepriver.json")
+    out: dict[str, Any] = {
+        "engine": "deepriver",
+        "record": record,
+        "owned": False,
+        "running": False,
+        "ready": False,
+        "stale_record": False,
+        "identity_conflict": False,
+        "untracked_pid": None,
+        "pid": None,
+        "profile": record.get("profile") if record else None,
+        "model_id": record.get("model_id") if record else None,
+        "health": None,
+        "run_dir": str(run_dir),
+        "log_dir": str(paths["log_dir"]),
+    }
+    if record:
+        pid = int(record.get("pid") or 0)
+        ok, cmdline, starttime = proc_identity(
+            pid,
+            str(record.get("binary") or ""),
+            str(record.get("starttime") or ""),
+            require_serve=True,
+        )
+        if ok:
+            out["owned"] = True
+            out["running"] = True
+            out["pid"] = pid
+            if query_health:
+                health = _http_json(_deepriver_probe_url(cfg, "/health"), 0.7)
+                if isinstance(health, dict):
+                    out["health"] = health
+                    out["ready"] = _http_ok(_deepriver_probe_url(cfg, "/ready"), 0.7)
+                elif _http_ok(_deepriver_probe_url(cfg, "/ready"), 0.7):
+                    out["ready"] = True
+        else:
+            alive = pid > 0 and Path(f"/proc/{pid}").is_dir()
+            if alive:
+                out["identity_conflict"] = True
+                out["conflict_cmdline"] = cmdline
+            else:
+                out["stale_record"] = True
+    if not out["owned"]:
+        pid_file = run_dir / "deepriver.pid"
+        if pid_file.is_file():
+            try:
+                pid = int(re.sub(r"\D", "", pid_file.read_text(encoding="utf-8").splitlines()[0]))
+            except Exception:
+                pid = 0
+            if pid and Path(f"/proc/{pid}").is_dir():
+                cmdline = read_proc_cmdline(pid)
+                if "gufo" in cmdline and "serve" in cmdline:
+                    out["untracked_pid"] = {"pid": pid, "cmdline": cmdline[:240]}
+    return out
+
+
+def deepriver_start(
+    profile_id: str,
+    cfg: dict[str, Any] | None = None,
+    *,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    cfg = cfg or load_config()
+    paths = deepriver_paths(cfg)
+    profiles = {p["id"]: p for p in deepriver_profiles(cfg)}
+    if profile_id not in profiles:
+        raise LauncherError(f"Profil DeepRiver inconnu : {profile_id}")
+    profile = profiles[profile_id]
+    if not profile["available"]:
+        detail = " ; ".join(profile["reasons"]) or "prérequis manquants"
+        raise LauncherError(f"Profil DeepRiver {profile_id} indisponible : {detail}")
+    port = int(cfg["deepriver"].get("port") or 8092)
+    if port_in_use(port):
+        raise LauncherError(f"Le port {port} est déjà utilisé ; rien n'a été lancé.")
+    dr = deepriver_status(cfg, query_health=False)
+    if dr["owned"] and dr["running"]:
+        raise LauncherError(f"DeepRiver launcher est déjà actif (profil {dr.get('profile')}).")
+    if dr["identity_conflict"]:
+        raise LauncherError("Un processus enregistré existe encore mais son identité a changé ; inspection manuelle requise.")
+    if dr["untracked_pid"]:
+        raise LauncherError(
+            f"Un processus DeepRiver non possédé (pid {dr['untracked_pid']['pid']}) utilise déjà le RUN_DIR du launcher ; il ne sera ni adopté ni arrêté."
+        )
+    blockers = guard_blockers(cfg, engine="deepriver")
+    if blockers:
+        raise LauncherError("Démarrage refusé :\n  - " + "\n  - ".join(blockers))
+
+    start_sh = paths["server_dir"] / "start.sh"
+    config_file = paths["config_file"]
+    if not start_sh.is_file():
+        raise LauncherError(f"start.sh introuvable : {start_sh}")
+    if not config_file.is_file():
+        raise LauncherError(f"Configuration DeepRiver dédiée introuvable : {config_file}")
+
+    paths["start_output"].parent.mkdir(parents=True, exist_ok=True)
+    profile_name = profile["name"]
+    write_state("deepriver.start.json", {
+        "phase": "starting",
+        "profile": profile_id,
+        "model_id": profile_name,
+        "started_at": _now_iso(),
+        "config_file": str(config_file),
+    })
+    cmd = [str(start_sh), "--config", str(config_file), "--profile", profile_id, "--yes", "--wait"]
+    lines: list[str] = []
+    start_time = time.monotonic()
+    try:
+        with open(paths["start_output"], "w", encoding="utf-8") as log_handle:
+            process = subprocess.Popen(
+                cmd,
+                cwd=str(paths["server_dir"]),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                errors="replace",
+                bufsize=1,
+            )
+            try:
+                assert process.stdout is not None
+                for line in process.stdout:
+                    line = line.rstrip("\n")
+                    lines.append(line)
+                    log_handle.write(line + "\n")
+                    log_handle.flush()
+                    if progress:
+                        try:
+                            progress(line)
+                        except Exception:
+                            pass
+                code = process.wait()
+            except subprocess.TimeoutExpired:
+                process.terminate()
+                code = 124
+    except OSError as error:
+        remove_state("deepriver.start.json")
+        raise LauncherError(f"Impossible de lancer start.sh : {error}") from error
+    output_text = "\n".join(lines)
+    if code != 0:
+        remove_state("deepriver.start.json")
+        raise LauncherError(
+            f"start.sh a échoué (code {code}) après {time.monotonic() - start_time:.1f}s :\n{_tail(output_text, 3000)}"
+        )
+
+    proc_file = paths["run_dir"] / "deepriver.process.json"
+    deadline = time.monotonic() + 8
+    process_info: dict[str, Any] = {}
+    while time.monotonic() < deadline:
+        if proc_file.is_file():
+            try:
+                process_info = json.loads(proc_file.read_text(encoding="utf-8"))
+                break
+            except Exception:
+                pass
+        time.sleep(0.1)
+    pid = int(process_info.get("pid") or 0)
+    if not pid:
+        # Repli : lire le PID file du RUN_DIR isolé.
+        try:
+            pid = int((paths["run_dir"] / "deepriver.pid").read_text(encoding="utf-8").splitlines()[0].strip())
+        except Exception:
+            pid = 0
+    ok, cmdline, starttime = proc_identity(
+        pid,
+        str(process_info.get("binary") or (paths["server_dir"] / "bin" / "gufo")),
+        str(process_info.get("starttime") or ""),
+        require_serve=True,
+    )
+    if not ok:
+        remove_state("deepriver.start.json")
+        raise LauncherError(
+            "start.sh a terminé mais le processus enregistré n'a pas une identité vérifiable ; aucun processus ne sera adopté.\n"
+            + _tail(output_text, 2000)
+        )
+    record = {
+        "pid": pid,
+        "starttime": starttime,
+        "binary": str(process_info.get("binary") or ""),
+        "host": str(process_info.get("host") or cfg["deepriver"].get("host") or "127.0.0.1"),
+        "port": int(process_info.get("port") or port),
+        "profile": profile_id,
+        "model_id": profile_name,
+        "served_alias": profile.get("alias") or "",
+        "log_file": str(process_info.get("log") or ""),
+        "config_file": str(config_file),
+        "run_dir": str(paths["run_dir"]),
+        "started_at": _now_iso(),
+    }
+    write_state("deepriver.json", record)
+    remove_state("deepriver.start.json")
+    status = deepriver_status(cfg, query_health=True)
+    return {"ok": True, "record": record, "status": status, "output": output_text}
+
+
+def deepriver_stop(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    cfg = cfg or load_config()
+    paths = deepriver_paths(cfg)
+    record = read_state("deepriver.json")
+    if not record:
+        # Ne jamais appeler stop.sh sans enregistrement de possession.
+        raise LauncherError(
+            "Aucune instance DeepRiver possédée par le launcher n'est enregistrée ; refus d'appeler stop.sh (Workspace et les processus non possédés ne sont jamais ciblés)."
+        )
+    pid = int(record.get("pid") or 0)
+    ok, cmdline, _starttime = proc_identity(pid, str(record.get("binary") or ""), str(record.get("starttime") or ""), require_serve=True)
+    if not ok:
+        alive = pid > 0 and Path(f"/proc/{pid}").is_dir()
+        if alive:
+            raise LauncherError("REFUS : le PID enregistré existe mais son identité ne correspond plus ; aucun signal envoyé.")
+        remove_state("deepriver.json")
+        return {"ok": True, "already_stopped": True, "message": "Processus déjà absent ; état launcher nettoyé."}
+    stop_sh = paths["server_dir"] / "stop.sh"
+    config_file = paths["config_file"]
+    if not stop_sh.is_file():
+        raise LauncherError(f"stop.sh introuvable : {stop_sh}")
+    cmd = [str(stop_sh), "--config", str(config_file), "--timeout", str(int(cfg["deepriver"].get("stop_timeout_s") or 120))]
+    # stop.sh gère lui-même la grâce d'arrêt (--timeout) ; aucun plafond client
+    # arbitraire ne doit l'interrompre avant qu'il ait terminé le nettoyage GPU.
+    result = run_cmd(cmd, timeout=None, cwd=paths["server_dir"])
+    output = ((result["stdout"] or "") + (result["stderr"] or "")).strip()
+    if result["code"] != 0:
+        raise LauncherError(f"stop.sh a échoué (code {result['code']}) : {_tail(output, 2000)}")
+    if Path(f"/proc/{pid}").is_dir():
+        ok_after, _, _ = proc_identity(pid, str(record.get("binary") or ""), str(record.get("starttime") or ""), require_serve=True)
+        if ok_after:
+            raise LauncherError("stop.sh a terminé mais le processus possédé est toujours vivant ; état conservé.")
+    remove_state("deepriver.json")
+    return {"ok": True, "already_stopped": False, "pid": pid, "output": output}
+
+
+def deepriver_logs(cfg: dict[str, Any] | None = None, lines: int = 200) -> str:
+    cfg = cfg or load_config()
+    paths = deepriver_paths(cfg)
+    record = read_state("deepriver.json")
+    candidates: list[Path] = []
+    if record and record.get("log_file"):
+        log_file = Path(str(record["log_file"]))
+        # N'accepter que les journaux sous le LOG_DIR isolé du launcher.
+        try:
+            log_file.resolve().relative_to(paths["log_dir"].resolve())
+            candidates.append(log_file)
+        except Exception:
+            pass
+    default_log = paths["log_dir"] / "deepriver.log"
+    if default_log not in candidates:
+        candidates.append(default_log)
+    for candidate in candidates:
+        if candidate.is_file():
+            text = candidate.read_text(encoding="utf-8", errors="replace")
+            tail = text.splitlines()[-max(1, min(lines, 5000)):]
+            return "\n".join(tail)
+    return "(aucun journal DeepRiver dans le LOG_DIR du launcher)"
+
+
+# ---------------------------------------------------------------------------
+# Garde-fous (un seul gros moteur, RAM/GTT)
+# ---------------------------------------------------------------------------
+
+def guard_blockers(
+    cfg: dict[str, Any] | None = None,
+    *,
+    engine: str | None = None,
+    estimate: dict[str, Any] | None = None,
+    catalog: dict[str, Any] | None = None,
+    hal_status: dict[str, Any] | None = None,
+) -> list[str]:
+    cfg = cfg or load_config()
+    blockers: list[str] = []
+    hal = hal_status if hal_status is not None else halogen_status(cfg, query_health=False)
+    dr = deepriver_status(cfg, query_health=False)
+
+    if engine == "halogen":
+        if hal.get("owned") and hal.get("running"):
+            blockers.append("Halogen launcher est déjà actif.")
+    elif engine == "deepriver":
+        if dr.get("owned") and dr.get("running"):
+            blockers.append("DeepRiver launcher est déjà actif.")
+    if engine != "halogen" and hal.get("owned") and hal.get("running"):
+        blockers.append("Halogen launcher est actif (un seul gros moteur à la fois).")
+    if engine != "deepriver" and dr.get("owned") and dr.get("running"):
+        blockers.append("DeepRiver launcher est actif (un seul gros moteur à la fois).")
+    if engine in ("halogen", "deepriver"):
+        lease = active_gateway_lease()
+        if lease is not None:
+            owner = str(lease.get("owner") or "inconnu")
+            label = str(lease.get("label") or "").strip()
+            detail = f"{owner} / {label}" if label else owner
+            blockers.append(
+                f"GPU réservé par le gateway (bail actif : {detail}) ; arrêtez Riverfield "
+                "ou libérez le bail GPU avant de démarrer un moteur LLM."
+            )
+    if dr.get("identity_conflict"):
+        blockers.append("Un processus enregistré DeepRiver a une identité modifiée ; inspection manuelle requise.")
+    if dr.get("untracked_pid"):
+        blockers.append(f"Processus DeepRiver non possédé dans le RUN_DIR du launcher (pid {dr['untracked_pid']['pid']}).")
+    if hal.get("foreign_container"):
+        blockers.append(
+            f"Le nom de conteneur {hal.get('container_name')} est occupé par un conteneur non possédé."
+        )
+    if hal.get("exists") and hal.get("owned") and not hal.get("running"):
+        blockers.append("Un conteneur Halogen launcher arrêté existe déjà ; utilisez 'halogen stop' pour le retirer.")
+
+    for container in podman_ps_running():
+        name = container.get("name", "")
+        if name == str(cfg["halogen"].get("container_name") or "blackriver-launcher-halogen"):
+            continue  # déjà traité via l'état possédé
+        lowered = name.lower()
+        if name == WORKSPACE_CONTAINER:
+            blockers.append(f"Workspace Halogen est actif (conteneur {name}) ; il n'est jamais arrêté par le launcher.")
+        elif any(token in lowered for token in ("halogen", "deepriver", "gufo")):
+            blockers.append(f"Un autre conteneur moteur est actif : {name}.")
+
+    workloads = kfd_workloads()
+    for row in workloads:
+        blockers.append(f"Processus GPU actif (pid {row['pid']}) : {row['cmdline']}")
+
+    reserved = {
+        WORKSPACE_HALOGEN_PORT: "Workspace Halogen",
+        8741: "Halogen launcher",
+        WORKSPACE_DEEPRIVER_PORT: "Workspace DeepRiver",
+        int(cfg["deepriver"].get("port") or 8092): "DeepRiver launcher",
+    }
+    target_port = None
+    if engine == "halogen":
+        target_port = int(cfg["halogen"].get("api_port") or 8741)
+    elif engine == "deepriver":
+        target_port = int(cfg["deepriver"].get("port") or 8092)
+    for port, label in reserved.items():
+        if not port_in_use(port):
+            continue
+        if port == target_port:
+            blockers.append(f"Le port {port} est déjà utilisé.")
+        else:
+            blockers.append(f"Le port {port} ({label}) est déjà utilisé par un autre service.")
+
+    if estimate:
+        mem = host_memory()
+        guards = cfg.get("guards") or {}
+        ram_headroom = float(guards.get("ram_headroom_gib", 4.0))
+        gtt_headroom = float(guards.get("gtt_headroom_gib", 2.0))
+        total = float(estimate.get("total_gib") or 0)
+        gpu = float(estimate.get("gpu_gib") or 0)
+        if mem["mem_available_gib"] and total + ram_headroom > mem["mem_available_gib"]:
+            blockers.append(
+                f"RAM insuffisante : estimation {total:.1f} GiB + marge {ram_headroom:.1f} GiB > {mem['mem_available_gib']:.1f} GiB disponibles."
+            )
+        if mem["gtt_total_gib"] and gpu + gtt_headroom > mem["gtt_free_gib"]:
+            blockers.append(
+                f"GTT insuffisante : estimation {gpu:.1f} GiB + marge {gtt_headroom:.1f} GiB > {mem['gtt_free_gib']:.1f} GiB libres."
+            )
+    return blockers
+
+
+def status_report(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    cfg = cfg or load_config()
+    mem = host_memory()
+    workloads = kfd_workloads()
+    containers = podman_ps_running()
+    hal = halogen_status(cfg, query_health=True)
+    dr = deepriver_status(cfg, query_health=True)
+    blockers = guard_blockers(cfg, hal_status=hal)
+    return {
+        "launcher_dir": str(launcher_dir()),
+        "resources": mem,
+        "gpu_workloads": workloads,
+        "containers": containers,
+        "guard_blockers": blockers,
+        "halogen": hal,
+        "deepriver": dr,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Listes et mapping DSH
+# ---------------------------------------------------------------------------
+
+def list_halogen(cfg: dict[str, Any] | None = None, *, catalog: dict[str, Any] | None = None, model_dir: Path | None = None, local_images: list[str] | None = None) -> list[dict[str, Any]]:
+    cfg = cfg or load_config()
+    catalog = catalog or load_catalog()
+    model_dir = model_dir or default_halogen_model_dir()
+    local_images = local_images if local_images is not None else local_halogen_images()
+    rows: list[dict[str, Any]] = []
+    for key, variant in catalog["variants"].items():
+        draft = variant.get("draft_default") if isinstance(variant.get("draft_default"), dict) else {}
+        status = halogen_weight_status(key, catalog=catalog, model_dir=model_dir)
+        image, image_error = choose_halogen_image(catalog, variant, draft if "error" not in draft else {}, local_images)
+        available = bool(status["ready"] and image)
+        rows.append({
+            "key": key,
+            "id": variant.get("id") or key,
+            "label": variant.get("label") or key,
+            "option_label": variant.get("optionLabel") or variant.get("label") or key,
+            "geometry": variant.get("geometry"),
+            "group": variant.get("group") or ("Loom" if _is_loom(variant) else "qwen4a3" if variant.get("geometry") == "qwen4a3" else "standard"),
+            "experimental": bool(variant.get("experimental")),
+            "legacy": bool(variant.get("legacy")),
+            "weights_gib": draft.get("weightsGiB", variant.get("weightsGiB")),
+            "minimum_version": variant.get("minimumVersion"),
+            "draft_label": draft.get("label"),
+            "image": image,
+            "image_error": image_error,
+            "weight_status": status,
+            "ready": bool(status["ready"]),
+            "available": available,
+            "supports_vision": bool(status["vision"]) or bool(variant.get("vision")),
+            "dsh_id": halogen_model_id(key),
+            "dsh_name": f"Halogen · {variant.get('label') or key}",
+            "note": variant.get("note") or "",
+        })
+    return rows
+
+
+def list_deepriver(cfg: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    return deepriver_profiles(cfg or load_config())
+
+
+def gateway_base_url(cfg: dict[str, Any] | None = None) -> str:
+    """URL stable du routeur résident (un seul point d'entrée pour le harness)."""
+    cfg = cfg or load_config()
+    gw = cfg.get("gateway") or {}
+    host = str(gw.get("host") or "127.0.0.1")
+    if host in ("0.0.0.0", ""):
+        host = "127.0.0.1"
+    if host == "::":
+        host = "[::1]"
+    return f"http://{host}:{int(gw.get('port') or 8740)}"
+
+
+def dsh_model_entries(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    cfg = cfg or load_config()
+    gateway_v1 = gateway_base_url(cfg) + "/v1"
+    reasons = dict(DSH_REASONING_EFFORTS)
+    halogen_models: list[dict[str, Any]] = []
+    for row in list_halogen(cfg):
+        halogen_models.append({
+            "id": row["dsh_id"],
+            "name": row["dsh_name"],
+            "contextWindow": DSH_CONTEXT_WINDOW,
+            "maxTokens": DSH_MAX_TOKENS,
+            "input": ["text", "image"] if row["supports_vision"] else ["text"],
+            "reasoningEfforts": dict(reasons),
+        })
+    deepriver_models: list[dict[str, Any]] = []
+    for profile in list_deepriver(cfg):
+        deepriver_models.append({
+            "id": profile["dsh_id"],
+            "name": profile["dsh_name"],
+            "contextWindow": int(profile.get("context_window") or 1048576),
+            "maxTokens": DSH_MAX_TOKENS,
+            "input": ["text", "image"],
+            "reasoningEfforts": dict(reasons),
+        })
+    return {
+        "providers": {
+            DSH_HALOGEN_PROVIDER: {
+                "displayName": "BlackRiver Launcher — Halogen",
+                "api": "openai-completions",
+                "baseURL": gateway_v1,
+                "apiKeyEnv": DSH_API_KEY_ENV,
+                "streamIdleTimeoutMs": DSH_HALOGEN_STREAM_IDLE_TIMEOUT_MS,
+                "timeoutMs": DSH_REQUEST_TIMEOUT_MS,
+                "compat": {
+                    "maxTokensField": "max_tokens",
+                    "supportsDeveloperRole": False,
+                },
+                "models": halogen_models,
+            },
+            DSH_DEEPRIVER_PROVIDER: {
+                "displayName": "BlackRiver Launcher — DeepRiver",
+                "api": "openai-completions",
+                "baseURL": gateway_v1,
+                "apiKeyEnv": DSH_API_KEY_ENV,
+                "streamIdleTimeoutMs": DSH_DEEPRIVER_STREAM_IDLE_TIMEOUT_MS,
+                "timeoutMs": DSH_REQUEST_TIMEOUT_MS,
+                "compat": {
+                    "maxTokensField": "max_tokens",
+                    "thinkingFormat": "deepseek",
+                    "supportsDeveloperRole": False,
+                },
+                "models": deepriver_models,
+            },
+        }
+    }
+
+
+def dsh_provider_configs(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Bloc `providers` complet à fusionner dans llm-pi-ai (entrées existantes incluses)."""
+    cfg = cfg or load_config()
+    existing = {
+        "blackriver-local": {
+            "api": "openai-completions",
+            "baseURL": "http://127.0.0.1:8731/v1",
+            "apiKeyEnv": DSH_API_KEY_ENV,
+            "models": [
+                {
+                    "id": "qwen4-35b-a3b-abliterated",
+                    "name": "qwen4-35b-a3b-abliterated",
+                    "contextWindow": 1048576,
+                    "maxTokens": 1048576,
+                    "input": ["text", "image"],
+                    "reasoningEfforts": {"off": None, "medium": "medium", "max": "max"},
+                }
+            ],
+        }
+    }
+    providers = dsh_model_entries(cfg)["providers"]
+    return {**existing, **providers}

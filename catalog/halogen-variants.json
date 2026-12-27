@@ -1,0 +1,4611 @@
+{
+ "schema": "blackriver-launcher-halogen-catalog-v1",
+ "source": "BlackRiver Workspace 6.13.139 desktop/halogen-*.mjs (metadata snapshot; launcher does not import Workspace)",
+ "image_repo": "ghcr.io/peonist-ai/halogen-flash-server",
+ "flash_plan": {
+  "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+  "checkpoint": "qwen38-flash-next-w4b.hgn",
+  "v2Checkpoint": "qwen38-flash-next-v2.hgn",
+  "ht43Checkpoint": "qwen38-flash-next-ht43.hgn",
+  "v2Ngram": "qwen38-flash-next-ngram.hgn",
+  "quality": "qwen38-flash-next-w4b.overlay.hgn",
+  "vision": "qwen38-flash-next-vision.hgn",
+  "mtp": "qwen38-flash-next-mtp.hgn",
+  "tokenizer": [
+   "tokenizer/chat_template.jinja",
+   "tokenizer/merges.txt",
+   "tokenizer/tokenizer.json",
+   "tokenizer/tokenizer_config.json",
+   "tokenizer/vocab.json"
+  ]
+ },
+ "variants": {
+  "johnlocke-swift-1.5-qwen3.8-flash-next-heretic": {
+   "id": "johnlocke-swift-1.5-qwen3.8-flash-next-heretic",
+   "label": "Swift-1.5-Qwen3.8-Flash-Next-heretic",
+   "optionLabel": "John Locke · Swift-1.5-Qwen3.8-Flash-Next-heretic",
+   "repository": "johnlockejrr/Swift-1.5-Qwen3.8-Flash-Next-heretic-HGN",
+   "revision": "729f6a6f38823d0d4603f35442711b22c5c37f39",
+   "checkpoint": "model.hgn",
+   "localCheckpoint": "presets/johnlocke-swift-1.5-qwen3.8-flash-next-heretic-729f6a6f3882/model.hgn",
+   "ngram": "presets/johnlocke-swift-1.5-qwen3.8-flash-next-heretic-729f6a6f3882/qwen38-flash-next-ngram.hgn",
+   "tokenizerDirectory": "presets/johnlocke-swift-1.5-qwen3.8-flash-next-heretic-729f6a6f3882/tokenizer",
+   "vision": "presets/johnlocke-swift-1.5-qwen3.8-flash-next-heretic-729f6a6f3882/qwen38-flash-next-vision.hgn",
+   "directory": "presets/johnlocke-swift-1.5-qwen3.8-flash-next-heretic-729f6a6f3882",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "model.hgn",
+     "size": 66687678432,
+     "sha256": "c42020e9d6e4850de6451875c1f6f2e9543b1144013a9742bfd4b8b4b54c2b4d"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246084,
+     "sha256": "339f5c508ca592ee2613ac5c3082587a88991d5592c4160d49a32a6dbdb3f30b"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "b6ca6716eaab601773f7155701bb09f39c72922caa21620bab577f0281f2ea2a"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/config.json",
+     "size": 4745,
+     "sha256": "889658f2508e8c61d409b02e70e0d78d8d4452ec65aaafbe129805d213d2e74b"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 19989325,
+     "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 1124,
+     "sha256": "66e427c470fe580fe8c7b5725d857af23d8417e37fae62667ec698306a19987b"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "checkpointBytes": 66687678432,
+   "checkpointSha256": "c42020e9d6e4850de6451875c1f6f2e9543b1144013a9742bfd4b8b4b54c2b4d",
+   "minimumVersion": "0.19.1",
+   "weightsGiB": 62.2,
+   "experimental": true,
+   "note": "Publisher HGN bundle with embedded MTP and its own pinned tokenizer, lookup table and vision files. 110.7 GiB bundle before local reuse; approximately 62.2 GiB resident weights. Matching verified companions can be reused. Hardware inference and quality are not yet independently qualified.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Embedded · model MTP head",
+    "minimumVersion": "0.19.1",
+    "weightsGiB": 62.2,
+    "bundle": null
+   }
+  },
+  "johnlocke-huihui-qwen3.8-flash-next-abliterated": {
+   "id": "johnlocke-huihui-qwen3.8-flash-next-abliterated",
+   "label": "Huihui-Qwen3.8-Flash-Next-abliterated",
+   "optionLabel": "John Locke · Huihui-Qwen3.8-Flash-Next-abliterated",
+   "repository": "johnlockejrr/Huihui-Qwen3.8-Flash-Next-abliterated-HGN",
+   "revision": "e3c04876bfca686eb0c1101c651d60d7baff7379",
+   "checkpoint": "model.hgn",
+   "localCheckpoint": "presets/johnlocke-huihui-qwen3.8-flash-next-abliterated-e3c04876bfca/model.hgn",
+   "ngram": "presets/johnlocke-huihui-qwen3.8-flash-next-abliterated-e3c04876bfca/qwen38-flash-next-ngram.hgn",
+   "tokenizerDirectory": "presets/johnlocke-huihui-qwen3.8-flash-next-abliterated-e3c04876bfca/tokenizer",
+   "vision": "presets/johnlocke-huihui-qwen3.8-flash-next-abliterated-e3c04876bfca/qwen38-flash-next-vision.hgn",
+   "directory": "presets/johnlocke-huihui-qwen3.8-flash-next-abliterated-e3c04876bfca",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "model.hgn",
+     "size": 66687678432,
+     "sha256": "6d5f4c66ad653301bb103c77364becb7270711df04162e8f4d85f5aad1ac16be"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246084,
+     "sha256": "339f5c508ca592ee2613ac5c3082587a88991d5592c4160d49a32a6dbdb3f30b"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "b6ca6716eaab601773f7155701bb09f39c72922caa21620bab577f0281f2ea2a"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/config.json",
+     "size": 4745,
+     "sha256": "889658f2508e8c61d409b02e70e0d78d8d4452ec65aaafbe129805d213d2e74b"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "checkpointBytes": 66687678432,
+   "checkpointSha256": "6d5f4c66ad653301bb103c77364becb7270711df04162e8f4d85f5aad1ac16be",
+   "minimumVersion": "0.19.1",
+   "weightsGiB": 62.2,
+   "experimental": true,
+   "note": "Publisher HGN bundle with embedded MTP and its own pinned tokenizer, lookup table and vision files. 110.6 GiB bundle before local reuse; approximately 62.2 GiB resident weights. Matching verified companions can be reused. Hardware inference and quality are not yet independently qualified.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Embedded · model MTP head",
+    "minimumVersion": "0.19.1",
+    "weightsGiB": 62.2,
+    "bundle": null
+   }
+  },
+  "johnlocke-swift-1.5-flash-next-heretic-reverseengineer": {
+   "id": "johnlocke-swift-1.5-flash-next-heretic-reverseengineer",
+   "label": "Swift-1.5-Flash-Next-Heretic-ReverseEngineer",
+   "optionLabel": "John Locke · Swift-1.5-Flash-Next-Heretic-ReverseEngineer",
+   "repository": "johnlockejrr/Swift-1.5-Flash-Next-Heretic-ReverseEngineer-HGN",
+   "revision": "3ad6a6e594743cbb77eb45be910e9680ad73bd05",
+   "checkpoint": "model.hgn",
+   "localCheckpoint": "presets/johnlocke-swift-1.5-flash-next-heretic-reverseengineer-3ad6a6e59474/model.hgn",
+   "ngram": "presets/johnlocke-swift-1.5-flash-next-heretic-reverseengineer-3ad6a6e59474/qwen38-flash-next-ngram.hgn",
+   "tokenizerDirectory": "presets/johnlocke-swift-1.5-flash-next-heretic-reverseengineer-3ad6a6e59474/tokenizer",
+   "vision": "presets/johnlocke-swift-1.5-flash-next-heretic-reverseengineer-3ad6a6e59474/qwen38-flash-next-vision.hgn",
+   "directory": "presets/johnlocke-swift-1.5-flash-next-heretic-reverseengineer-3ad6a6e59474",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "model.hgn",
+     "size": 66687683040,
+     "sha256": "5a3a118fa8a91778332968b35af88444d179dfba7a951cadc8d2993437fa67b3"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246084,
+     "sha256": "c13e38cf63c9ae021060bdb6bc4c73edd9c62cee49b6e588c33c4acdb71f34a2"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "b6ca6716eaab601773f7155701bb09f39c72922caa21620bab577f0281f2ea2a"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/config.json",
+     "size": 4745,
+     "sha256": "889658f2508e8c61d409b02e70e0d78d8d4452ec65aaafbe129805d213d2e74b"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "checkpointBytes": 66687683040,
+   "checkpointSha256": "5a3a118fa8a91778332968b35af88444d179dfba7a951cadc8d2993437fa67b3",
+   "minimumVersion": "0.19.1",
+   "weightsGiB": 62.2,
+   "experimental": true,
+   "note": "Publisher HGN bundle with embedded MTP and its own pinned tokenizer, lookup table and vision files. 110.6 GiB bundle before local reuse; approximately 62.2 GiB resident weights. Matching verified companions can be reused. Hardware inference and quality are not yet independently qualified.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Embedded · model MTP head",
+    "minimumVersion": "0.19.1",
+    "weightsGiB": 62.2,
+    "bundle": null
+   }
+  },
+  "johnlocke-huihui-qwen3.8-flash-next-abliterated-v2": {
+   "id": "johnlocke-huihui-qwen3.8-flash-next-abliterated-v2",
+   "label": "Huihui-Qwen3.8-Flash-Next-abliterated-v2",
+   "optionLabel": "John Locke · Huihui-Qwen3.8-Flash-Next-abliterated-v2",
+   "repository": "johnlockejrr/Huihui-Qwen3.8-Flash-Next-abliterated-v2-HGN",
+   "revision": "500988cb9255b8e92d0adcac5a05b37b6c6eab06",
+   "checkpoint": "model.hgn",
+   "localCheckpoint": "presets/johnlocke-huihui-qwen3.8-flash-next-abliterated-v2-500988cb9255/model.hgn",
+   "ngram": "presets/johnlocke-huihui-qwen3.8-flash-next-abliterated-v2-500988cb9255/qwen38-flash-next-ngram.hgn",
+   "tokenizerDirectory": "presets/johnlocke-huihui-qwen3.8-flash-next-abliterated-v2-500988cb9255/tokenizer",
+   "vision": "presets/johnlocke-huihui-qwen3.8-flash-next-abliterated-v2-500988cb9255/qwen38-flash-next-vision.hgn",
+   "directory": "presets/johnlocke-huihui-qwen3.8-flash-next-abliterated-v2-500988cb9255",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "model.hgn",
+     "size": 66687683040,
+     "sha256": "64a83c099ddace384fb38e8ab6cc504e128889ca4db9037fcda69ee415b7a8a2"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246084,
+     "sha256": "c13e38cf63c9ae021060bdb6bc4c73edd9c62cee49b6e588c33c4acdb71f34a2"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "b6ca6716eaab601773f7155701bb09f39c72922caa21620bab577f0281f2ea2a"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/config.json",
+     "size": 4745,
+     "sha256": "889658f2508e8c61d409b02e70e0d78d8d4452ec65aaafbe129805d213d2e74b"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "checkpointBytes": 66687683040,
+   "checkpointSha256": "64a83c099ddace384fb38e8ab6cc504e128889ca4db9037fcda69ee415b7a8a2",
+   "minimumVersion": "0.19.1",
+   "weightsGiB": 62.2,
+   "experimental": true,
+   "note": "Publisher HGN bundle with embedded MTP and its own pinned tokenizer, lookup table and vision files. 110.6 GiB bundle before local reuse; approximately 62.2 GiB resident weights. Matching verified companions can be reused. Hardware inference and quality are not yet independently qualified.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Embedded · model MTP head",
+    "minimumVersion": "0.19.1",
+    "weightsGiB": 62.2,
+    "bundle": null
+   }
+  },
+  "johnlocke-unsloth-qwen3.8-flash-next": {
+   "id": "johnlocke-unsloth-qwen3.8-flash-next",
+   "label": "unsloth-Qwen3.8-Flash-Next",
+   "optionLabel": "John Locke · unsloth-Qwen3.8-Flash-Next",
+   "repository": "johnlockejrr/unsloth-Qwen3.8-Flash-Next-HGN",
+   "revision": "a0969aad10e41c8ad9424d9ac3e5d52e20ac3829",
+   "checkpoint": "model.hgn",
+   "localCheckpoint": "presets/johnlocke-unsloth-qwen3.8-flash-next-a0969aad10e4/model.hgn",
+   "ngram": "presets/johnlocke-unsloth-qwen3.8-flash-next-a0969aad10e4/qwen38-flash-next-ngram.hgn",
+   "tokenizerDirectory": "presets/johnlocke-unsloth-qwen3.8-flash-next-a0969aad10e4/tokenizer",
+   "vision": "presets/johnlocke-unsloth-qwen3.8-flash-next-a0969aad10e4/qwen38-flash-next-vision.hgn",
+   "directory": "presets/johnlocke-unsloth-qwen3.8-flash-next-a0969aad10e4",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "model.hgn",
+     "size": 66687683040,
+     "sha256": "e59d4356efc40b289fc317031112b25079d741f5aa7aba17d332ca090ba8a325"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246084,
+     "sha256": "c13e38cf63c9ae021060bdb6bc4c73edd9c62cee49b6e588c33c4acdb71f34a2"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "b6ca6716eaab601773f7155701bb09f39c72922caa21620bab577f0281f2ea2a"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/config.json",
+     "size": 4745,
+     "sha256": "889658f2508e8c61d409b02e70e0d78d8d4452ec65aaafbe129805d213d2e74b"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "checkpointBytes": 66687683040,
+   "checkpointSha256": "e59d4356efc40b289fc317031112b25079d741f5aa7aba17d332ca090ba8a325",
+   "minimumVersion": "0.19.1",
+   "weightsGiB": 62.2,
+   "experimental": true,
+   "note": "Publisher HGN bundle with embedded MTP and its own pinned tokenizer, lookup table and vision files. 110.6 GiB bundle before local reuse; approximately 62.2 GiB resident weights. Matching verified companions can be reused. Hardware inference and quality are not yet independently qualified.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Embedded · model MTP head",
+    "minimumVersion": "0.19.1",
+    "weightsGiB": 62.2,
+    "bundle": null
+   }
+  },
+  "johnlocke-qwen3.8-flash-next": {
+   "id": "johnlocke-qwen3.8-flash-next",
+   "label": "Qwen3.8-Flash-Next",
+   "optionLabel": "John Locke · Qwen3.8-Flash-Next",
+   "repository": "johnlockejrr/Qwen3.8-Flash-Next-HGN",
+   "revision": "548cb6a7cfb7ef00fd2270d8b8aa02972714eb1c",
+   "checkpoint": "model.hgn",
+   "localCheckpoint": "presets/johnlocke-qwen3.8-flash-next-548cb6a7cfb7/model.hgn",
+   "ngram": "presets/johnlocke-qwen3.8-flash-next-548cb6a7cfb7/qwen38-flash-next-ngram.hgn",
+   "tokenizerDirectory": "presets/johnlocke-qwen3.8-flash-next-548cb6a7cfb7/tokenizer",
+   "vision": "presets/johnlocke-qwen3.8-flash-next-548cb6a7cfb7/qwen38-flash-next-vision.hgn",
+   "directory": "presets/johnlocke-qwen3.8-flash-next-548cb6a7cfb7",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "model.hgn",
+     "size": 66687678432,
+     "sha256": "3dd0598087b3529251c56cf7884c08819e0064f81b5e959f566e97af0c1f4033"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246084,
+     "sha256": "339f5c508ca592ee2613ac5c3082587a88991d5592c4160d49a32a6dbdb3f30b"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "b6ca6716eaab601773f7155701bb09f39c72922caa21620bab577f0281f2ea2a"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/config.json",
+     "size": 4745,
+     "sha256": "889658f2508e8c61d409b02e70e0d78d8d4452ec65aaafbe129805d213d2e74b"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "checkpointBytes": 66687678432,
+   "checkpointSha256": "3dd0598087b3529251c56cf7884c08819e0064f81b5e959f566e97af0c1f4033",
+   "minimumVersion": "0.19.1",
+   "weightsGiB": 62.2,
+   "experimental": true,
+   "note": "Publisher HGN bundle with embedded MTP and its own pinned tokenizer, lookup table and vision files. 110.6 GiB bundle before local reuse; approximately 62.2 GiB resident weights. Matching verified companions can be reused. Hardware inference and quality are not yet independently qualified.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Embedded · model MTP head",
+    "minimumVersion": "0.19.1",
+    "weightsGiB": 62.2,
+    "bundle": null
+   }
+  },
+  "johnlocke-thinkingcap-qwen3.8-flash-next": {
+   "id": "johnlocke-thinkingcap-qwen3.8-flash-next",
+   "label": "ThinkingCap-Qwen3.8-Flash-Next",
+   "optionLabel": "John Locke · ThinkingCap-Qwen3.8-Flash-Next",
+   "repository": "johnlockejrr/ThinkingCap-Qwen3.8-Flash-Next-HGN",
+   "revision": "347188c8e2ae3a4d81037be2a392f448ac62a9dd",
+   "checkpoint": "model.hgn",
+   "localCheckpoint": "presets/johnlocke-thinkingcap-qwen3.8-flash-next-347188c8e2ae/model.hgn",
+   "ngram": "presets/johnlocke-thinkingcap-qwen3.8-flash-next-347188c8e2ae/qwen38-flash-next-ngram.hgn",
+   "tokenizerDirectory": "presets/johnlocke-thinkingcap-qwen3.8-flash-next-347188c8e2ae/tokenizer",
+   "vision": "presets/johnlocke-thinkingcap-qwen3.8-flash-next-347188c8e2ae/qwen38-flash-next-vision.hgn",
+   "directory": "presets/johnlocke-thinkingcap-qwen3.8-flash-next-347188c8e2ae",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "model.hgn",
+     "size": 66687678432,
+     "sha256": "d9de25fb317d795a08b6c8d2fcba193a4262a1b8c87f20f9fe0393d8890a7593"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246084,
+     "sha256": "339f5c508ca592ee2613ac5c3082587a88991d5592c4160d49a32a6dbdb3f30b"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "b6ca6716eaab601773f7155701bb09f39c72922caa21620bab577f0281f2ea2a"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/config.json",
+     "size": 4745,
+     "sha256": "889658f2508e8c61d409b02e70e0d78d8d4452ec65aaafbe129805d213d2e74b"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "checkpointBytes": 66687678432,
+   "checkpointSha256": "d9de25fb317d795a08b6c8d2fcba193a4262a1b8c87f20f9fe0393d8890a7593",
+   "minimumVersion": "0.19.1",
+   "weightsGiB": 62.2,
+   "experimental": true,
+   "note": "Publisher HGN bundle with embedded MTP and its own pinned tokenizer, lookup table and vision files. 110.6 GiB bundle before local reuse; approximately 62.2 GiB resident weights. Matching verified companions can be reused. Hardware inference and quality are not yet independently qualified.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Embedded · model MTP head",
+    "minimumVersion": "0.19.1",
+    "weightsGiB": 62.2,
+    "bundle": null
+   }
+  },
+  "johnlocke-qwen3.8-flash-next-calibrated": {
+   "id": "johnlocke-qwen3.8-flash-next-calibrated",
+   "label": "Qwen3.8-Flash-Next-calibrated",
+   "optionLabel": "John Locke · Qwen3.8-Flash-Next-calibrated",
+   "repository": "johnlockejrr/Qwen3.8-Flash-Next-calibrated-HGN",
+   "revision": "cd6d1fceaa46b0267fd4a2db522c69b00fc4ec84",
+   "checkpoint": "model.hgn",
+   "localCheckpoint": "presets/johnlocke-qwen3.8-flash-next-calibrated-cd6d1fceaa46/model.hgn",
+   "ngram": "presets/johnlocke-qwen3.8-flash-next-calibrated-cd6d1fceaa46/qwen38-flash-next-ngram.hgn",
+   "tokenizerDirectory": "presets/johnlocke-qwen3.8-flash-next-calibrated-cd6d1fceaa46/tokenizer",
+   "vision": "presets/johnlocke-qwen3.8-flash-next-calibrated-cd6d1fceaa46/qwen38-flash-next-vision.hgn",
+   "directory": "presets/johnlocke-qwen3.8-flash-next-calibrated-cd6d1fceaa46",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "model.hgn",
+     "size": 66687678432,
+     "sha256": "2ff30c5edd1527d2fcce7274a347ae7cdd58dc3729321e9601bc1e2c9f9b9ba1"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246084,
+     "sha256": "339f5c508ca592ee2613ac5c3082587a88991d5592c4160d49a32a6dbdb3f30b"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "b6ca6716eaab601773f7155701bb09f39c72922caa21620bab577f0281f2ea2a"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 9004,
+     "sha256": "af16f654968d47d09a6c604e00370b12dbc21f76456f59c9e98b82e84d9f6375"
+    },
+    {
+     "name": "tokenizer/config.json",
+     "size": 4745,
+     "sha256": "889658f2508e8c61d409b02e70e0d78d8d4452ec65aaafbe129805d213d2e74b"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 9984,
+     "sha256": "207c03c41a06a9c3b0cc527d8a56115159c1eac6b59a4ffae85b646e773d074e"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "checkpointBytes": 66687678432,
+   "checkpointSha256": "2ff30c5edd1527d2fcce7274a347ae7cdd58dc3729321e9601bc1e2c9f9b9ba1",
+   "minimumVersion": "0.19.1",
+   "weightsGiB": 62.2,
+   "experimental": true,
+   "note": "Publisher HGN bundle with embedded MTP and its own pinned tokenizer, lookup table and vision files. 110.6 GiB bundle before local reuse; approximately 62.2 GiB resident weights. Matching verified companions can be reused. Hardware inference and quality are not yet independently qualified.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Embedded · model MTP head",
+    "minimumVersion": "0.19.1",
+    "weightsGiB": 62.2,
+    "bundle": null
+   }
+  },
+  "johnlocke-thinkingcap-qwen3.8-flash-next-calibrated": {
+   "id": "johnlocke-thinkingcap-qwen3.8-flash-next-calibrated",
+   "label": "ThinkingCap-Qwen3.8-Flash-Next-calibrated",
+   "optionLabel": "John Locke · ThinkingCap-Qwen3.8-Flash-Next-calibrated",
+   "repository": "johnlockejrr/ThinkingCap-Qwen3.8-Flash-Next-calibrated-HGN",
+   "revision": "dbe4b523517950cf9ed299e608e332365692dfc6",
+   "checkpoint": "model.hgn",
+   "localCheckpoint": "presets/johnlocke-thinkingcap-qwen3.8-flash-next-calibrated-dbe4b5235179/model.hgn",
+   "ngram": "presets/johnlocke-thinkingcap-qwen3.8-flash-next-calibrated-dbe4b5235179/qwen38-flash-next-ngram.hgn",
+   "tokenizerDirectory": "presets/johnlocke-thinkingcap-qwen3.8-flash-next-calibrated-dbe4b5235179/tokenizer",
+   "vision": "presets/johnlocke-thinkingcap-qwen3.8-flash-next-calibrated-dbe4b5235179/qwen38-flash-next-vision.hgn",
+   "directory": "presets/johnlocke-thinkingcap-qwen3.8-flash-next-calibrated-dbe4b5235179",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "model.hgn",
+     "size": 66687678432,
+     "sha256": "5635d055a9e3b4ecefed585bfdcd0b62a20b9b388ab268eed35e768d6b924835"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246084,
+     "sha256": "339f5c508ca592ee2613ac5c3082587a88991d5592c4160d49a32a6dbdb3f30b"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "b6ca6716eaab601773f7155701bb09f39c72922caa21620bab577f0281f2ea2a"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/config.json",
+     "size": 4745,
+     "sha256": "889658f2508e8c61d409b02e70e0d78d8d4452ec65aaafbe129805d213d2e74b"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "checkpointBytes": 66687678432,
+   "checkpointSha256": "5635d055a9e3b4ecefed585bfdcd0b62a20b9b388ab268eed35e768d6b924835",
+   "minimumVersion": "0.19.1",
+   "weightsGiB": 62.2,
+   "experimental": true,
+   "note": "Publisher HGN bundle with embedded MTP and its own pinned tokenizer, lookup table and vision files. 110.6 GiB bundle before local reuse; approximately 62.2 GiB resident weights. Matching verified companions can be reused. Hardware inference and quality are not yet independently qualified.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Embedded · model MTP head",
+    "minimumVersion": "0.19.1",
+    "weightsGiB": 62.2,
+    "bundle": null
+   }
+  },
+  "w4b": {
+   "id": "w4b",
+   "label": "W4B",
+   "optionLabel": "W4B · original checkpoint",
+   "checkpoint": "qwen38-flash-next-w4b.hgn",
+   "minimumVersion": "0.14.2",
+   "weightsGiB": 68,
+   "note": "Your existing W4B model stays selected during runtime updates. Other presets are optional separate downloads.",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Runtime default",
+    "minimumVersion": "0.14.2",
+    "weightsGiB": 68,
+    "bundle": null
+   }
+  },
+  "v2": {
+   "id": "v2",
+   "label": "V2",
+   "optionLabel": "V2 · official checkpoint",
+   "checkpoint": "qwen38-flash-next-v2.hgn",
+   "ngram": "qwen38-flash-next-ngram.hgn",
+   "minimumVersion": "0.15.0",
+   "weightsGiB": 62.1,
+   "note": "V2 needs Halogen Flash 0.15+ and its own checkpoint and lookup table. Existing checkpoints are preserved; shared files are reused.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Runtime default",
+    "minimumVersion": "0.15.0",
+    "weightsGiB": 62.1,
+    "bundle": null
+   }
+  },
+  "ht43": {
+   "id": "ht43",
+   "label": "HT43",
+   "optionLabel": "HT43 · smaller official checkpoint",
+   "checkpoint": "qwen38-flash-next-ht43.hgn",
+   "ngram": "qwen38-flash-next-ngram.hgn",
+   "minimumVersion": "0.16.0",
+   "weightsGiB": 53.7,
+   "note": "HT43 needs Halogen Flash 0.16+. Its checkpoint is 57.6 GB; the shared lookup table adds 51.2 GB only if missing. Uses about 8 GiB less RAM than V2, with slower inference.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Runtime default",
+    "minimumVersion": "0.16.0",
+    "weightsGiB": 53.7,
+    "bundle": null
+   }
+  },
+  "v2-abliterated": {
+   "ngram": "qwen38-flash-next-ngram.hgn",
+   "ngramRevision": "5cc17cea1a10b502b4a5db41d8d2b1a0f22dba26",
+   "tokenizerRevision": "e053f488b120b99ed2525e6ac99f68c51b3b6179",
+   "weightsGiB": 62.1,
+   "id": "v2-abliterated",
+   "label": "V2 Abliterated",
+   "optionLabel": "V2 Abliterated · Quat3rnion",
+   "repository": "Quat3rnion/halogen-qwen3.8-flash-next-v2-abliterated",
+   "revision": "6e5c4a2fc2d5c8dec044c30aa1f41b9419972655",
+   "checkpoint": "qwen38-flash-next-v2-abliterated.hgn",
+   "minimumVersion": "0.15.0",
+   "note": "Quat3rnion V2 Abliterated · 88.7 GB checkpoint, about 62.1 GiB resident weights. Reuses the official lookup table, tokenizer and vision files. MTP is built in. Native 262K; 1M is a YaRN extension.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Runtime default",
+    "minimumVersion": "0.15.0",
+    "weightsGiB": 62.1,
+    "bundle": null
+   }
+  },
+  "v2-swift15-abliterated": {
+   "ngram": "qwen38-flash-next-ngram.hgn",
+   "ngramRevision": "5cc17cea1a10b502b4a5db41d8d2b1a0f22dba26",
+   "tokenizerRevision": "e053f488b120b99ed2525e6ac99f68c51b3b6179",
+   "weightsGiB": 62.1,
+   "id": "v2-swift15-abliterated",
+   "label": "Swift 1.5 V2 Abliterated",
+   "optionLabel": "Swift 1.5 V2 Abliterated · Quat3rnion",
+   "repository": "Quat3rnion/halogen-swift1.5-qwen3.8-flash-next-v2-abliterated",
+   "revision": "69a85db2628c7444642e10aae4fed75943eebde3",
+   "checkpoint": "qwen38-flash-next-v2-swift15-abliterated.hgn",
+   "minimumVersion": "0.15.1",
+   "environment": {
+    "HALOGEN_SPEC_ADAPT": "0",
+    "HALOGEN_TEMPERATURE": "1.0",
+    "HALOGEN_TOP_P": "0.95",
+    "HALOGEN_TOP_K": "20"
+   },
+   "note": "Quat3rnion Swift 1.5 V2 Abliterated · compact 66.7 GB checkpoint, about 62.1 GiB resident weights. Reuses official companions, with MTP built in and the publisher’s sampling defaults. Native 262K; 1M is a YaRN extension.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Runtime default",
+    "minimumVersion": "0.15.1",
+    "weightsGiB": 62.1,
+    "bundle": null
+   }
+  },
+  "ht43-swift15": {
+   "ngram": "qwen38-flash-next-ngram.hgn",
+   "ngramRevision": "5cc17cea1a10b502b4a5db41d8d2b1a0f22dba26",
+   "tokenizerRevision": "e053f488b120b99ed2525e6ac99f68c51b3b6179",
+   "weightsGiB": 53.7,
+   "id": "ht43-swift15",
+   "label": "HT43 Swift 1.5",
+   "optionLabel": "HT43 Swift 1.5 · pinned compatible build",
+   "repository": "Quat3rnion/halogen-swift1.5-qwen3.8-flash-next-v2",
+   "revision": "2f77baa4b1c65bf9520e8c7f2568f405d5efd210",
+   "checkpoint": "qwen38-flash-next-ht43-swift15.hgn",
+   "localCheckpoint": "qwen38-flash-next-ht43-swift15-598c4b03.hgn",
+   "checkpointBytes": 57618253824,
+   "checkpointSha256": "598c4b031f933b74fbb2cadaa1ff8aba8149b776b80b3af0c4b6de194ffefc86",
+   "tokenizer": [
+    "tokenizer/chat_template.jinja",
+    "tokenizer/merges.txt",
+    "tokenizer/tokenizer.json",
+    "tokenizer/tokenizer_config.json",
+    "tokenizer/vocab.json",
+    "tokenizer/generation_config.json"
+   ],
+   "minimumVersion": "0.16.0",
+   "experimental": true,
+   "environment": {
+    "HALOGEN_SPEC_ADAPT": "0",
+    "HALOGEN_TEMPERATURE": "1.0",
+    "HALOGEN_TOP_P": "0.95",
+    "HALOGEN_TOP_K": "20"
+   },
+   "note": "Pinned compatible Swift HT43 build · 57.6 GB checkpoint, estimated 53.7 GiB resident weights. Reuses the official lookup table, tokenizer and vision; MTP is embedded. Publisher tested short generation, tools and vision. Long-context quality and HT43 speed are unmeasured. Separate from the newer native conversion, whose companions are not published.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Runtime default",
+    "minimumVersion": "0.16.0",
+    "weightsGiB": 53.7,
+    "bundle": null
+   }
+  },
+  "ht43-abliterated": {
+   "ngram": "qwen38-flash-next-ngram.hgn",
+   "ngramRevision": "5cc17cea1a10b502b4a5db41d8d2b1a0f22dba26",
+   "tokenizerRevision": "e053f488b120b99ed2525e6ac99f68c51b3b6179",
+   "weightsGiB": 53.7,
+   "id": "ht43-abliterated",
+   "label": "HT43 Abliterated",
+   "optionLabel": "HT43 Abliterated · pinned compatible build · experimental",
+   "repository": "Quat3rnion/halogen-qwen3.8-flash-next-v2-abliterated",
+   "revision": "247bdb231f05eed668c4fe3e77632464d75ddd52",
+   "checkpoint": "qwen38-flash-next-ht43-abliterated.hgn",
+   "localCheckpoint": "qwen38-flash-next-ht43-abliterated-2beaad7b.hgn",
+   "checkpointBytes": 57618253824,
+   "checkpointSha256": "2beaad7b6d5107d7abfa866b33b47287160a68b9fc45b86020dbaa884955329c",
+   "tokenizer": [
+    "tokenizer/chat_template.jinja",
+    "tokenizer/merges.txt",
+    "tokenizer/tokenizer.json",
+    "tokenizer/tokenizer_config.json",
+    "tokenizer/vocab.json",
+    "tokenizer/generation_config.json"
+   ],
+   "minimumVersion": "0.16.0",
+   "experimental": true,
+   "note": "Pinned compatible non-Swift HT43 Abliterated build · 57.6 GB checkpoint, estimated 53.7 GiB resident weights. Reuses the official lookup table, tokenizer and vision; MTP is embedded. Publisher verified encoded weights offline; GPU inference, quality and speed remain unverified. Separate from the newer native conversion.",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Runtime default",
+    "minimumVersion": "0.16.0",
+    "weightsGiB": 53.7,
+    "bundle": null
+   }
+  },
+  "v2-r2": {
+   "id": "v2-r2",
+   "label": "V2 + R2 8-bit",
+   "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+   "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+   "checkpoint": "qwen38-flash-next-v2.hgn",
+   "ngram": "presets/v2-r2-fe3653f365c8/qwen38-flash-next-ngram.hgn",
+   "vision": "presets/v2-r2-fe3653f365c8/qwen38-flash-next-vision.hgn",
+   "overlay": "qwen38-flash-next-drafter-r2.hgn",
+   "minimumVersion": "0.20.6",
+   "weightsGiB": 63.519,
+   "draftGiB": 1.419,
+   "note": "Official V2 with the R2 8-bit draft head. Requires Halogen 0.20.6+. Existing verified checkpoint, tokenizer and lookup table are shared without another SSD copy. Generation improvements are upstream measurements; local inference is not newly qualified.",
+   "files": [
+    {
+     "name": "qwen38-flash-next-v2.hgn",
+     "size": 66687678432,
+     "sha256": "71246c6ab3fc1de2cf06326f18e275fe9c2a18366d646ed3357d194c884fc687"
+    },
+    {
+     "name": "qwen38-flash-next-drafter-r2.hgn",
+     "size": 1523568192,
+     "sha256": "5a5d07b39bf65168915ea8e36047f0ef89b5c68f89e698e4e9c70be408bd6b17"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246144,
+     "sha256": "3450acada94e19aabad88bd49b45eb70304820949c2240fc178067b20ae5dffe"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "d62e0ae553fe88afd3833733d4a4c669f34d20fd8dfce4b9610525bed2134b10"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "optionLabel": "V2 + R2 8-bit · official",
+   "directory": "presets/v2-r2-fe3653f365c8",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen38-flash-next-v2.hgn",
+     "size": 66687678432,
+     "sha256": "71246c6ab3fc1de2cf06326f18e275fe9c2a18366d646ed3357d194c884fc687"
+    },
+    {
+     "name": "qwen38-flash-next-drafter-r2.hgn",
+     "size": 1523568192,
+     "sha256": "5a5d07b39bf65168915ea8e36047f0ef89b5c68f89e698e4e9c70be408bd6b17"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246144,
+     "sha256": "3450acada94e19aabad88bd49b45eb70304820949c2240fc178067b20ae5dffe"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "d62e0ae553fe88afd3833733d4a4c669f34d20fd8dfce4b9610525bed2134b10"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "localCheckpoint": "presets/v2-r2-fe3653f365c8/qwen38-flash-next-v2.hgn",
+   "tokenizerDirectory": "presets/v2-r2-fe3653f365c8/tokenizer",
+   "checkpointBytes": 66687678432,
+   "checkpointSha256": "71246c6ab3fc1de2cf06326f18e275fe9c2a18366d646ed3357d194c884fc687",
+   "environment": {
+    "HALOGEN_CK_OVERLAY": "/models/presets/v2-r2-fe3653f365c8/qwen38-flash-next-drafter-r2.hgn"
+   },
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": {
+     "id": "r2",
+     "label": "R2 · 8-bit",
+     "minimumVersion": "0.20.6",
+     "directory": "presets/flash-drafts-fe3653f365c8",
+     "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+     "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+     "file": {
+      "name": "qwen38-flash-next-drafter-r2.hgn",
+      "size": 1523568192,
+      "sha256": "5a5d07b39bf65168915ea8e36047f0ef89b5c68f89e698e4e9c70be408bd6b17"
+     },
+     "giB": 1.4189334511756897
+    },
+    "path": "presets/v2-r2-fe3653f365c8/qwen38-flash-next-drafter-r2.hgn",
+    "overlay": "/models/presets/v2-r2-fe3653f365c8/qwen38-flash-next-drafter-r2.hgn",
+    "environment": {
+     "HALOGEN_CK_OVERLAY": "/models/presets/v2-r2-fe3653f365c8/qwen38-flash-next-drafter-r2.hgn",
+     "HALOGEN_MTP_GATE_RULE": "cost",
+     "HALOGEN_SAMPLED_GATE": "cost"
+    },
+    "label": "R2 · 8-bit",
+    "minimumVersion": "0.20.6",
+    "weightsGiB": 63.51893345117569,
+    "bundle": {
+     "id": "flash-draft-r2",
+     "directory": "presets/flash-drafts-fe3653f365c8",
+     "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+     "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+     "bundleFiles": [
+      {
+       "name": "qwen38-flash-next-drafter-r2.hgn",
+       "size": 1523568192,
+       "sha256": "5a5d07b39bf65168915ea8e36047f0ef89b5c68f89e698e4e9c70be408bd6b17"
+      }
+     ]
+    }
+   }
+  },
+  "v2-r2-ht4": {
+   "id": "v2-r2-ht4",
+   "label": "V2 + R2 HT4",
+   "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+   "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+   "checkpoint": "qwen38-flash-next-v2.hgn",
+   "ngram": "presets/v2-r2-ht4-fe3653f365c8/qwen38-flash-next-ngram.hgn",
+   "vision": "presets/v2-r2-ht4-fe3653f365c8/qwen38-flash-next-vision.hgn",
+   "overlay": "qwen38-flash-next-drafter-r2-ht4.hgn",
+   "minimumVersion": "0.20.7",
+   "weightsGiB": 63.486000000000004,
+   "draftGiB": 1.386,
+   "note": "Official V2 with the R2 HT4 draft head. Requires Halogen 0.20.7+. Existing verified checkpoint, tokenizer and lookup table are shared without another SSD copy. Generation improvements are upstream measurements; local inference is not newly qualified.",
+   "files": [
+    {
+     "name": "qwen38-flash-next-v2.hgn",
+     "size": 66687678432,
+     "sha256": "71246c6ab3fc1de2cf06326f18e275fe9c2a18366d646ed3357d194c884fc687"
+    },
+    {
+     "name": "qwen38-flash-next-drafter-r2-ht4.hgn",
+     "size": 1488276864,
+     "sha256": "6feed319c3d8fa6c4c6cb021131205c3e9ed3164446fe9d86b897cf514da00c8"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246144,
+     "sha256": "3450acada94e19aabad88bd49b45eb70304820949c2240fc178067b20ae5dffe"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "d62e0ae553fe88afd3833733d4a4c669f34d20fd8dfce4b9610525bed2134b10"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "optionLabel": "V2 + R2 HT4 · official",
+   "directory": "presets/v2-r2-ht4-fe3653f365c8",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen38-flash-next-v2.hgn",
+     "size": 66687678432,
+     "sha256": "71246c6ab3fc1de2cf06326f18e275fe9c2a18366d646ed3357d194c884fc687"
+    },
+    {
+     "name": "qwen38-flash-next-drafter-r2-ht4.hgn",
+     "size": 1488276864,
+     "sha256": "6feed319c3d8fa6c4c6cb021131205c3e9ed3164446fe9d86b897cf514da00c8"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246144,
+     "sha256": "3450acada94e19aabad88bd49b45eb70304820949c2240fc178067b20ae5dffe"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "d62e0ae553fe88afd3833733d4a4c669f34d20fd8dfce4b9610525bed2134b10"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "localCheckpoint": "presets/v2-r2-ht4-fe3653f365c8/qwen38-flash-next-v2.hgn",
+   "tokenizerDirectory": "presets/v2-r2-ht4-fe3653f365c8/tokenizer",
+   "checkpointBytes": 66687678432,
+   "checkpointSha256": "71246c6ab3fc1de2cf06326f18e275fe9c2a18366d646ed3357d194c884fc687",
+   "environment": {
+    "HALOGEN_CK_OVERLAY": "/models/presets/v2-r2-ht4-fe3653f365c8/qwen38-flash-next-drafter-r2-ht4.hgn"
+   },
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": {
+     "id": "r2-ht4",
+     "label": "R2 HT4 · 4-bit",
+     "minimumVersion": "0.20.7",
+     "directory": "presets/flash-drafts-fe3653f365c8",
+     "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+     "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+     "file": {
+      "name": "qwen38-flash-next-drafter-r2-ht4.hgn",
+      "size": 1488276864,
+      "sha256": "6feed319c3d8fa6c4c6cb021131205c3e9ed3164446fe9d86b897cf514da00c8"
+     },
+     "giB": 1.3860658407211304
+    },
+    "path": "presets/v2-r2-ht4-fe3653f365c8/qwen38-flash-next-drafter-r2-ht4.hgn",
+    "overlay": "/models/presets/v2-r2-ht4-fe3653f365c8/qwen38-flash-next-drafter-r2-ht4.hgn",
+    "environment": {
+     "HALOGEN_CK_OVERLAY": "/models/presets/v2-r2-ht4-fe3653f365c8/qwen38-flash-next-drafter-r2-ht4.hgn",
+     "HALOGEN_MTP_GATE_RULE": "cost",
+     "HALOGEN_SAMPLED_GATE": "cost"
+    },
+    "label": "R2 HT4 · 4-bit",
+    "minimumVersion": "0.20.7",
+    "weightsGiB": 63.48606584072113,
+    "bundle": {
+     "id": "flash-draft-r2-ht4",
+     "directory": "presets/flash-drafts-fe3653f365c8",
+     "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+     "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+     "bundleFiles": [
+      {
+       "name": "qwen38-flash-next-drafter-r2-ht4.hgn",
+       "size": 1488276864,
+       "sha256": "6feed319c3d8fa6c4c6cb021131205c3e9ed3164446fe9d86b897cf514da00c8"
+      }
+     ]
+    }
+   }
+  },
+  "ht43-r2": {
+   "id": "ht43-r2",
+   "label": "HT43 + R2 8-bit",
+   "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+   "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+   "checkpoint": "qwen38-flash-next-ht43.hgn",
+   "ngram": "presets/ht43-r2-fe3653f365c8/qwen38-flash-next-ngram.hgn",
+   "vision": "presets/ht43-r2-fe3653f365c8/qwen38-flash-next-vision.hgn",
+   "overlay": "qwen38-flash-next-drafter-r2.hgn",
+   "minimumVersion": "0.20.6",
+   "weightsGiB": 55.119,
+   "draftGiB": 1.419,
+   "note": "Official HT43 with the R2 8-bit draft head. Requires Halogen 0.20.6+. Existing verified checkpoint, tokenizer and lookup table are shared without another SSD copy. Generation improvements are upstream measurements; local inference is not newly qualified.",
+   "files": [
+    {
+     "name": "qwen38-flash-next-ht43.hgn",
+     "size": 57618253792,
+     "sha256": "12e8e91b06dfd3bad4b68cdd275138733da64542a254612b116e8bd9fe77fdd8"
+    },
+    {
+     "name": "qwen38-flash-next-drafter-r2.hgn",
+     "size": 1523568192,
+     "sha256": "5a5d07b39bf65168915ea8e36047f0ef89b5c68f89e698e4e9c70be408bd6b17"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246144,
+     "sha256": "3450acada94e19aabad88bd49b45eb70304820949c2240fc178067b20ae5dffe"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "d62e0ae553fe88afd3833733d4a4c669f34d20fd8dfce4b9610525bed2134b10"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "optionLabel": "HT43 + R2 8-bit · official",
+   "directory": "presets/ht43-r2-fe3653f365c8",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen38-flash-next-ht43.hgn",
+     "size": 57618253792,
+     "sha256": "12e8e91b06dfd3bad4b68cdd275138733da64542a254612b116e8bd9fe77fdd8"
+    },
+    {
+     "name": "qwen38-flash-next-drafter-r2.hgn",
+     "size": 1523568192,
+     "sha256": "5a5d07b39bf65168915ea8e36047f0ef89b5c68f89e698e4e9c70be408bd6b17"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246144,
+     "sha256": "3450acada94e19aabad88bd49b45eb70304820949c2240fc178067b20ae5dffe"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "d62e0ae553fe88afd3833733d4a4c669f34d20fd8dfce4b9610525bed2134b10"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "localCheckpoint": "presets/ht43-r2-fe3653f365c8/qwen38-flash-next-ht43.hgn",
+   "tokenizerDirectory": "presets/ht43-r2-fe3653f365c8/tokenizer",
+   "checkpointBytes": 57618253792,
+   "checkpointSha256": "12e8e91b06dfd3bad4b68cdd275138733da64542a254612b116e8bd9fe77fdd8",
+   "environment": {
+    "HALOGEN_CK_OVERLAY": "/models/presets/ht43-r2-fe3653f365c8/qwen38-flash-next-drafter-r2.hgn"
+   },
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": {
+     "id": "r2",
+     "label": "R2 · 8-bit",
+     "minimumVersion": "0.20.6",
+     "directory": "presets/flash-drafts-fe3653f365c8",
+     "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+     "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+     "file": {
+      "name": "qwen38-flash-next-drafter-r2.hgn",
+      "size": 1523568192,
+      "sha256": "5a5d07b39bf65168915ea8e36047f0ef89b5c68f89e698e4e9c70be408bd6b17"
+     },
+     "giB": 1.4189334511756897
+    },
+    "path": "presets/ht43-r2-fe3653f365c8/qwen38-flash-next-drafter-r2.hgn",
+    "overlay": "/models/presets/ht43-r2-fe3653f365c8/qwen38-flash-next-drafter-r2.hgn",
+    "environment": {
+     "HALOGEN_CK_OVERLAY": "/models/presets/ht43-r2-fe3653f365c8/qwen38-flash-next-drafter-r2.hgn",
+     "HALOGEN_MTP_GATE_RULE": "cost",
+     "HALOGEN_SAMPLED_GATE": "cost"
+    },
+    "label": "R2 · 8-bit",
+    "minimumVersion": "0.20.6",
+    "weightsGiB": 55.11893345117569,
+    "bundle": {
+     "id": "flash-draft-r2",
+     "directory": "presets/flash-drafts-fe3653f365c8",
+     "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+     "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+     "bundleFiles": [
+      {
+       "name": "qwen38-flash-next-drafter-r2.hgn",
+       "size": 1523568192,
+       "sha256": "5a5d07b39bf65168915ea8e36047f0ef89b5c68f89e698e4e9c70be408bd6b17"
+      }
+     ]
+    }
+   }
+  },
+  "ht43-r2-ht4": {
+   "id": "ht43-r2-ht4",
+   "label": "HT43 + R2 HT4",
+   "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+   "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+   "checkpoint": "qwen38-flash-next-ht43.hgn",
+   "ngram": "presets/ht43-r2-ht4-fe3653f365c8/qwen38-flash-next-ngram.hgn",
+   "vision": "presets/ht43-r2-ht4-fe3653f365c8/qwen38-flash-next-vision.hgn",
+   "overlay": "qwen38-flash-next-drafter-r2-ht4.hgn",
+   "minimumVersion": "0.20.7",
+   "weightsGiB": 55.086000000000006,
+   "draftGiB": 1.386,
+   "note": "Official HT43 with the R2 HT4 draft head. Requires Halogen 0.20.7+. Existing verified checkpoint, tokenizer and lookup table are shared without another SSD copy. Generation improvements are upstream measurements; local inference is not newly qualified.",
+   "files": [
+    {
+     "name": "qwen38-flash-next-ht43.hgn",
+     "size": 57618253792,
+     "sha256": "12e8e91b06dfd3bad4b68cdd275138733da64542a254612b116e8bd9fe77fdd8"
+    },
+    {
+     "name": "qwen38-flash-next-drafter-r2-ht4.hgn",
+     "size": 1488276864,
+     "sha256": "6feed319c3d8fa6c4c6cb021131205c3e9ed3164446fe9d86b897cf514da00c8"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246144,
+     "sha256": "3450acada94e19aabad88bd49b45eb70304820949c2240fc178067b20ae5dffe"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "d62e0ae553fe88afd3833733d4a4c669f34d20fd8dfce4b9610525bed2134b10"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "optionLabel": "HT43 + R2 HT4 · official",
+   "directory": "presets/ht43-r2-ht4-fe3653f365c8",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen38-flash-next-ht43.hgn",
+     "size": 57618253792,
+     "sha256": "12e8e91b06dfd3bad4b68cdd275138733da64542a254612b116e8bd9fe77fdd8"
+    },
+    {
+     "name": "qwen38-flash-next-drafter-r2-ht4.hgn",
+     "size": 1488276864,
+     "sha256": "6feed319c3d8fa6c4c6cb021131205c3e9ed3164446fe9d86b897cf514da00c8"
+    },
+    {
+     "name": "qwen38-flash-next-ngram.hgn",
+     "size": 51200246144,
+     "sha256": "3450acada94e19aabad88bd49b45eb70304820949c2240fc178067b20ae5dffe"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "d62e0ae553fe88afd3833733d4a4c669f34d20fd8dfce4b9610525bed2134b10"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "localCheckpoint": "presets/ht43-r2-ht4-fe3653f365c8/qwen38-flash-next-ht43.hgn",
+   "tokenizerDirectory": "presets/ht43-r2-ht4-fe3653f365c8/tokenizer",
+   "checkpointBytes": 57618253792,
+   "checkpointSha256": "12e8e91b06dfd3bad4b68cdd275138733da64542a254612b116e8bd9fe77fdd8",
+   "environment": {
+    "HALOGEN_CK_OVERLAY": "/models/presets/ht43-r2-ht4-fe3653f365c8/qwen38-flash-next-drafter-r2-ht4.hgn"
+   },
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "embedded",
+     "r2",
+     "r2-ht4"
+    ],
+    "head": {
+     "id": "r2-ht4",
+     "label": "R2 HT4 · 4-bit",
+     "minimumVersion": "0.20.7",
+     "directory": "presets/flash-drafts-fe3653f365c8",
+     "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+     "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+     "file": {
+      "name": "qwen38-flash-next-drafter-r2-ht4.hgn",
+      "size": 1488276864,
+      "sha256": "6feed319c3d8fa6c4c6cb021131205c3e9ed3164446fe9d86b897cf514da00c8"
+     },
+     "giB": 1.3860658407211304
+    },
+    "path": "presets/ht43-r2-ht4-fe3653f365c8/qwen38-flash-next-drafter-r2-ht4.hgn",
+    "overlay": "/models/presets/ht43-r2-ht4-fe3653f365c8/qwen38-flash-next-drafter-r2-ht4.hgn",
+    "environment": {
+     "HALOGEN_CK_OVERLAY": "/models/presets/ht43-r2-ht4-fe3653f365c8/qwen38-flash-next-drafter-r2-ht4.hgn",
+     "HALOGEN_MTP_GATE_RULE": "cost",
+     "HALOGEN_SAMPLED_GATE": "cost"
+    },
+    "label": "R2 HT4 · 4-bit",
+    "minimumVersion": "0.20.7",
+    "weightsGiB": 55.08606584072113,
+    "bundle": {
+     "id": "flash-draft-r2-ht4",
+     "directory": "presets/flash-drafts-fe3653f365c8",
+     "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+     "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+     "bundleFiles": [
+      {
+       "name": "qwen38-flash-next-drafter-r2-ht4.hgn",
+       "size": 1488276864,
+       "sha256": "6feed319c3d8fa6c4c6cb021131205c3e9ed3164446fe9d86b897cf514da00c8"
+      }
+     ]
+    }
+   }
+  },
+  "w4b-speed": {
+   "id": "w4b-speed",
+   "label": "W4B + speed sidecar",
+   "repository": "peonist-ai/halogen-qwen3.8-flash-next",
+   "revision": "fe3653f365c8f9d508712ffeded88ec93cf33852",
+   "checkpoint": "qwen38-flash-next-w4b.hgn",
+   "vision": "presets/w4b-speed-fe3653f365c8/qwen38-flash-next-vision.hgn",
+   "overlay": "qwen38-flash-next-w4b.overlay-speed.hgn",
+   "minimumVersion": "0.14.2",
+   "weightsGiB": 68,
+   "memoryFamily": "w4b",
+   "note": "Official W4B speed sidecar: trades some calibrated projection precision for the upstream speed option. The original quality preset is retained. Existing W4B and tokenizer files are shared; this does not download another base checkpoint.",
+   "files": [
+    {
+     "name": "qwen38-flash-next-w4b.hgn",
+     "size": 124068083904,
+     "sha256": "9c116bbc01f77b7a15464c1a124eb3325b286089b8a2a6f2856c9b246a235bd6"
+    },
+    {
+     "name": "qwen38-flash-next-w4b.overlay-speed.hgn",
+     "size": 2478095488,
+     "sha256": "f49c8d14fa972c1db5115c714981e399585a6a98106a1a055d9e77026bb6de4c"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "d62e0ae553fe88afd3833733d4a4c669f34d20fd8dfce4b9610525bed2134b10"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "optionLabel": "W4B + speed sidecar · official",
+   "directory": "presets/w4b-speed-fe3653f365c8",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen38-flash-next-w4b.hgn",
+     "size": 124068083904,
+     "sha256": "9c116bbc01f77b7a15464c1a124eb3325b286089b8a2a6f2856c9b246a235bd6"
+    },
+    {
+     "name": "qwen38-flash-next-w4b.overlay-speed.hgn",
+     "size": 2478095488,
+     "sha256": "f49c8d14fa972c1db5115c714981e399585a6a98106a1a055d9e77026bb6de4c"
+    },
+    {
+     "name": "qwen38-flash-next-vision.hgn",
+     "size": 897916416,
+     "sha256": "d62e0ae553fe88afd3833733d4a4c669f34d20fd8dfce4b9610525bed2134b10"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 202,
+     "sha256": "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "localCheckpoint": "presets/w4b-speed-fe3653f365c8/qwen38-flash-next-w4b.hgn",
+   "tokenizerDirectory": "presets/w4b-speed-fe3653f365c8/tokenizer",
+   "checkpointBytes": 124068083904,
+   "checkpointSha256": "9c116bbc01f77b7a15464c1a124eb3325b286089b8a2a6f2856c9b246a235bd6",
+   "environment": {
+    "HALOGEN_CK_OVERLAY": "/models/presets/w4b-speed-fe3653f365c8/qwen38-flash-next-w4b.overlay-speed.hgn"
+   },
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "/models/presets/w4b-speed-fe3653f365c8/qwen38-flash-next-w4b.overlay-speed.hgn",
+    "environment": {},
+    "label": "Runtime default",
+    "minimumVersion": "0.14.2",
+    "weightsGiB": 68,
+    "bundle": null
+   }
+  },
+  "qwen4-35b-a3b-ht4": {
+   "id": "qwen4-35b-a3b-ht4",
+   "label": "Qwen4-35B-A3B HT4",
+   "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+   "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c",
+   "checkpoint": "qwen4-35b-a3b-ht4.hgn",
+   "ngram": "presets/qwen4-35b-a3b-ht4-8f0cd1290d86/qwen4-35b-a3b-ht4-ngram.hgn",
+   "geometry": "qwen4a3",
+   "modelId": "halogen-qwen4-35b-a3b",
+   "nativeContext": 1048576,
+   "minimumVersion": "0.22.0",
+   "weightsGiB": 19,
+   "note": "Official Qwen4 with its trained draft and n-gram table. Text and tools from Halogen 0.22.0. Download the optional vision tower for image input with Halogen 0.22.2 or later.",
+   "files": [
+    {
+     "name": "qwen4-35b-a3b-drafter-v1.hgn",
+     "size": 55716032,
+     "sha256": "d599ff0012f21ab9bb04b54cc30a82a6101034f0e8e7c8977dc15b03206e0d40"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4-ngram.hgn",
+     "size": 20480459136,
+     "sha256": "a26a3cbd62b7fcf0c2a0ce612c73485d309ba390118e48eee01bdc6549f84ec0"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4.hgn",
+     "size": 18395858880,
+     "sha256": "77fe2562e9003e52ec0029a947a90f110a2f6f758ff49c0d8d30be1b2827bab4"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "optional": true
+    }
+   ],
+   "localRevision": "8f0cd1290d86c2200995a400b681ab8ba025beeb",
+   "vision": "presets/qwen4-35b-a3b-ht4-8f0cd1290d86/qwen4-35b-a3b-vision.hgn",
+   "visionMinimumVersion": "0.22.2",
+   "optionLabel": "Qwen4-35B-A3B HT4 · official",
+   "directory": "presets/qwen4-35b-a3b-ht4-8f0cd1290d86",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen4-35b-a3b-drafter-v1.hgn",
+     "size": 55716032,
+     "sha256": "d599ff0012f21ab9bb04b54cc30a82a6101034f0e8e7c8977dc15b03206e0d40"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4-ngram.hgn",
+     "size": 20480459136,
+     "sha256": "a26a3cbd62b7fcf0c2a0ce612c73485d309ba390118e48eee01bdc6549f84ec0"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4.hgn",
+     "size": 18395858880,
+     "sha256": "77fe2562e9003e52ec0029a947a90f110a2f6f758ff49c0d8d30be1b2827bab4"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "optional": true
+    }
+   ],
+   "localCheckpoint": "presets/qwen4-35b-a3b-ht4-8f0cd1290d86/qwen4-35b-a3b-ht4.hgn",
+   "tokenizerDirectory": "presets/qwen4-35b-a3b-ht4-8f0cd1290d86/tokenizer",
+   "checkpointBytes": 18395858880,
+   "checkpointSha256": "77fe2562e9003e52ec0029a947a90f110a2f6f758ff49c0d8d30be1b2827bab4",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Qwen4 · trained draft head v1",
+    "minimumVersion": "0.22.0",
+    "weightsGiB": 19,
+    "bundle": null
+   }
+  },
+  "qwen4-35b-a3b-ht4-dflash2": {
+   "id": "qwen4-35b-a3b-ht4-dflash2",
+   "label": "Qwen4-35B-A3B HT4 · DFlash2",
+   "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+   "revision": "cb140409aff8ef94d33da833100222658f49c24e",
+   "checkpoint": "qwen4-35b-a3b-ht4.hgn",
+   "ngram": "presets/qwen4-35b-a3b-ht4-dflash2-cb140409aff8/qwen4-35b-a3b-ht4-ngram.hgn",
+   "geometry": "qwen4a3",
+   "modelId": "halogen-qwen4-35b-a3b",
+   "nativeContext": 1048576,
+   "minimumVersion": "0.23.6",
+   "weightsGiB": 19,
+   "note": "Official Qwen4 with trained drafter v2 and the DFlash2 mixed block drafter. Requires Halogen 0.23.6+. Checkpoint, lookup table, tokenizer and vision are shared with the original Qwen4 preset; DFlash2 is discovered beside the checkpoint. Text tools from 0.22.0, vision from 0.22.2. The previous Qwen4 preset, directory and revision are preserved.",
+   "files": [
+    {
+     "name": "qwen4-35b-a3b-dflash2-mixed.hgn",
+     "size": 304629120,
+     "sha256": "a5d6a3d54275f58c314b6232bac245b8fcc282ffb964c39fa81c9a8010ed8c2a"
+    },
+    {
+     "name": "qwen4-35b-a3b-drafter-v2.hgn",
+     "size": 510166272,
+     "sha256": "db6da154237b1f6e4b33234ac9cbc62bc2052389c6d99ce3b0fdbefbc42b5d2c"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4-ngram.hgn",
+     "size": 20480459136,
+     "sha256": "a26a3cbd62b7fcf0c2a0ce612c73485d309ba390118e48eee01bdc6549f84ec0"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4.hgn",
+     "size": 18395858880,
+     "sha256": "77fe2562e9003e52ec0029a947a90f110a2f6f758ff49c0d8d30be1b2827bab4"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    }
+   ],
+   "vision": "presets/qwen4-35b-a3b-ht4-dflash2-cb140409aff8/qwen4-35b-a3b-vision.hgn",
+   "visionMinimumVersion": "0.22.2",
+   "optionLabel": "Qwen4-35B-A3B HT4 · DFlash2 · official",
+   "directory": "presets/qwen4-35b-a3b-ht4-dflash2-cb140409aff8",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen4-35b-a3b-dflash2-mixed.hgn",
+     "size": 304629120,
+     "sha256": "a5d6a3d54275f58c314b6232bac245b8fcc282ffb964c39fa81c9a8010ed8c2a"
+    },
+    {
+     "name": "qwen4-35b-a3b-drafter-v2.hgn",
+     "size": 510166272,
+     "sha256": "db6da154237b1f6e4b33234ac9cbc62bc2052389c6d99ce3b0fdbefbc42b5d2c"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4-ngram.hgn",
+     "size": 20480459136,
+     "sha256": "a26a3cbd62b7fcf0c2a0ce612c73485d309ba390118e48eee01bdc6549f84ec0"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4.hgn",
+     "size": 18395858880,
+     "sha256": "77fe2562e9003e52ec0029a947a90f110a2f6f758ff49c0d8d30be1b2827bab4"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    }
+   ],
+   "localCheckpoint": "presets/qwen4-35b-a3b-ht4-dflash2-cb140409aff8/qwen4-35b-a3b-ht4.hgn",
+   "tokenizerDirectory": "presets/qwen4-35b-a3b-ht4-dflash2-cb140409aff8/tokenizer",
+   "checkpointBytes": 18395858880,
+   "checkpointSha256": "77fe2562e9003e52ec0029a947a90f110a2f6f758ff49c0d8d30be1b2827bab4",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Qwen4 · drafter v2 + DFlash2",
+    "minimumVersion": "0.23.6",
+    "weightsGiB": 19,
+    "bundle": null
+   }
+  },
+  "qwen4-35b-a3b-ht4-abliterated": {
+   "id": "qwen4-35b-a3b-ht4-abliterated",
+   "label": "Qwen4-35B-A3B HT4 Abliterated · IQ4_NL",
+   "optionLabel": "Qwen4-35B-A3B HT4 Abliterated · IQ4_NL · recommended",
+   "repository": "Quat3rnion/Qwen4-35B-A3B-abliterated-Halogen",
+   "revision": "62951529b9379b759f7e8499eec7c5c6be2039f8",
+   "checkpoint": "qwen4-35b-a3b-ht4-abliterated.hgn",
+   "ngram": "presets/qwen4-35b-a3b-ht4-abliterated-62951529b937/qwen4-35b-a3b-iq4nl-ngram.hgn",
+   "geometry": "qwen4a3",
+   "modelId": "qwen4-35b-a3b-abliterated",
+   "nativeContext": 1048576,
+   "minimumVersion": "0.22.2",
+   "weightsGiB": 19,
+   "embeddedDraft": true,
+   "environment": {
+    "HALOGEN_CK_OVERLAY": "none",
+    "TMPDIR": "/tmp"
+   },
+   "note": "Quat3rnion HT4 with the recommended IQ4_NL n-gram table and embedded draft. Requires Halogen 0.22.2 or later. About 30 GB before local reuse. Optional Peonist vision tower on 0.22.2+. Tested on IQ4_NL.",
+   "files": [
+    {
+     "name": "qwen4-35b-a3b-ht4-abliterated.hgn",
+     "size": 18395858880,
+     "sha256": "11782ee7e90195303c5f5edd16591d97c3901e68a72b15b6cdac1e70e576ef8c"
+    },
+    {
+     "name": "qwen4-35b-a3b-iq4nl-ngram.hgn",
+     "size": 11520258368,
+     "sha256": "b78de57f749aa64f0e4002c3659cb0ba95a47ad0f827c30b215fdaea9c43f841"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101",
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "optional": true,
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    }
+   ],
+   "vision": "presets/qwen4-35b-a3b-ht4-abliterated-62951529b937/qwen4-35b-a3b-vision.hgn",
+   "visionMinimumVersion": "0.22.2",
+   "directory": "presets/qwen4-35b-a3b-ht4-abliterated-62951529b937",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen4-35b-a3b-ht4-abliterated.hgn",
+     "size": 18395858880,
+     "sha256": "11782ee7e90195303c5f5edd16591d97c3901e68a72b15b6cdac1e70e576ef8c"
+    },
+    {
+     "name": "qwen4-35b-a3b-iq4nl-ngram.hgn",
+     "size": 11520258368,
+     "sha256": "b78de57f749aa64f0e4002c3659cb0ba95a47ad0f827c30b215fdaea9c43f841"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101",
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "optional": true,
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    }
+   ],
+   "localCheckpoint": "presets/qwen4-35b-a3b-ht4-abliterated-62951529b937/qwen4-35b-a3b-ht4-abliterated.hgn",
+   "tokenizerDirectory": "presets/qwen4-35b-a3b-ht4-abliterated-62951529b937/tokenizer",
+   "checkpointBytes": 18395858880,
+   "checkpointSha256": "11782ee7e90195303c5f5edd16591d97c3901e68a72b15b6cdac1e70e576ef8c",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "none",
+    "environment": {},
+    "label": "Qwen4 · embedded MTP head",
+    "minimumVersion": "0.22.2",
+    "weightsGiB": 19,
+    "bundle": null
+   }
+  },
+  "qwen4-35b-a3b-ht4-abliterated-dflash2": {
+   "id": "qwen4-35b-a3b-ht4-abliterated-dflash2",
+   "label": "Qwen4-35B-A3B HT4 Abliterated · DFlash2",
+   "repository": "Quat3rnion/Qwen4-35B-A3B-abliterated-Halogen",
+   "revision": "a0b1fc88a8a10bc0809bd0c47c630fd2f6073b37",
+   "checkpoint": "qwen4-35b-a3b-ht4-abliterated.hgn",
+   "ngram": "presets/qwen4-35b-a3b-ht4-abliterated-dflash2-a0b1fc88a8a1/qwen4-35b-a3b-iq4nl-ngram.hgn",
+   "geometry": "qwen4a3",
+   "modelId": "qwen4-35b-a3b-abliterated",
+   "nativeContext": 1048576,
+   "minimumVersion": "0.23.6",
+   "weightsGiB": 19,
+   "note": "Quat3rnion Qwen4-35B-A3B HT4 Abliterated with the IQ4_NL n-gram table and vision tower, plus Peonist-trained drafter v2 and the DFlash2 mixed block drafter discovered beside the checkpoint. Requires Halogen 0.23.6+. The base checkpoint, table, tokenizer and vision are pinned to Quat3rnion revision a0b1fc88; drafter v2, DFlash2 and generation_config come from Peonist revision cb140409. Quat3rnion has not published an abliterated DFlash2 pair; local acceptance, speed and quality of this base/draft pairing remain unqualified. Existing Qwen4 and Abliterated presets, directories and revisions are preserved.",
+   "files": [
+    {
+     "name": "qwen4-35b-a3b-dflash2-mixed.hgn",
+     "size": 304629120,
+     "sha256": "a5d6a3d54275f58c314b6232bac245b8fcc282ffb964c39fa81c9a8010ed8c2a",
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "cb140409aff8ef94d33da833100222658f49c24e"
+    },
+    {
+     "name": "qwen4-35b-a3b-drafter-v2.hgn",
+     "size": 510166272,
+     "sha256": "db6da154237b1f6e4b33234ac9cbc62bc2052389c6d99ce3b0fdbefbc42b5d2c",
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "cb140409aff8ef94d33da833100222658f49c24e"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4-abliterated.hgn",
+     "size": 18395858880,
+     "sha256": "11782ee7e90195303c5f5edd16591d97c3901e68a72b15b6cdac1e70e576ef8c"
+    },
+    {
+     "name": "qwen4-35b-a3b-iq4nl-ngram.hgn",
+     "size": 11520258368,
+     "sha256": "b78de57f749aa64f0e4002c3659cb0ba95a47ad0f827c30b215fdaea9c43f841"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "optional": true,
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "cb140409aff8ef94d33da833100222658f49c24e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    }
+   ],
+   "vision": "presets/qwen4-35b-a3b-ht4-abliterated-dflash2-a0b1fc88a8a1/qwen4-35b-a3b-vision.hgn",
+   "visionMinimumVersion": "0.22.2",
+   "optionLabel": "Qwen4-35B-A3B HT4 Abliterated · DFlash2 · official",
+   "directory": "presets/qwen4-35b-a3b-ht4-abliterated-dflash2-a0b1fc88a8a1",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen4-35b-a3b-dflash2-mixed.hgn",
+     "size": 304629120,
+     "sha256": "a5d6a3d54275f58c314b6232bac245b8fcc282ffb964c39fa81c9a8010ed8c2a",
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "cb140409aff8ef94d33da833100222658f49c24e"
+    },
+    {
+     "name": "qwen4-35b-a3b-drafter-v2.hgn",
+     "size": 510166272,
+     "sha256": "db6da154237b1f6e4b33234ac9cbc62bc2052389c6d99ce3b0fdbefbc42b5d2c",
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "cb140409aff8ef94d33da833100222658f49c24e"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4-abliterated.hgn",
+     "size": 18395858880,
+     "sha256": "11782ee7e90195303c5f5edd16591d97c3901e68a72b15b6cdac1e70e576ef8c"
+    },
+    {
+     "name": "qwen4-35b-a3b-iq4nl-ngram.hgn",
+     "size": 11520258368,
+     "sha256": "b78de57f749aa64f0e4002c3659cb0ba95a47ad0f827c30b215fdaea9c43f841"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "optional": true,
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "cb140409aff8ef94d33da833100222658f49c24e"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    }
+   ],
+   "localCheckpoint": "presets/qwen4-35b-a3b-ht4-abliterated-dflash2-a0b1fc88a8a1/qwen4-35b-a3b-ht4-abliterated.hgn",
+   "tokenizerDirectory": "presets/qwen4-35b-a3b-ht4-abliterated-dflash2-a0b1fc88a8a1/tokenizer",
+   "checkpointBytes": 18395858880,
+   "checkpointSha256": "11782ee7e90195303c5f5edd16591d97c3901e68a72b15b6cdac1e70e576ef8c",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Qwen4 · drafter v2 + DFlash2",
+    "minimumVersion": "0.23.6",
+    "weightsGiB": 19,
+    "bundle": null
+   }
+  },
+  "qwen4-35b-a3b-ht4-abliterated-mtp1207": {
+   "id": "qwen4-35b-a3b-ht4-abliterated-mtp1207",
+   "label": "Qwen4-35B-A3B HT4 Abliterated · MTP 1207",
+   "optionLabel": "Qwen4-35B-A3B HT4 Abliterated · MTP 1207 · IQ4_NL",
+   "repository": "Quat3rnion/Qwen4-35B-A3B-abliterated-Halogen",
+   "revision": "a0b1fc88a8a10bc0809bd0c47c630fd2f6073b37",
+   "checkpoint": "qwen4-35b-a3b-ht4-abliterated-mtp1207.hgn",
+   "ngram": "presets/qwen4-35b-a3b-ht4-abliterated-mtp1207-a0b1fc88a8a1/qwen4-35b-a3b-iq4nl-ngram.hgn",
+   "geometry": "qwen4a3",
+   "modelId": "qwen4-35b-a3b-abliterated",
+   "nativeContext": 1048576,
+   "minimumVersion": "0.22.3",
+   "weightsGiB": 19,
+   "embeddedDraft": true,
+   "environment": {
+    "HALOGEN_CK_OVERLAY": "none",
+    "TMPDIR": "/tmp"
+   },
+   "note": "Quat3rnion HT4 with Qwen’s 1207 MTP update embedded, the recommended IQ4_NL table, and the vision tower. No overlay head. Measured on Halogen 0.22.3: about 11% faster decode than the previous embedded MTP, identical outputs. About 30 GB before local reuse.",
+   "files": [
+    {
+     "name": "qwen4-35b-a3b-ht4-abliterated-mtp1207.hgn",
+     "size": 18395858880,
+     "sha256": "edbe732f0666f5e08f4dfbe1dc52074888af7a65ae1b99e752541a89c29fc735"
+    },
+    {
+     "name": "qwen4-35b-a3b-iq4nl-ngram.hgn",
+     "size": 11520258368,
+     "sha256": "b78de57f749aa64f0e4002c3659cb0ba95a47ad0f827c30b215fdaea9c43f841"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101",
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "optional": true,
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    }
+   ],
+   "vision": "presets/qwen4-35b-a3b-ht4-abliterated-mtp1207-a0b1fc88a8a1/qwen4-35b-a3b-vision.hgn",
+   "visionMinimumVersion": "0.22.2",
+   "directory": "presets/qwen4-35b-a3b-ht4-abliterated-mtp1207-a0b1fc88a8a1",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen4-35b-a3b-ht4-abliterated-mtp1207.hgn",
+     "size": 18395858880,
+     "sha256": "edbe732f0666f5e08f4dfbe1dc52074888af7a65ae1b99e752541a89c29fc735"
+    },
+    {
+     "name": "qwen4-35b-a3b-iq4nl-ngram.hgn",
+     "size": 11520258368,
+     "sha256": "b78de57f749aa64f0e4002c3659cb0ba95a47ad0f827c30b215fdaea9c43f841"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101",
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "optional": true,
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    }
+   ],
+   "localCheckpoint": "presets/qwen4-35b-a3b-ht4-abliterated-mtp1207-a0b1fc88a8a1/qwen4-35b-a3b-ht4-abliterated-mtp1207.hgn",
+   "tokenizerDirectory": "presets/qwen4-35b-a3b-ht4-abliterated-mtp1207-a0b1fc88a8a1/tokenizer",
+   "checkpointBytes": 18395858880,
+   "checkpointSha256": "edbe732f0666f5e08f4dfbe1dc52074888af7a65ae1b99e752541a89c29fc735",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "none",
+    "environment": {},
+    "label": "Qwen4 · embedded MTP head",
+    "minimumVersion": "0.22.3",
+    "weightsGiB": 19,
+    "bundle": null
+   }
+  },
+  "qwen4-35b-a3b-ht4-abliterated-fp8g": {
+   "id": "qwen4-35b-a3b-ht4-abliterated-fp8g",
+   "label": "Qwen4-35B-A3B HT4 Abliterated · FP8G",
+   "optionLabel": "Qwen4-35B-A3B HT4 Abliterated · FP8G",
+   "repository": "Quat3rnion/Qwen4-35B-A3B-abliterated-Halogen",
+   "revision": "62951529b9379b759f7e8499eec7c5c6be2039f8",
+   "checkpoint": "qwen4-35b-a3b-ht4-abliterated.hgn",
+   "ngram": "presets/qwen4-35b-a3b-ht4-abliterated-fp8g-62951529b937/qwen4-35b-a3b-ht4-ngram.hgn",
+   "geometry": "qwen4a3",
+   "modelId": "qwen4-35b-a3b-abliterated",
+   "nativeContext": 1048576,
+   "minimumVersion": "0.22.0",
+   "weightsGiB": 19,
+   "embeddedDraft": true,
+   "environment": {
+    "HALOGEN_CK_OVERLAY": "none",
+    "TMPDIR": "/tmp"
+   },
+   "note": "Quat3rnion HT4 with the full-size FP8G n-gram table and embedded draft. Text from Halogen 0.22.0. About 39 GB before local reuse. Optional Peonist vision tower on 0.22.2+. Tested on IQ4_NL.",
+   "files": [
+    {
+     "name": "qwen4-35b-a3b-ht4-abliterated.hgn",
+     "size": 18395858880,
+     "sha256": "11782ee7e90195303c5f5edd16591d97c3901e68a72b15b6cdac1e70e576ef8c"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4-ngram.hgn",
+     "size": 20480459136,
+     "sha256": "8635809d65b04dc5c64ad541cb926c3355f8d0d08ee554af62c4eeed90439316"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101",
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "optional": true,
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    }
+   ],
+   "vision": "presets/qwen4-35b-a3b-ht4-abliterated-fp8g-62951529b937/qwen4-35b-a3b-vision.hgn",
+   "visionMinimumVersion": "0.22.2",
+   "directory": "presets/qwen4-35b-a3b-ht4-abliterated-fp8g-62951529b937",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen4-35b-a3b-ht4-abliterated.hgn",
+     "size": 18395858880,
+     "sha256": "11782ee7e90195303c5f5edd16591d97c3901e68a72b15b6cdac1e70e576ef8c"
+    },
+    {
+     "name": "qwen4-35b-a3b-ht4-ngram.hgn",
+     "size": 20480459136,
+     "sha256": "8635809d65b04dc5c64ad541cb926c3355f8d0d08ee554af62c4eeed90439316"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 11897,
+     "sha256": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3600846,
+     "sha256": "c816d8f77053cf52c4e3f7eca130460b3f6cc72c1eac31bb0251db38a86a75dd"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 13305274,
+     "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 8645,
+     "sha256": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6970804,
+     "sha256": "af00aa80af1c7596b813f6f4123ffc70791aeafcf903f66dc5506cf8d93b7b42"
+    },
+    {
+     "name": "qwen4-35b-a3b-vision.hgn",
+     "size": 893196800,
+     "sha256": "25891f2862587630a4ff259676589ecbad9d6678ca11c231860dcb9157cd5101",
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 201,
+     "sha256": "fd7aeda4b1c5c23c80381ab32a06bde66a1da9a0266a3ae75eff7395c83a09fc",
+     "optional": true,
+     "repository": "peonist-ai/halogen-qwen4-35b-a3b-ht4",
+     "revision": "468cccda73aef5d8e57e3a16a2c45835c516b93c"
+    }
+   ],
+   "localCheckpoint": "presets/qwen4-35b-a3b-ht4-abliterated-fp8g-62951529b937/qwen4-35b-a3b-ht4-abliterated.hgn",
+   "tokenizerDirectory": "presets/qwen4-35b-a3b-ht4-abliterated-fp8g-62951529b937/tokenizer",
+   "checkpointBytes": 18395858880,
+   "checkpointSha256": "11782ee7e90195303c5f5edd16591d97c3901e68a72b15b6cdac1e70e576ef8c",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "none",
+    "environment": {},
+    "label": "Qwen4 · embedded MTP head",
+    "minimumVersion": "0.22.0",
+    "weightsGiB": 19,
+    "bundle": null
+   }
+  },
+  "qwen27b-ht4-preview": {
+   "id": "qwen27b-ht4-preview",
+   "label": "Qwen3.8-27B HT4",
+   "repository": "peonist-ai/halogen-qwen3.8-27b-ht4",
+   "revision": "d58208ae914c5f73abafeb06231e12c02c19d9ef",
+   "checkpoint": "qwen38-27b-ht4.hgn",
+   "vision": "presets/qwen27b-ht4-preview-68a1ab8730b6/qwen38-27b-vision.hgn",
+   "weightsGiB": 12.84,
+   "note": "Official 4-bit 27B with built-in MTP drafting. Images use its optional vision file. Requires Halogen 0.21.0+. Previously prepared HT4 files are reused.",
+   "files": [
+    {
+     "name": "qwen38-27b-ht4.hgn",
+     "size": 13786218048,
+     "sha256": "cd2570dc985174ecbea82b65b2ed5c3125d56512fdf88ddd43f7b17c37cd5eff"
+    },
+    {
+     "name": "qwen38-27b-vision.hgn",
+     "size": 921514496,
+     "sha256": "869fa7d2347c67f2a74a7cbb18fe271e73e4d8e359ced8e2548397343f001829"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "minimumVersion": "0.21.0",
+   "modelId": "halogen-qwen3.8-27b",
+   "geometry": "dense27",
+   "localRevision": "68a1ab8730b69d41e40192dac9271c92e3e0c754",
+   "optionLabel": "Qwen3.8-27B HT4 · official",
+   "directory": "presets/qwen27b-ht4-preview-68a1ab8730b6",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "qwen38-27b-ht4.hgn",
+     "size": 13786218048,
+     "sha256": "cd2570dc985174ecbea82b65b2ed5c3125d56512fdf88ddd43f7b17c37cd5eff"
+    },
+    {
+     "name": "qwen38-27b-vision.hgn",
+     "size": 921514496,
+     "sha256": "869fa7d2347c67f2a74a7cbb18fe271e73e4d8e359ced8e2548397343f001829"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 8952,
+     "sha256": "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+    },
+    {
+     "name": "tokenizer/merges.txt",
+     "size": 3353259,
+     "sha256": "a9d356d7bdf1ef4949e3e748e95b8e10ad9d4e2e838eddc38a0a7b6b94d1db8d"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 12809320,
+     "sha256": "0997f410c57a1f4e53b09e4be8f4a172d90edd9564368fb0847030937229b9f3"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 17928,
+     "sha256": "b11349aafa7cdc6a320767cf7ceb29ed82f7eda5d65e8e0819e76f0ce947bf27"
+    },
+    {
+     "name": "tokenizer/vocab.json",
+     "size": 6722759,
+     "sha256": "ce99b4cb2983d118806ce0a8b777a35b093e2000a503ebde25853284c9dfa003"
+    }
+   ],
+   "localCheckpoint": "presets/qwen27b-ht4-preview-68a1ab8730b6/qwen38-27b-ht4.hgn",
+   "tokenizerDirectory": "presets/qwen27b-ht4-preview-68a1ab8730b6/tokenizer",
+   "checkpointBytes": 13786218048,
+   "checkpointSha256": "cd2570dc985174ecbea82b65b2ed5c3125d56512fdf88ddd43f7b17c37cd5eff",
+   "draft_default": {
+    "choice": "default",
+    "supported": true,
+    "choices": [
+     "default",
+     "serial"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Embedded · model MTP head",
+    "minimumVersion": "0.21.0",
+    "weightsGiB": 12.84,
+    "bundle": null
+   }
+  },
+  "inkling-2-mini-preview": {
+   "id": "inkling-2-mini-preview",
+   "label": "Inkling 2 Mini · preview",
+   "repository": "peonist-ai/halogen-inkling-2-mini",
+   "revision": "f9f58b0a1b9bf422bd644812f40b68d2379c7cdc",
+   "checkpoint": "inkling2-mini.hgn",
+   "vision": "presets/inkling-2-mini-preview-f9f58b0a1b9b/inkling2-mini-vision.hgn",
+   "geometry": "inkling",
+   "modelId": "inkling-2-mini",
+   "imageTag": "0.20.7-inkling-preview",
+   "weightsGiB": 16.78,
+   "note": "Official preview for AMD Strix Halo. Includes its own draft and tokenizer. Optional vision. Install the Inkling preview runtime using the button above. Long contexts take more time to read. Only the chat API is supported by this preset.",
+   "files": [
+    {
+     "name": "inkling2-mini-mtp-vmap.bin",
+     "size": 262144,
+     "sha256": "62bd7f037715a69cfaaf614f43ade7eee4a255971ae690f04f71df9888c7ec99"
+    },
+    {
+     "name": "inkling2-mini-mtp.hgn",
+     "size": 253698688,
+     "sha256": "b061f2bcc0ae83d592650782d316ab3341c9e10132cd1d2256462ae0bc272436"
+    },
+    {
+     "name": "inkling2-mini-vision.hgn",
+     "size": 636565184,
+     "sha256": "80359e7b9c22fa0b06e136600fafbb335e5231778d78a99f3093c4959ba5b73e"
+    },
+    {
+     "name": "inkling2-mini.hgn",
+     "size": 17755012160,
+     "sha256": "e6810677f0c37256ac1fdc4f9fd20da26370d2ea3aaa07e07e3ea6f8a3646117"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 6868,
+     "sha256": "53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 98,
+     "sha256": "a08737c07a65a8fdf69f7cf086576210e5aad4b241437090b26d7b0c4f7905f7"
+    },
+    {
+     "name": "tokenizer/special_tokens_map.json",
+     "size": 529,
+     "sha256": "c16f44b3594563d82743ddb0417a2be1bfe3e2000dfad2da4b8f32554593e1a0"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 26178678,
+     "sha256": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 13235,
+     "sha256": "bf09342d285139fd37ce10c70878af1d52cb390e9901e10248654293a80ee636"
+    }
+   ],
+   "optionLabel": "Inkling 2 Mini · preview · official",
+   "directory": "presets/inkling-2-mini-preview-f9f58b0a1b9b",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "inkling2-mini-mtp-vmap.bin",
+     "size": 262144,
+     "sha256": "62bd7f037715a69cfaaf614f43ade7eee4a255971ae690f04f71df9888c7ec99"
+    },
+    {
+     "name": "inkling2-mini-mtp.hgn",
+     "size": 253698688,
+     "sha256": "b061f2bcc0ae83d592650782d316ab3341c9e10132cd1d2256462ae0bc272436"
+    },
+    {
+     "name": "inkling2-mini-vision.hgn",
+     "size": 636565184,
+     "sha256": "80359e7b9c22fa0b06e136600fafbb335e5231778d78a99f3093c4959ba5b73e"
+    },
+    {
+     "name": "inkling2-mini.hgn",
+     "size": 17755012160,
+     "sha256": "e6810677f0c37256ac1fdc4f9fd20da26370d2ea3aaa07e07e3ea6f8a3646117"
+    },
+    {
+     "name": "tokenizer/chat_template.jinja",
+     "size": 6868,
+     "sha256": "53a9035f3255945704b5857657cfb00c1165090c0641c4f782a0cbf268cc16dc"
+    },
+    {
+     "name": "tokenizer/generation_config.json",
+     "size": 98,
+     "sha256": "a08737c07a65a8fdf69f7cf086576210e5aad4b241437090b26d7b0c4f7905f7"
+    },
+    {
+     "name": "tokenizer/special_tokens_map.json",
+     "size": 529,
+     "sha256": "c16f44b3594563d82743ddb0417a2be1bfe3e2000dfad2da4b8f32554593e1a0"
+    },
+    {
+     "name": "tokenizer/tokenizer.json",
+     "size": 26178678,
+     "sha256": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6"
+    },
+    {
+     "name": "tokenizer/tokenizer_config.json",
+     "size": 13235,
+     "sha256": "bf09342d285139fd37ce10c70878af1d52cb390e9901e10248654293a80ee636"
+    }
+   ],
+   "localCheckpoint": "presets/inkling-2-mini-preview-f9f58b0a1b9b/inkling2-mini.hgn",
+   "tokenizerDirectory": "presets/inkling-2-mini-preview-f9f58b0a1b9b/tokenizer",
+   "checkpointBytes": 17755012160,
+   "checkpointSha256": "e6810677f0c37256ac1fdc4f9fd20da26370d2ea3aaa07e07e3ea6f8a3646117",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Inkling · dedicated MTP head",
+    "weightsGiB": 16.78,
+    "bundle": null
+   }
+  },
+  "nemochonk-loom-4slot": {
+   "id": "nemochonk-loom-4slot",
+   "label": "NemoChonk Nano Loom · 4 slots",
+   "optionLabel": "NemoChonk Nano Loom · 4 slots · upstream default",
+   "loomSlots": 4,
+   "repository": "Quat3rnion/NemoChonk-Nano-95B-A7B-Preview-abliterated-Halogen-Loom",
+   "revision": "231af8a7cb61a54cea5d4d42edd8fe5a9e8dc12b",
+   "directory": "presets/nemochonk-loom-231af8a7cb61",
+   "geometry": "loom",
+   "loom": true,
+   "modelId": "Quat3rnion/nemochonk",
+   "nativeContext": 1048576,
+   "minimumVersion": "0.23.8",
+   "weightsGiB": 66,
+   "vision": "presets/nemochonk-loom-231af8a7cb61/parameter/vision.safetensors",
+   "files": [
+    {
+     "name": "LOOM-KIT-LICENSE",
+     "size": 1078,
+     "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
+    },
+    {
+     "name": "MISTRAL-LICENSE.md",
+     "size": 3010,
+     "sha256": "6fe2ba6703c7530629e338d7e6cbb5e31a3bce8140872798fd75f21f2f70d38b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
+    },
+    {
+     "name": "README.md",
+     "size": 20243,
+     "sha256": "9fab8c4af2bb5e3750ae923dcc1c2093a22790e3ef412a4af117f05b246d4f7c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/README.md"
+    },
+    {
+     "name": "ROCM-LOOM-LICENSE",
+     "size": 1077,
+     "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
+    },
+    {
+     "name": "llm_config.json",
+     "size": 942,
+     "sha256": "4c9609b57a868ae3bf4a175c93b4b814d33332eadebb8d2f2a494949f675b58b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/llm_config.json"
+    },
+    {
+     "name": "model.json",
+     "size": 7070,
+     "sha256": "9d1dbd48b41c23d593c9a47a7b9dbaf9fc42730d88d165c59d4414bb987b9d43",
+     "asset": "nemochonk-loom-231af8a7-model.json"
+    },
+    {
+     "name": "packing/README.md",
+     "size": 3424,
+     "sha256": "a0a9cbe27afa1e7f3a218e4881079b8b80034292af4c4018c6d6809c5294ac12",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/README.md"
+    },
+    {
+     "name": "packing/loompack/__init__.py",
+     "size": 404,
+     "sha256": "64db1f57d9d5ffcf3e0e73d5b2d86533e39e0a869dd5a46f414643e371e16021",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
+    },
+    {
+     "name": "packing/loompack/build.py",
+     "size": 11504,
+     "sha256": "6c3463020edbd330f9985ddaf346fc41ee6921eedabfda79bee017a16d0b2fb2",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
+    },
+    {
+     "name": "packing/loompack/checkpoint.py",
+     "size": 8226,
+     "sha256": "86ce58e485ce5795eee69ba2d7657d9dc2264346c75f47fcb0c818df8fe86b0d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
+    },
+    {
+     "name": "packing/loompack/numeric.py",
+     "size": 5992,
+     "sha256": "35a1257e5b989321275ae168066337a1307ea8678459fb6cc585841394a2fe6c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
+    },
+    {
+     "name": "packing/loompack/stio.py",
+     "size": 5783,
+     "sha256": "2140a4d3439626e25d1965d1f8e3f23ab9660c348fbd397e7f7c7cc4b677067d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
+    },
+    {
+     "name": "packing/prep.py",
+     "size": 5348,
+     "sha256": "0950b1755f2694e76a2a9aa0f41d94c8024ad2a4c016babc07b18140804c17f7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/prep.py"
+    },
+    {
+     "name": "packing/selftest.py",
+     "size": 23384,
+     "sha256": "2ef15fe45ba6d6575fcfae7d4ac36428f9a451cf49fdeac19649ee61d9e79957",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/selftest.py"
+    },
+    {
+     "name": "parameter/aq.safetensors",
+     "size": 2385287168,
+     "sha256": "132c290041220afe5b70a4c8b495b838786964f5745efaa5a2c84fb5dc5d3612"
+    },
+    {
+     "name": "parameter/draftq.safetensors",
+     "size": 21234176,
+     "sha256": "b2647876b0b7ab0c130d73f43abb47454705e01dac0ebdf1a746473b17464da4"
+    },
+    {
+     "name": "parameter/index.safetensors",
+     "size": 35732992,
+     "sha256": "8022858ceabca394aae183c82337ab6602aa19381c0306dc5e19869ea98bbad4"
+    },
+    {
+     "name": "parameter/io.safetensors",
+     "size": 3221232134,
+     "sha256": "c33a1c352cb5c6dc9da35dc30be4d466f14043ef1ddf351f24e557335e85ebe4"
+    },
+    {
+     "name": "parameter/layers_00.safetensors",
+     "size": 2499955108,
+     "sha256": "ef1b21314604c8e74174fae090bffdcf0418efe7885c5a51f130c9667be62fec"
+    },
+    {
+     "name": "parameter/layers_06.safetensors",
+     "size": 3918675590,
+     "sha256": "1e670b1866543734ed3a210784390109e5c3dd6cd0127b516ff1733c26de7cba"
+    },
+    {
+     "name": "parameter/layers_12.safetensors",
+     "size": 5622948926,
+     "sha256": "905897d824f6ac506cc56f066636d8b3b9defa360fc57c6af618d1077d53b726"
+    },
+    {
+     "name": "parameter/layers_18.safetensors",
+     "size": 5746368432,
+     "sha256": "e64789f089e901f37a3ff6fe27436c3bc425234b1043af5c07941de52f91445c"
+    },
+    {
+     "name": "parameter/layers_24.safetensors",
+     "size": 3918675590,
+     "sha256": "8f2354b35d611cf8e2f5d6a4a2d4d9fbd31bfa539f65dfe13516cd230c87084e"
+    },
+    {
+     "name": "parameter/layers_30.safetensors",
+     "size": 5622948926,
+     "sha256": "59ceda832133b5ec047c788a90dca789aa59c93947fe330ad2282e9ce818e323"
+    },
+    {
+     "name": "parameter/layers_36.safetensors",
+     "size": 5746368432,
+     "sha256": "c827d1cf9eb01708e343052d474d5792b2c1863829b19fe399e277a2a95705a1"
+    },
+    {
+     "name": "parameter/layers_42.safetensors",
+     "size": 3918675590,
+     "sha256": "bb8658d5f4a6c4b650f3e7798206b8f6ae2e88cd9f2e4ad3794a9bd36d45820e"
+    },
+    {
+     "name": "parameter/layers_48.safetensors",
+     "size": 5622948926,
+     "sha256": "d56f4b9e9bcb2352a2a46bc4ca4ac45b23a3c683ba5002959eb722112326d6b2"
+    },
+    {
+     "name": "parameter/layers_54.safetensors",
+     "size": 5746368432,
+     "sha256": "ca0b2590faeb5754d94d7b390d8709eb0863407d3c31bcef20c35c79fb0096e6"
+    },
+    {
+     "name": "parameter/layers_60.safetensors",
+     "size": 3848740390,
+     "sha256": "d2f0f4fd9c7b6eb23e3e22b5a58cfe2fb753d1b426d3f95175b96d9d208713b1"
+    },
+    {
+     "name": "parameter/layers_66.safetensors",
+     "size": 2446470802,
+     "sha256": "7bbeee70715c4fc12a1f2e07064b6b96447e650ea0c1901ee11d7748ec1b65e5"
+    },
+    {
+     "name": "parameter/mtp.safetensors",
+     "size": 1865459712,
+     "sha256": "0bb1dc28f32ef338940672c3998bcb215fb861bd3d8b38309cbcc219ccb07c00"
+    },
+    {
+     "name": "parameter/n16.safetensors",
+     "size": 6341815808,
+     "sha256": "c892cfa100b476dc0cf3e81822dcf4cad21dd4dcb54243d802b50e099d7de4fb"
+    },
+    {
+     "name": "parameter/q4_io.safetensors",
+     "size": 452985088,
+     "sha256": "5a95d67104882a50b082caf8151ada08450cdd7398f00d48c0cd52289249382f"
+    },
+    {
+     "name": "parameter/q4_layers_00.safetensors",
+     "size": 221685504,
+     "sha256": "bbf192444284e9dec96310980c75dbc05041d237550740b9a650d2f280111711"
+    },
+    {
+     "name": "parameter/q4_layers_06.safetensors",
+     "size": 139404544,
+     "sha256": "dcde0b9e9172b43f67509e8c579a1fd939c89a379a9e583cf34646480286660c"
+    },
+    {
+     "name": "parameter/q4_layers_12.safetensors",
+     "size": 137469440,
+     "sha256": "c7226cc4f05dee4473d03775bc1bfe7fab00eaabb5ade1c58906966a2d2ed302"
+    },
+    {
+     "name": "parameter/q4_layers_18.safetensors",
+     "size": 172140800,
+     "sha256": "6447d9439b48748a084ee5eb06f152d11bacf984e13b71ce6d6b310a1bdbbf92"
+    },
+    {
+     "name": "parameter/q4_layers_24.safetensors",
+     "size": 139404800,
+     "sha256": "e4bcbfa380824383a0cb29a75c00efc2e53585d8b1f6c08ef5d7cf3450b4e11f"
+    },
+    {
+     "name": "parameter/q4_layers_30.safetensors",
+     "size": 137469440,
+     "sha256": "8c1d9df1a3e2acfb2506d78a9991c5b7c769ef253310bb6c0c0f7926bead2c1a"
+    },
+    {
+     "name": "parameter/q4_layers_36.safetensors",
+     "size": 172140800,
+     "sha256": "670139bf5bcd444e1dd59771a4eb787363388f41ae9a2584c3449f1622c0ba77"
+    },
+    {
+     "name": "parameter/q4_layers_42.safetensors",
+     "size": 139404800,
+     "sha256": "91de99ef139a736e9f37407d3d3fc6f8e4e3bb2224a1bf967fdd9c1551ca8a02"
+    },
+    {
+     "name": "parameter/q4_layers_48.safetensors",
+     "size": 137469440,
+     "sha256": "3e916b4116e38af9a842bd25e843168ac2f37609ceeea03845b1aea83f44a5ad"
+    },
+    {
+     "name": "parameter/q4_layers_54.safetensors",
+     "size": 172140800,
+     "sha256": "5f312486821323d31651254a0af480c833dbf1a4292642a588fc163d841dbeac"
+    },
+    {
+     "name": "parameter/q4_layers_60.safetensors",
+     "size": 119774208,
+     "sha256": "dc05d173dc395716484870c7233f9a58e3462653083528e0023642263ed329d3"
+    },
+    {
+     "name": "parameter/q4_layers_66.safetensors",
+     "size": 206644480,
+     "sha256": "179cd213203f171b5365574bb98156e6bfe1f0b069af649e072857936e83a16c"
+    },
+    {
+     "name": "parameter/vision.safetensors",
+     "size": 3339268096,
+     "sha256": "34e86f28cc048c08b9fe419aefa10d4c42c7293bf2607f74c4edf6dcddc27e34"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 201384,
+     "sha256": "111c7885d943a8b8624a525a27c676fc043124ec236e568ebc4bf72a5ff87d1b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/control.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 12415993,
+     "sha256": "f0458b2208ea3d9017109a596daaf1167a4e42232921553adc15fb423ef01d2f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 16816,
+     "sha256": "ac0f7433a11b47ad65a2a6be65f8903a48eb6bfe5719289ff7fa4497ee198ff0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 26473,
+     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 14183,
+     "sha256": "52140ac3ad0d198f79f9cb00fafce5bac450abc247adad8d63ebb528d2e5c7dc",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/storage.loom"
+    },
+    {
+     "name": "program/vision_control.loom",
+     "size": 8688,
+     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_control.loom"
+    },
+    {
+     "name": "program/vision_encoder.loom",
+     "size": 305322,
+     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
+    },
+    {
+     "name": "program/vision_prepare.loom",
+     "size": 1798,
+     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
+    },
+    {
+     "name": "program/vision_stages.loom",
+     "size": 915,
+     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 7370,
+     "sha256": "b4b11d4c7998b76adcbb0d3d693aab08a32038b6e80566eee3efc77a1fbfde2a",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/provenance.json"
+    },
+    {
+     "name": "tekken/chat_template.jinja",
+     "size": 5806,
+     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
+    },
+    {
+     "name": "tekken/tokenizer.json",
+     "size": 15406961,
+     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
+    },
+    {
+     "name": "tekken/tokenizer_config.json",
+     "size": 136,
+     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 15406926,
+     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tokenizer.json"
+    },
+    {
+     "name": "variants/check.py",
+     "size": 2715,
+     "sha256": "f90705bd9eb8e785a36a2fe196d8dafc8979d2fad1be20fecea1bd8fce5e0e19",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/check.py"
+    },
+    {
+     "name": "variants/export.py",
+     "size": 1587,
+     "sha256": "cbb1390d9f92f509f0b3c6cf83f3c560dee67dadc8496b0efe802480f487029a",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/export.py"
+    },
+    {
+     "name": "variants/pack_wmma.py",
+     "size": 7835,
+     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
+    },
+    {
+     "name": "variants/wmma_attention_src/CREDITS.md",
+     "size": 13343,
+     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
+    },
+    {
+     "name": "variants/wmma_attention_src/LICENSE",
+     "size": 1279,
+     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
+    },
+    {
+     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
+     "size": 50197,
+     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
+    },
+    {
+     "name": "weights.loom",
+     "size": 2508,
+     "sha256": "7ccb58ee326fba25c63bed5c2d736c65f3a22ed44c002fca542234b9345dd1fe",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/weights.loom"
+    }
+   ],
+   "note": "NemoChonk Nano 95B-A7B Preview (abliterated) Loom 0.3.0 directory package, pinned to upstream revision 231af8a7. Requires Halogen 0.23.8+. Four lanes at 1M native context, Q8_0 KV/indexer caches, hybrid 6-gram + MTP depth 7 and Pixtral vision are managed by the package. One shared 69 GiB package download; about 93 GiB estimated resident memory including weights and vision. The earlier 960ca4a1 directory is preserved. Community-published package; local speed and quality are not newly qualified.",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "LOOM-KIT-LICENSE",
+     "size": 1078,
+     "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
+    },
+    {
+     "name": "MISTRAL-LICENSE.md",
+     "size": 3010,
+     "sha256": "6fe2ba6703c7530629e338d7e6cbb5e31a3bce8140872798fd75f21f2f70d38b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
+    },
+    {
+     "name": "README.md",
+     "size": 20243,
+     "sha256": "9fab8c4af2bb5e3750ae923dcc1c2093a22790e3ef412a4af117f05b246d4f7c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/README.md"
+    },
+    {
+     "name": "ROCM-LOOM-LICENSE",
+     "size": 1077,
+     "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
+    },
+    {
+     "name": "llm_config.json",
+     "size": 942,
+     "sha256": "4c9609b57a868ae3bf4a175c93b4b814d33332eadebb8d2f2a494949f675b58b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/llm_config.json"
+    },
+    {
+     "name": "model.json",
+     "size": 7070,
+     "sha256": "9d1dbd48b41c23d593c9a47a7b9dbaf9fc42730d88d165c59d4414bb987b9d43",
+     "asset": "nemochonk-loom-231af8a7-model.json"
+    },
+    {
+     "name": "packing/README.md",
+     "size": 3424,
+     "sha256": "a0a9cbe27afa1e7f3a218e4881079b8b80034292af4c4018c6d6809c5294ac12",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/README.md"
+    },
+    {
+     "name": "packing/loompack/__init__.py",
+     "size": 404,
+     "sha256": "64db1f57d9d5ffcf3e0e73d5b2d86533e39e0a869dd5a46f414643e371e16021",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
+    },
+    {
+     "name": "packing/loompack/build.py",
+     "size": 11504,
+     "sha256": "6c3463020edbd330f9985ddaf346fc41ee6921eedabfda79bee017a16d0b2fb2",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
+    },
+    {
+     "name": "packing/loompack/checkpoint.py",
+     "size": 8226,
+     "sha256": "86ce58e485ce5795eee69ba2d7657d9dc2264346c75f47fcb0c818df8fe86b0d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
+    },
+    {
+     "name": "packing/loompack/numeric.py",
+     "size": 5992,
+     "sha256": "35a1257e5b989321275ae168066337a1307ea8678459fb6cc585841394a2fe6c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
+    },
+    {
+     "name": "packing/loompack/stio.py",
+     "size": 5783,
+     "sha256": "2140a4d3439626e25d1965d1f8e3f23ab9660c348fbd397e7f7c7cc4b677067d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
+    },
+    {
+     "name": "packing/prep.py",
+     "size": 5348,
+     "sha256": "0950b1755f2694e76a2a9aa0f41d94c8024ad2a4c016babc07b18140804c17f7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/prep.py"
+    },
+    {
+     "name": "packing/selftest.py",
+     "size": 23384,
+     "sha256": "2ef15fe45ba6d6575fcfae7d4ac36428f9a451cf49fdeac19649ee61d9e79957",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/selftest.py"
+    },
+    {
+     "name": "parameter/aq.safetensors",
+     "size": 2385287168,
+     "sha256": "132c290041220afe5b70a4c8b495b838786964f5745efaa5a2c84fb5dc5d3612"
+    },
+    {
+     "name": "parameter/draftq.safetensors",
+     "size": 21234176,
+     "sha256": "b2647876b0b7ab0c130d73f43abb47454705e01dac0ebdf1a746473b17464da4"
+    },
+    {
+     "name": "parameter/index.safetensors",
+     "size": 35732992,
+     "sha256": "8022858ceabca394aae183c82337ab6602aa19381c0306dc5e19869ea98bbad4"
+    },
+    {
+     "name": "parameter/io.safetensors",
+     "size": 3221232134,
+     "sha256": "c33a1c352cb5c6dc9da35dc30be4d466f14043ef1ddf351f24e557335e85ebe4"
+    },
+    {
+     "name": "parameter/layers_00.safetensors",
+     "size": 2499955108,
+     "sha256": "ef1b21314604c8e74174fae090bffdcf0418efe7885c5a51f130c9667be62fec"
+    },
+    {
+     "name": "parameter/layers_06.safetensors",
+     "size": 3918675590,
+     "sha256": "1e670b1866543734ed3a210784390109e5c3dd6cd0127b516ff1733c26de7cba"
+    },
+    {
+     "name": "parameter/layers_12.safetensors",
+     "size": 5622948926,
+     "sha256": "905897d824f6ac506cc56f066636d8b3b9defa360fc57c6af618d1077d53b726"
+    },
+    {
+     "name": "parameter/layers_18.safetensors",
+     "size": 5746368432,
+     "sha256": "e64789f089e901f37a3ff6fe27436c3bc425234b1043af5c07941de52f91445c"
+    },
+    {
+     "name": "parameter/layers_24.safetensors",
+     "size": 3918675590,
+     "sha256": "8f2354b35d611cf8e2f5d6a4a2d4d9fbd31bfa539f65dfe13516cd230c87084e"
+    },
+    {
+     "name": "parameter/layers_30.safetensors",
+     "size": 5622948926,
+     "sha256": "59ceda832133b5ec047c788a90dca789aa59c93947fe330ad2282e9ce818e323"
+    },
+    {
+     "name": "parameter/layers_36.safetensors",
+     "size": 5746368432,
+     "sha256": "c827d1cf9eb01708e343052d474d5792b2c1863829b19fe399e277a2a95705a1"
+    },
+    {
+     "name": "parameter/layers_42.safetensors",
+     "size": 3918675590,
+     "sha256": "bb8658d5f4a6c4b650f3e7798206b8f6ae2e88cd9f2e4ad3794a9bd36d45820e"
+    },
+    {
+     "name": "parameter/layers_48.safetensors",
+     "size": 5622948926,
+     "sha256": "d56f4b9e9bcb2352a2a46bc4ca4ac45b23a3c683ba5002959eb722112326d6b2"
+    },
+    {
+     "name": "parameter/layers_54.safetensors",
+     "size": 5746368432,
+     "sha256": "ca0b2590faeb5754d94d7b390d8709eb0863407d3c31bcef20c35c79fb0096e6"
+    },
+    {
+     "name": "parameter/layers_60.safetensors",
+     "size": 3848740390,
+     "sha256": "d2f0f4fd9c7b6eb23e3e22b5a58cfe2fb753d1b426d3f95175b96d9d208713b1"
+    },
+    {
+     "name": "parameter/layers_66.safetensors",
+     "size": 2446470802,
+     "sha256": "7bbeee70715c4fc12a1f2e07064b6b96447e650ea0c1901ee11d7748ec1b65e5"
+    },
+    {
+     "name": "parameter/mtp.safetensors",
+     "size": 1865459712,
+     "sha256": "0bb1dc28f32ef338940672c3998bcb215fb861bd3d8b38309cbcc219ccb07c00"
+    },
+    {
+     "name": "parameter/n16.safetensors",
+     "size": 6341815808,
+     "sha256": "c892cfa100b476dc0cf3e81822dcf4cad21dd4dcb54243d802b50e099d7de4fb"
+    },
+    {
+     "name": "parameter/q4_io.safetensors",
+     "size": 452985088,
+     "sha256": "5a95d67104882a50b082caf8151ada08450cdd7398f00d48c0cd52289249382f"
+    },
+    {
+     "name": "parameter/q4_layers_00.safetensors",
+     "size": 221685504,
+     "sha256": "bbf192444284e9dec96310980c75dbc05041d237550740b9a650d2f280111711"
+    },
+    {
+     "name": "parameter/q4_layers_06.safetensors",
+     "size": 139404544,
+     "sha256": "dcde0b9e9172b43f67509e8c579a1fd939c89a379a9e583cf34646480286660c"
+    },
+    {
+     "name": "parameter/q4_layers_12.safetensors",
+     "size": 137469440,
+     "sha256": "c7226cc4f05dee4473d03775bc1bfe7fab00eaabb5ade1c58906966a2d2ed302"
+    },
+    {
+     "name": "parameter/q4_layers_18.safetensors",
+     "size": 172140800,
+     "sha256": "6447d9439b48748a084ee5eb06f152d11bacf984e13b71ce6d6b310a1bdbbf92"
+    },
+    {
+     "name": "parameter/q4_layers_24.safetensors",
+     "size": 139404800,
+     "sha256": "e4bcbfa380824383a0cb29a75c00efc2e53585d8b1f6c08ef5d7cf3450b4e11f"
+    },
+    {
+     "name": "parameter/q4_layers_30.safetensors",
+     "size": 137469440,
+     "sha256": "8c1d9df1a3e2acfb2506d78a9991c5b7c769ef253310bb6c0c0f7926bead2c1a"
+    },
+    {
+     "name": "parameter/q4_layers_36.safetensors",
+     "size": 172140800,
+     "sha256": "670139bf5bcd444e1dd59771a4eb787363388f41ae9a2584c3449f1622c0ba77"
+    },
+    {
+     "name": "parameter/q4_layers_42.safetensors",
+     "size": 139404800,
+     "sha256": "91de99ef139a736e9f37407d3d3fc6f8e4e3bb2224a1bf967fdd9c1551ca8a02"
+    },
+    {
+     "name": "parameter/q4_layers_48.safetensors",
+     "size": 137469440,
+     "sha256": "3e916b4116e38af9a842bd25e843168ac2f37609ceeea03845b1aea83f44a5ad"
+    },
+    {
+     "name": "parameter/q4_layers_54.safetensors",
+     "size": 172140800,
+     "sha256": "5f312486821323d31651254a0af480c833dbf1a4292642a588fc163d841dbeac"
+    },
+    {
+     "name": "parameter/q4_layers_60.safetensors",
+     "size": 119774208,
+     "sha256": "dc05d173dc395716484870c7233f9a58e3462653083528e0023642263ed329d3"
+    },
+    {
+     "name": "parameter/q4_layers_66.safetensors",
+     "size": 206644480,
+     "sha256": "179cd213203f171b5365574bb98156e6bfe1f0b069af649e072857936e83a16c"
+    },
+    {
+     "name": "parameter/vision.safetensors",
+     "size": 3339268096,
+     "sha256": "34e86f28cc048c08b9fe419aefa10d4c42c7293bf2607f74c4edf6dcddc27e34"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 201384,
+     "sha256": "111c7885d943a8b8624a525a27c676fc043124ec236e568ebc4bf72a5ff87d1b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/control.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 12415993,
+     "sha256": "f0458b2208ea3d9017109a596daaf1167a4e42232921553adc15fb423ef01d2f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 16816,
+     "sha256": "ac0f7433a11b47ad65a2a6be65f8903a48eb6bfe5719289ff7fa4497ee198ff0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 26473,
+     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 14183,
+     "sha256": "52140ac3ad0d198f79f9cb00fafce5bac450abc247adad8d63ebb528d2e5c7dc",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/storage.loom"
+    },
+    {
+     "name": "program/vision_control.loom",
+     "size": 8688,
+     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_control.loom"
+    },
+    {
+     "name": "program/vision_encoder.loom",
+     "size": 305322,
+     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
+    },
+    {
+     "name": "program/vision_prepare.loom",
+     "size": 1798,
+     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
+    },
+    {
+     "name": "program/vision_stages.loom",
+     "size": 915,
+     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 7370,
+     "sha256": "b4b11d4c7998b76adcbb0d3d693aab08a32038b6e80566eee3efc77a1fbfde2a",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/provenance.json"
+    },
+    {
+     "name": "tekken/chat_template.jinja",
+     "size": 5806,
+     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
+    },
+    {
+     "name": "tekken/tokenizer.json",
+     "size": 15406961,
+     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
+    },
+    {
+     "name": "tekken/tokenizer_config.json",
+     "size": 136,
+     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 15406926,
+     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tokenizer.json"
+    },
+    {
+     "name": "variants/check.py",
+     "size": 2715,
+     "sha256": "f90705bd9eb8e785a36a2fe196d8dafc8979d2fad1be20fecea1bd8fce5e0e19",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/check.py"
+    },
+    {
+     "name": "variants/export.py",
+     "size": 1587,
+     "sha256": "cbb1390d9f92f509f0b3c6cf83f3c560dee67dadc8496b0efe802480f487029a",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/export.py"
+    },
+    {
+     "name": "variants/pack_wmma.py",
+     "size": 7835,
+     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
+    },
+    {
+     "name": "variants/wmma_attention_src/CREDITS.md",
+     "size": 13343,
+     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
+    },
+    {
+     "name": "variants/wmma_attention_src/LICENSE",
+     "size": 1279,
+     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
+    },
+    {
+     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
+     "size": 50197,
+     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
+    },
+    {
+     "name": "weights.loom",
+     "size": 2508,
+     "sha256": "7ccb58ee326fba25c63bed5c2d736c65f3a22ed44c002fca542234b9345dd1fe",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/weights.loom"
+    }
+   ],
+   "localCheckpoint": "presets/nemochonk-loom-231af8a7cb61",
+   "tokenizerDirectory": "",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Package-managed · hybrid 6-gram + MTP depth 7",
+    "minimumVersion": "0.23.8",
+    "weightsGiB": 66,
+    "bundle": null
+   }
+  },
+  "nemochonk-loom-1slot": {
+   "id": "nemochonk-loom-1slot",
+   "label": "NemoChonk Nano Loom · 1 slot",
+   "optionLabel": "NemoChonk Nano Loom · 1 slot · saves about 18 GiB",
+   "loomSlots": 1,
+   "repository": "Quat3rnion/NemoChonk-Nano-95B-A7B-Preview-abliterated-Halogen-Loom",
+   "revision": "231af8a7cb61a54cea5d4d42edd8fe5a9e8dc12b",
+   "directory": "presets/nemochonk-loom-231af8a7cb61",
+   "geometry": "loom",
+   "loom": true,
+   "modelId": "Quat3rnion/nemochonk",
+   "nativeContext": 1048576,
+   "minimumVersion": "0.23.8",
+   "weightsGiB": 66,
+   "vision": "presets/nemochonk-loom-231af8a7cb61/parameter/vision.safetensors",
+   "files": [
+    {
+     "name": "LOOM-KIT-LICENSE",
+     "size": 1078,
+     "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
+    },
+    {
+     "name": "MISTRAL-LICENSE.md",
+     "size": 3010,
+     "sha256": "6fe2ba6703c7530629e338d7e6cbb5e31a3bce8140872798fd75f21f2f70d38b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
+    },
+    {
+     "name": "README.md",
+     "size": 20243,
+     "sha256": "9fab8c4af2bb5e3750ae923dcc1c2093a22790e3ef412a4af117f05b246d4f7c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/README.md"
+    },
+    {
+     "name": "ROCM-LOOM-LICENSE",
+     "size": 1077,
+     "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
+    },
+    {
+     "name": "llm_config.json",
+     "size": 942,
+     "sha256": "4c9609b57a868ae3bf4a175c93b4b814d33332eadebb8d2f2a494949f675b58b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/llm_config.json"
+    },
+    {
+     "name": "model.json",
+     "size": 7070,
+     "sha256": "9d1dbd48b41c23d593c9a47a7b9dbaf9fc42730d88d165c59d4414bb987b9d43",
+     "asset": "nemochonk-loom-231af8a7-model.json"
+    },
+    {
+     "name": "packing/README.md",
+     "size": 3424,
+     "sha256": "a0a9cbe27afa1e7f3a218e4881079b8b80034292af4c4018c6d6809c5294ac12",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/README.md"
+    },
+    {
+     "name": "packing/loompack/__init__.py",
+     "size": 404,
+     "sha256": "64db1f57d9d5ffcf3e0e73d5b2d86533e39e0a869dd5a46f414643e371e16021",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
+    },
+    {
+     "name": "packing/loompack/build.py",
+     "size": 11504,
+     "sha256": "6c3463020edbd330f9985ddaf346fc41ee6921eedabfda79bee017a16d0b2fb2",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
+    },
+    {
+     "name": "packing/loompack/checkpoint.py",
+     "size": 8226,
+     "sha256": "86ce58e485ce5795eee69ba2d7657d9dc2264346c75f47fcb0c818df8fe86b0d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
+    },
+    {
+     "name": "packing/loompack/numeric.py",
+     "size": 5992,
+     "sha256": "35a1257e5b989321275ae168066337a1307ea8678459fb6cc585841394a2fe6c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
+    },
+    {
+     "name": "packing/loompack/stio.py",
+     "size": 5783,
+     "sha256": "2140a4d3439626e25d1965d1f8e3f23ab9660c348fbd397e7f7c7cc4b677067d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
+    },
+    {
+     "name": "packing/prep.py",
+     "size": 5348,
+     "sha256": "0950b1755f2694e76a2a9aa0f41d94c8024ad2a4c016babc07b18140804c17f7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/prep.py"
+    },
+    {
+     "name": "packing/selftest.py",
+     "size": 23384,
+     "sha256": "2ef15fe45ba6d6575fcfae7d4ac36428f9a451cf49fdeac19649ee61d9e79957",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/selftest.py"
+    },
+    {
+     "name": "parameter/aq.safetensors",
+     "size": 2385287168,
+     "sha256": "132c290041220afe5b70a4c8b495b838786964f5745efaa5a2c84fb5dc5d3612"
+    },
+    {
+     "name": "parameter/draftq.safetensors",
+     "size": 21234176,
+     "sha256": "b2647876b0b7ab0c130d73f43abb47454705e01dac0ebdf1a746473b17464da4"
+    },
+    {
+     "name": "parameter/index.safetensors",
+     "size": 35732992,
+     "sha256": "8022858ceabca394aae183c82337ab6602aa19381c0306dc5e19869ea98bbad4"
+    },
+    {
+     "name": "parameter/io.safetensors",
+     "size": 3221232134,
+     "sha256": "c33a1c352cb5c6dc9da35dc30be4d466f14043ef1ddf351f24e557335e85ebe4"
+    },
+    {
+     "name": "parameter/layers_00.safetensors",
+     "size": 2499955108,
+     "sha256": "ef1b21314604c8e74174fae090bffdcf0418efe7885c5a51f130c9667be62fec"
+    },
+    {
+     "name": "parameter/layers_06.safetensors",
+     "size": 3918675590,
+     "sha256": "1e670b1866543734ed3a210784390109e5c3dd6cd0127b516ff1733c26de7cba"
+    },
+    {
+     "name": "parameter/layers_12.safetensors",
+     "size": 5622948926,
+     "sha256": "905897d824f6ac506cc56f066636d8b3b9defa360fc57c6af618d1077d53b726"
+    },
+    {
+     "name": "parameter/layers_18.safetensors",
+     "size": 5746368432,
+     "sha256": "e64789f089e901f37a3ff6fe27436c3bc425234b1043af5c07941de52f91445c"
+    },
+    {
+     "name": "parameter/layers_24.safetensors",
+     "size": 3918675590,
+     "sha256": "8f2354b35d611cf8e2f5d6a4a2d4d9fbd31bfa539f65dfe13516cd230c87084e"
+    },
+    {
+     "name": "parameter/layers_30.safetensors",
+     "size": 5622948926,
+     "sha256": "59ceda832133b5ec047c788a90dca789aa59c93947fe330ad2282e9ce818e323"
+    },
+    {
+     "name": "parameter/layers_36.safetensors",
+     "size": 5746368432,
+     "sha256": "c827d1cf9eb01708e343052d474d5792b2c1863829b19fe399e277a2a95705a1"
+    },
+    {
+     "name": "parameter/layers_42.safetensors",
+     "size": 3918675590,
+     "sha256": "bb8658d5f4a6c4b650f3e7798206b8f6ae2e88cd9f2e4ad3794a9bd36d45820e"
+    },
+    {
+     "name": "parameter/layers_48.safetensors",
+     "size": 5622948926,
+     "sha256": "d56f4b9e9bcb2352a2a46bc4ca4ac45b23a3c683ba5002959eb722112326d6b2"
+    },
+    {
+     "name": "parameter/layers_54.safetensors",
+     "size": 5746368432,
+     "sha256": "ca0b2590faeb5754d94d7b390d8709eb0863407d3c31bcef20c35c79fb0096e6"
+    },
+    {
+     "name": "parameter/layers_60.safetensors",
+     "size": 3848740390,
+     "sha256": "d2f0f4fd9c7b6eb23e3e22b5a58cfe2fb753d1b426d3f95175b96d9d208713b1"
+    },
+    {
+     "name": "parameter/layers_66.safetensors",
+     "size": 2446470802,
+     "sha256": "7bbeee70715c4fc12a1f2e07064b6b96447e650ea0c1901ee11d7748ec1b65e5"
+    },
+    {
+     "name": "parameter/mtp.safetensors",
+     "size": 1865459712,
+     "sha256": "0bb1dc28f32ef338940672c3998bcb215fb861bd3d8b38309cbcc219ccb07c00"
+    },
+    {
+     "name": "parameter/n16.safetensors",
+     "size": 6341815808,
+     "sha256": "c892cfa100b476dc0cf3e81822dcf4cad21dd4dcb54243d802b50e099d7de4fb"
+    },
+    {
+     "name": "parameter/q4_io.safetensors",
+     "size": 452985088,
+     "sha256": "5a95d67104882a50b082caf8151ada08450cdd7398f00d48c0cd52289249382f"
+    },
+    {
+     "name": "parameter/q4_layers_00.safetensors",
+     "size": 221685504,
+     "sha256": "bbf192444284e9dec96310980c75dbc05041d237550740b9a650d2f280111711"
+    },
+    {
+     "name": "parameter/q4_layers_06.safetensors",
+     "size": 139404544,
+     "sha256": "dcde0b9e9172b43f67509e8c579a1fd939c89a379a9e583cf34646480286660c"
+    },
+    {
+     "name": "parameter/q4_layers_12.safetensors",
+     "size": 137469440,
+     "sha256": "c7226cc4f05dee4473d03775bc1bfe7fab00eaabb5ade1c58906966a2d2ed302"
+    },
+    {
+     "name": "parameter/q4_layers_18.safetensors",
+     "size": 172140800,
+     "sha256": "6447d9439b48748a084ee5eb06f152d11bacf984e13b71ce6d6b310a1bdbbf92"
+    },
+    {
+     "name": "parameter/q4_layers_24.safetensors",
+     "size": 139404800,
+     "sha256": "e4bcbfa380824383a0cb29a75c00efc2e53585d8b1f6c08ef5d7cf3450b4e11f"
+    },
+    {
+     "name": "parameter/q4_layers_30.safetensors",
+     "size": 137469440,
+     "sha256": "8c1d9df1a3e2acfb2506d78a9991c5b7c769ef253310bb6c0c0f7926bead2c1a"
+    },
+    {
+     "name": "parameter/q4_layers_36.safetensors",
+     "size": 172140800,
+     "sha256": "670139bf5bcd444e1dd59771a4eb787363388f41ae9a2584c3449f1622c0ba77"
+    },
+    {
+     "name": "parameter/q4_layers_42.safetensors",
+     "size": 139404800,
+     "sha256": "91de99ef139a736e9f37407d3d3fc6f8e4e3bb2224a1bf967fdd9c1551ca8a02"
+    },
+    {
+     "name": "parameter/q4_layers_48.safetensors",
+     "size": 137469440,
+     "sha256": "3e916b4116e38af9a842bd25e843168ac2f37609ceeea03845b1aea83f44a5ad"
+    },
+    {
+     "name": "parameter/q4_layers_54.safetensors",
+     "size": 172140800,
+     "sha256": "5f312486821323d31651254a0af480c833dbf1a4292642a588fc163d841dbeac"
+    },
+    {
+     "name": "parameter/q4_layers_60.safetensors",
+     "size": 119774208,
+     "sha256": "dc05d173dc395716484870c7233f9a58e3462653083528e0023642263ed329d3"
+    },
+    {
+     "name": "parameter/q4_layers_66.safetensors",
+     "size": 206644480,
+     "sha256": "179cd213203f171b5365574bb98156e6bfe1f0b069af649e072857936e83a16c"
+    },
+    {
+     "name": "parameter/vision.safetensors",
+     "size": 3339268096,
+     "sha256": "34e86f28cc048c08b9fe419aefa10d4c42c7293bf2607f74c4edf6dcddc27e34"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 201384,
+     "sha256": "111c7885d943a8b8624a525a27c676fc043124ec236e568ebc4bf72a5ff87d1b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/control.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 12415993,
+     "sha256": "f0458b2208ea3d9017109a596daaf1167a4e42232921553adc15fb423ef01d2f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 16816,
+     "sha256": "ac0f7433a11b47ad65a2a6be65f8903a48eb6bfe5719289ff7fa4497ee198ff0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 26473,
+     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 14183,
+     "sha256": "52140ac3ad0d198f79f9cb00fafce5bac450abc247adad8d63ebb528d2e5c7dc",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/storage.loom"
+    },
+    {
+     "name": "program/vision_control.loom",
+     "size": 8688,
+     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_control.loom"
+    },
+    {
+     "name": "program/vision_encoder.loom",
+     "size": 305322,
+     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
+    },
+    {
+     "name": "program/vision_prepare.loom",
+     "size": 1798,
+     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
+    },
+    {
+     "name": "program/vision_stages.loom",
+     "size": 915,
+     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 7370,
+     "sha256": "b4b11d4c7998b76adcbb0d3d693aab08a32038b6e80566eee3efc77a1fbfde2a",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/provenance.json"
+    },
+    {
+     "name": "tekken/chat_template.jinja",
+     "size": 5806,
+     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
+    },
+    {
+     "name": "tekken/tokenizer.json",
+     "size": 15406961,
+     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
+    },
+    {
+     "name": "tekken/tokenizer_config.json",
+     "size": 136,
+     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 15406926,
+     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tokenizer.json"
+    },
+    {
+     "name": "variants/check.py",
+     "size": 2715,
+     "sha256": "f90705bd9eb8e785a36a2fe196d8dafc8979d2fad1be20fecea1bd8fce5e0e19",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/check.py"
+    },
+    {
+     "name": "variants/export.py",
+     "size": 1587,
+     "sha256": "cbb1390d9f92f509f0b3c6cf83f3c560dee67dadc8496b0efe802480f487029a",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/export.py"
+    },
+    {
+     "name": "variants/pack_wmma.py",
+     "size": 7835,
+     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
+    },
+    {
+     "name": "variants/wmma_attention_src/CREDITS.md",
+     "size": 13343,
+     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
+    },
+    {
+     "name": "variants/wmma_attention_src/LICENSE",
+     "size": 1279,
+     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
+    },
+    {
+     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
+     "size": 50197,
+     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
+    },
+    {
+     "name": "weights.loom",
+     "size": 2508,
+     "sha256": "7ccb58ee326fba25c63bed5c2d736c65f3a22ed44c002fca542234b9345dd1fe",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/weights.loom"
+    }
+   ],
+   "note": "NemoChonk Nano 95B-A7B Preview (abliterated) Loom 0.3.0 directory package (revision 231af8a7) with one lane instead of four to save memory. Requires Halogen 0.23.8+. Shares every downloaded file with the 4-slot preset; the earlier 960ca4a1 directory is preserved; 1M native context, Q8_0 KV/indexer caches, hybrid 6-gram + MTP depth 7 and Pixtral vision stay package-managed. About 75 GiB estimated resident memory. The 1-slot concurrency setting is not benchmarked upstream.",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "LOOM-KIT-LICENSE",
+     "size": 1078,
+     "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
+    },
+    {
+     "name": "MISTRAL-LICENSE.md",
+     "size": 3010,
+     "sha256": "6fe2ba6703c7530629e338d7e6cbb5e31a3bce8140872798fd75f21f2f70d38b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
+    },
+    {
+     "name": "README.md",
+     "size": 20243,
+     "sha256": "9fab8c4af2bb5e3750ae923dcc1c2093a22790e3ef412a4af117f05b246d4f7c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/README.md"
+    },
+    {
+     "name": "ROCM-LOOM-LICENSE",
+     "size": 1077,
+     "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
+    },
+    {
+     "name": "llm_config.json",
+     "size": 942,
+     "sha256": "4c9609b57a868ae3bf4a175c93b4b814d33332eadebb8d2f2a494949f675b58b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/llm_config.json"
+    },
+    {
+     "name": "model.json",
+     "size": 7070,
+     "sha256": "9d1dbd48b41c23d593c9a47a7b9dbaf9fc42730d88d165c59d4414bb987b9d43",
+     "asset": "nemochonk-loom-231af8a7-model.json"
+    },
+    {
+     "name": "packing/README.md",
+     "size": 3424,
+     "sha256": "a0a9cbe27afa1e7f3a218e4881079b8b80034292af4c4018c6d6809c5294ac12",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/README.md"
+    },
+    {
+     "name": "packing/loompack/__init__.py",
+     "size": 404,
+     "sha256": "64db1f57d9d5ffcf3e0e73d5b2d86533e39e0a869dd5a46f414643e371e16021",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
+    },
+    {
+     "name": "packing/loompack/build.py",
+     "size": 11504,
+     "sha256": "6c3463020edbd330f9985ddaf346fc41ee6921eedabfda79bee017a16d0b2fb2",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
+    },
+    {
+     "name": "packing/loompack/checkpoint.py",
+     "size": 8226,
+     "sha256": "86ce58e485ce5795eee69ba2d7657d9dc2264346c75f47fcb0c818df8fe86b0d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
+    },
+    {
+     "name": "packing/loompack/numeric.py",
+     "size": 5992,
+     "sha256": "35a1257e5b989321275ae168066337a1307ea8678459fb6cc585841394a2fe6c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
+    },
+    {
+     "name": "packing/loompack/stio.py",
+     "size": 5783,
+     "sha256": "2140a4d3439626e25d1965d1f8e3f23ab9660c348fbd397e7f7c7cc4b677067d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
+    },
+    {
+     "name": "packing/prep.py",
+     "size": 5348,
+     "sha256": "0950b1755f2694e76a2a9aa0f41d94c8024ad2a4c016babc07b18140804c17f7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/prep.py"
+    },
+    {
+     "name": "packing/selftest.py",
+     "size": 23384,
+     "sha256": "2ef15fe45ba6d6575fcfae7d4ac36428f9a451cf49fdeac19649ee61d9e79957",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/selftest.py"
+    },
+    {
+     "name": "parameter/aq.safetensors",
+     "size": 2385287168,
+     "sha256": "132c290041220afe5b70a4c8b495b838786964f5745efaa5a2c84fb5dc5d3612"
+    },
+    {
+     "name": "parameter/draftq.safetensors",
+     "size": 21234176,
+     "sha256": "b2647876b0b7ab0c130d73f43abb47454705e01dac0ebdf1a746473b17464da4"
+    },
+    {
+     "name": "parameter/index.safetensors",
+     "size": 35732992,
+     "sha256": "8022858ceabca394aae183c82337ab6602aa19381c0306dc5e19869ea98bbad4"
+    },
+    {
+     "name": "parameter/io.safetensors",
+     "size": 3221232134,
+     "sha256": "c33a1c352cb5c6dc9da35dc30be4d466f14043ef1ddf351f24e557335e85ebe4"
+    },
+    {
+     "name": "parameter/layers_00.safetensors",
+     "size": 2499955108,
+     "sha256": "ef1b21314604c8e74174fae090bffdcf0418efe7885c5a51f130c9667be62fec"
+    },
+    {
+     "name": "parameter/layers_06.safetensors",
+     "size": 3918675590,
+     "sha256": "1e670b1866543734ed3a210784390109e5c3dd6cd0127b516ff1733c26de7cba"
+    },
+    {
+     "name": "parameter/layers_12.safetensors",
+     "size": 5622948926,
+     "sha256": "905897d824f6ac506cc56f066636d8b3b9defa360fc57c6af618d1077d53b726"
+    },
+    {
+     "name": "parameter/layers_18.safetensors",
+     "size": 5746368432,
+     "sha256": "e64789f089e901f37a3ff6fe27436c3bc425234b1043af5c07941de52f91445c"
+    },
+    {
+     "name": "parameter/layers_24.safetensors",
+     "size": 3918675590,
+     "sha256": "8f2354b35d611cf8e2f5d6a4a2d4d9fbd31bfa539f65dfe13516cd230c87084e"
+    },
+    {
+     "name": "parameter/layers_30.safetensors",
+     "size": 5622948926,
+     "sha256": "59ceda832133b5ec047c788a90dca789aa59c93947fe330ad2282e9ce818e323"
+    },
+    {
+     "name": "parameter/layers_36.safetensors",
+     "size": 5746368432,
+     "sha256": "c827d1cf9eb01708e343052d474d5792b2c1863829b19fe399e277a2a95705a1"
+    },
+    {
+     "name": "parameter/layers_42.safetensors",
+     "size": 3918675590,
+     "sha256": "bb8658d5f4a6c4b650f3e7798206b8f6ae2e88cd9f2e4ad3794a9bd36d45820e"
+    },
+    {
+     "name": "parameter/layers_48.safetensors",
+     "size": 5622948926,
+     "sha256": "d56f4b9e9bcb2352a2a46bc4ca4ac45b23a3c683ba5002959eb722112326d6b2"
+    },
+    {
+     "name": "parameter/layers_54.safetensors",
+     "size": 5746368432,
+     "sha256": "ca0b2590faeb5754d94d7b390d8709eb0863407d3c31bcef20c35c79fb0096e6"
+    },
+    {
+     "name": "parameter/layers_60.safetensors",
+     "size": 3848740390,
+     "sha256": "d2f0f4fd9c7b6eb23e3e22b5a58cfe2fb753d1b426d3f95175b96d9d208713b1"
+    },
+    {
+     "name": "parameter/layers_66.safetensors",
+     "size": 2446470802,
+     "sha256": "7bbeee70715c4fc12a1f2e07064b6b96447e650ea0c1901ee11d7748ec1b65e5"
+    },
+    {
+     "name": "parameter/mtp.safetensors",
+     "size": 1865459712,
+     "sha256": "0bb1dc28f32ef338940672c3998bcb215fb861bd3d8b38309cbcc219ccb07c00"
+    },
+    {
+     "name": "parameter/n16.safetensors",
+     "size": 6341815808,
+     "sha256": "c892cfa100b476dc0cf3e81822dcf4cad21dd4dcb54243d802b50e099d7de4fb"
+    },
+    {
+     "name": "parameter/q4_io.safetensors",
+     "size": 452985088,
+     "sha256": "5a95d67104882a50b082caf8151ada08450cdd7398f00d48c0cd52289249382f"
+    },
+    {
+     "name": "parameter/q4_layers_00.safetensors",
+     "size": 221685504,
+     "sha256": "bbf192444284e9dec96310980c75dbc05041d237550740b9a650d2f280111711"
+    },
+    {
+     "name": "parameter/q4_layers_06.safetensors",
+     "size": 139404544,
+     "sha256": "dcde0b9e9172b43f67509e8c579a1fd939c89a379a9e583cf34646480286660c"
+    },
+    {
+     "name": "parameter/q4_layers_12.safetensors",
+     "size": 137469440,
+     "sha256": "c7226cc4f05dee4473d03775bc1bfe7fab00eaabb5ade1c58906966a2d2ed302"
+    },
+    {
+     "name": "parameter/q4_layers_18.safetensors",
+     "size": 172140800,
+     "sha256": "6447d9439b48748a084ee5eb06f152d11bacf984e13b71ce6d6b310a1bdbbf92"
+    },
+    {
+     "name": "parameter/q4_layers_24.safetensors",
+     "size": 139404800,
+     "sha256": "e4bcbfa380824383a0cb29a75c00efc2e53585d8b1f6c08ef5d7cf3450b4e11f"
+    },
+    {
+     "name": "parameter/q4_layers_30.safetensors",
+     "size": 137469440,
+     "sha256": "8c1d9df1a3e2acfb2506d78a9991c5b7c769ef253310bb6c0c0f7926bead2c1a"
+    },
+    {
+     "name": "parameter/q4_layers_36.safetensors",
+     "size": 172140800,
+     "sha256": "670139bf5bcd444e1dd59771a4eb787363388f41ae9a2584c3449f1622c0ba77"
+    },
+    {
+     "name": "parameter/q4_layers_42.safetensors",
+     "size": 139404800,
+     "sha256": "91de99ef139a736e9f37407d3d3fc6f8e4e3bb2224a1bf967fdd9c1551ca8a02"
+    },
+    {
+     "name": "parameter/q4_layers_48.safetensors",
+     "size": 137469440,
+     "sha256": "3e916b4116e38af9a842bd25e843168ac2f37609ceeea03845b1aea83f44a5ad"
+    },
+    {
+     "name": "parameter/q4_layers_54.safetensors",
+     "size": 172140800,
+     "sha256": "5f312486821323d31651254a0af480c833dbf1a4292642a588fc163d841dbeac"
+    },
+    {
+     "name": "parameter/q4_layers_60.safetensors",
+     "size": 119774208,
+     "sha256": "dc05d173dc395716484870c7233f9a58e3462653083528e0023642263ed329d3"
+    },
+    {
+     "name": "parameter/q4_layers_66.safetensors",
+     "size": 206644480,
+     "sha256": "179cd213203f171b5365574bb98156e6bfe1f0b069af649e072857936e83a16c"
+    },
+    {
+     "name": "parameter/vision.safetensors",
+     "size": 3339268096,
+     "sha256": "34e86f28cc048c08b9fe419aefa10d4c42c7293bf2607f74c4edf6dcddc27e34"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 201384,
+     "sha256": "111c7885d943a8b8624a525a27c676fc043124ec236e568ebc4bf72a5ff87d1b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/control.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 12415993,
+     "sha256": "f0458b2208ea3d9017109a596daaf1167a4e42232921553adc15fb423ef01d2f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 16816,
+     "sha256": "ac0f7433a11b47ad65a2a6be65f8903a48eb6bfe5719289ff7fa4497ee198ff0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 26473,
+     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 14183,
+     "sha256": "52140ac3ad0d198f79f9cb00fafce5bac450abc247adad8d63ebb528d2e5c7dc",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/storage.loom"
+    },
+    {
+     "name": "program/vision_control.loom",
+     "size": 8688,
+     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_control.loom"
+    },
+    {
+     "name": "program/vision_encoder.loom",
+     "size": 305322,
+     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
+    },
+    {
+     "name": "program/vision_prepare.loom",
+     "size": 1798,
+     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
+    },
+    {
+     "name": "program/vision_stages.loom",
+     "size": 915,
+     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 7370,
+     "sha256": "b4b11d4c7998b76adcbb0d3d693aab08a32038b6e80566eee3efc77a1fbfde2a",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/provenance.json"
+    },
+    {
+     "name": "tekken/chat_template.jinja",
+     "size": 5806,
+     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
+    },
+    {
+     "name": "tekken/tokenizer.json",
+     "size": 15406961,
+     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
+    },
+    {
+     "name": "tekken/tokenizer_config.json",
+     "size": 136,
+     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 15406926,
+     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tokenizer.json"
+    },
+    {
+     "name": "variants/check.py",
+     "size": 2715,
+     "sha256": "f90705bd9eb8e785a36a2fe196d8dafc8979d2fad1be20fecea1bd8fce5e0e19",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/check.py"
+    },
+    {
+     "name": "variants/export.py",
+     "size": 1587,
+     "sha256": "cbb1390d9f92f509f0b3c6cf83f3c560dee67dadc8496b0efe802480f487029a",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/export.py"
+    },
+    {
+     "name": "variants/pack_wmma.py",
+     "size": 7835,
+     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
+    },
+    {
+     "name": "variants/wmma_attention_src/CREDITS.md",
+     "size": 13343,
+     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
+    },
+    {
+     "name": "variants/wmma_attention_src/LICENSE",
+     "size": 1279,
+     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
+    },
+    {
+     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
+     "size": 50197,
+     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
+    },
+    {
+     "name": "weights.loom",
+     "size": 2508,
+     "sha256": "7ccb58ee326fba25c63bed5c2d736c65f3a22ed44c002fca542234b9345dd1fe",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/weights.loom"
+    }
+   ],
+   "localCheckpoint": "presets/nemochonk-loom-231af8a7cb61",
+   "tokenizerDirectory": "",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Package-managed · hybrid 6-gram + MTP depth 7",
+    "minimumVersion": "0.23.8",
+    "weightsGiB": 66,
+    "bundle": null
+   }
+  }
+ }
+}

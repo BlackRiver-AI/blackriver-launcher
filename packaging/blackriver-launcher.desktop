@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=BlackRiver Launcher
+Comment=Lancer et gérer Halogen Flash et DeepRiver Flash (ports dédiés 8741 et 8092)
+Exec=/home/zardoz/BlackRiver-Launcher/brlauncher gui
+Path=/home/zardoz/BlackRiver-Launcher
+Icon=ai.blackriver.Launcher
+Terminal=false
+Categories=Utility;
+Keywords=BlackRiver;Halogen;DeepRiver;Launcher;IA;LLM;
+StartupNotify=true
+StartupWMClass=ai.blackriver.Launcher

@@ -1,0 +1,1618 @@
+#!/usr/bin/python3
+"""BlackRiver Launcher — CLI autonome (Halogen Flash + DeepRiver Flash)."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import brlauncher_core as core  # noqa: E402
+
+
+def _print_json(value: Any) -> None:
+    print(json.dumps(value, ensure_ascii=False, indent=2, default=str))
+
+
+def _confirm(message: str, *, assume_yes: bool) -> None:
+    if assume_yes:
+        return
+    if not sys.stdin.isatty():
+        raise core.LauncherError(
+            "confirmation requise : ajoutez --yes (ou lancez depuis un terminal interactif)."
+        )
+    print()
+    print(message)
+    try:
+        answer = input("Taper 'oui' pour continuer : ").strip().lower()
+    except EOFError as error:
+        raise core.LauncherError("confirmation annulée (entrée fermée).") from error
+    if answer not in ("oui", "o", "yes", "y"):
+        raise core.LauncherError("opération annulée ; rien n'a été lancé.")
+
+
+def _format_gib(value: Any) -> str:
+    try:
+        return f"{float(value):.1f} GiB"
+    except (TypeError, ValueError):
+        return "?"
+
+
+def _print_resources(report: dict[str, Any]) -> None:
+    res = report["resources"]
+    print(
+        f"RAM : {res.get('mem_available_gib', 0):.1f} / {res.get('mem_total_gib', 0):.1f} GiB disponibles"
+        f" | GTT : {res.get('gtt_free_gib', 0):.1f} / {res.get('gtt_total_gib', 0):.1f} GiB libres"
+        f" (utilisés {res.get('gtt_used_gib', 0):.1f} GiB)"
+    )
+    print(f"memlock max : {res.get('hard_memlock_bytes')}")
+
+
+def _print_halogen_plan(spec: dict[str, Any], blockers: list[str]) -> None:
+    est = spec["estimate"]
+    print(f"Variante      : {spec['label']} ({spec['key']})")
+    print(f"Modèle DSH    : {spec['model_id']}")
+    print(f"Image         : {spec['image'] or '—'} ({spec['image_error'] or 'locale, --pull=never'})")
+    print(
+        f"Contexte      : {spec['context']} ({spec['context_profile']})"
+        f" | slots KV : {spec['slots']} | pool KV : {spec['pool']}"
+        f" | KV8 : {'oui' if spec['kv8'] else 'non'} | vision : {'oui' if spec['vision'] else 'non'}"
+    )
+    print(
+        f"Prefill max   : {spec['prefill_max_tok']} | verrouillage poids : "
+        f"{'oui' if spec['weights_lock'] else 'non'}"
+    )
+    print(
+        "Estimation    : "
+        f"total {est['total_gib']:.1f} GiB (poids {est['weights_gib']:.1f} + KV {est['kv_gib']:.1f}"
+        f" + travail {est['working_gib']:.1f} + vision {est['vision_gib']:.1f})"
+        f" | GPU/GTT {est['gpu_gib']:.1f} GiB"
+    )
+    print(f"Prêt          : {'oui' if spec['ready'] else 'non'}")
+    status = spec.get("status") or {}
+    if status.get("missing"):
+        print("Fichiers manquants : " + ", ".join(status["missing"][:8]) + (" …" if len(status["missing"]) > 8 else ""))
+    if status.get("problems"):
+        print("Conflits de fichiers : " + " ; ".join(status["problems"]))
+    if blockers:
+        print("Blocages :")
+        for blocker in blockers:
+            print(f"  - {blocker}")
+    else:
+        print("Blocages      : aucun")
+
+
+def _halogen_overrides(args: argparse.Namespace) -> dict[str, Any]:
+    overrides: dict[str, Any] = {}
+    if args.context is not None:
+        overrides["context_profile"] = args.context
+    if args.slots is not None:
+        overrides["kv_slots"] = args.slots
+    if args.pool is not None:
+        overrides["kv_pool_positions"] = 0 if str(args.pool).lower() == "auto" else args.pool
+    if args.kv8 is not None:
+        overrides["kv8"] = args.kv8
+    if args.vision is not None:
+        overrides["vision"] = args.vision
+    if args.max_tok is not None:
+        overrides["prefill_max_tok"] = args.max_tok
+    if args.cache_dir is not None:
+        overrides["prompt_cache_dir"] = args.cache_dir
+    return overrides
+
+
+def cmd_status(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    report = core.status_report(cfg)
+    if args.json:
+        _print_json(report)
+        return 0
+    print(f"BlackRiver Launcher — {report['launcher_dir']}")
+    _print_resources(report)
+    hal = report["halogen"]
+    print(
+        "Halogen launcher : "
+        + (
+            f"possédé, conteneur {hal['container']['name']} ({hal['container']['status']}), "
+            f"modèle {hal.get('model_id')}, API 127.0.0.1:{hal['api_port']}, prêt={hal['ready']}"
+            if hal.get("owned")
+            else f"inactif (conteneur {hal['container_name']} absent ou non possédé)"
+        )
+    )
+    if hal.get("foreign_container"):
+        print("  ATTENTION : le nom de conteneur est occupé par un conteneur NON possédé (jamais adopté/arrêté).")
+    dr = report["deepriver"]
+    print(
+        "DeepRiver launcher : "
+        + (
+            f"possédé, pid {dr['pid']}, profil {dr['profile']}, modèle {dr['model_id']}, "
+            f"API 127.0.0.1:{cfg['deepriver']['port']}, prêt={dr['ready']}"
+            if dr.get("owned")
+            else f"inactif (RUN_DIR {dr['run_dir']})"
+        )
+    )
+    if dr.get("identity_conflict"):
+        print("  ATTENTION : identité du PID enregistré modifiée ; inspection manuelle requise.")
+    if dr.get("untracked_pid"):
+        print(f"  ATTENTION : processus DeepRiver non possédé dans le RUN_DIR (pid {dr['untracked_pid']['pid']}).")
+    print(f"Conteneurs actifs : {', '.join(c['name'] for c in report['containers']) or 'aucun'}")
+    workloads = report["gpu_workloads"]
+    if workloads:
+        print("Processus GPU (KFD) actifs :")
+        for row in workloads:
+            print(f"  - pid {row['pid']} : {row['cmdline'][:140]}")
+    print("Garde-fous (démarrage d'un moteur) :")
+    if report["guard_blockers"]:
+        for blocker in report["guard_blockers"]:
+            print(f"  - {blocker}")
+    else:
+        print("  - aucun blocage")
+    return 0
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    if args.json:
+        payload = {
+            "halogen": core.list_halogen(cfg),
+            "deepriver": core.list_deepriver(cfg),
+        }
+        _print_json(payload)
+        return 0
+    print("=== Halogen Flash (31 variantes) ===")
+    for row in core.list_halogen(cfg):
+        mark = "PRÊT" if row["available"] else "  - "
+        ws = row["weight_status"]
+        detail = "poids OK" if ws["ready"] else f"{len(ws['missing'])} fichier(s) manquant(s)"
+        if row["image_error"]:
+            detail += f" ; {row['image_error']}"
+        tags = []
+        if row["experimental"]:
+            tags.append("expérimental")
+        if row["legacy"]:
+            tags.append("legacy")
+        if row.get("draft_label"):
+            tags.append(row["draft_label"])
+        suffix = f" [{' ; '.join(tags)}]" if tags else ""
+        print(f"{mark} {row['key']:58s} {row['geometry'] or '-':7s} {detail}{suffix}")
+    print()
+    print("=== DeepRiver Flash ===")
+    for p in core.list_deepriver(cfg):
+        mark = "PRÊT" if p["available"] else "  - "
+        flags = []
+        if p.get("experimental"):
+            flags.append("expérimental")
+        if p.get("legacy"):
+            flags.append("legacy")
+        suffix = f" [{' ; '.join(flags)}]" if flags else ""
+        print(f"{mark} {p['id']:24s} ctx={p['context_window']:7d} -> {p['name']!r}{suffix}")
+        if p["reasons"]:
+            print(f"       manque : {' ; '.join(p['reasons'])}")
+    return 0
+
+
+def cmd_halogen_list(args: argparse.Namespace) -> int:
+    rows = core.list_halogen(core.load_config())
+    if args.json:
+        _print_json(rows)
+        return 0
+    for row in rows:
+        mark = "PRÊT" if row["available"] else "  - "
+        print(f"{mark} {row['key']} | DSH id={row['dsh_id']} | {row['label']} | poids {row['weights_gib']} GiB")
+    return 0
+
+
+def cmd_halogen_status(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    status = core.halogen_status(cfg, query_health=True)
+    if args.json:
+        _print_json(status)
+        return 0
+    print(f"Conteneur {status['container_name']} (API 127.0.0.1:{status['api_port']}) :")
+    if not status["exists"]:
+        print("  absent")
+        return 0
+    c = status["container"]
+    print(f"  id={c['id'][:16]} statut={c['status']} possédé={'oui' if status['owned'] else 'NON'} en_cours={c['running']}")
+    if status["owned"]:
+        print(f"  variante={status.get('variant')} modèle={status.get('model_id')} prêt={status['ready']}")
+        if status.get("health"):
+            h = status["health"]
+            print(
+                f"  santé: modèle={h.get('model')} ctx={h.get('context')} slots={h.get('slots')}"
+                f" pool={h.get('kv_pool_positions')} in_flight={h.get('in_flight')} queued={h.get('queued')}"
+            )
+        if status.get("model_present") is not None:
+            print(f"  modèle annoncé par /v1/models : {'oui' if status['model_present'] else 'NON'}")
+    else:
+        print("  conteneur NON possédé par le launcher — aucune action ne sera entreprise dessus.")
+    return 0
+
+
+def cmd_halogen_start(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    catalog = core.load_catalog()
+    if args.key not in catalog["variants"]:
+        raise core.LauncherError(f"variante Halogen inconnue : {args.key}")
+    overrides = _halogen_overrides(args)
+    spec = core.halogen_launch_spec(
+        args.key, cfg, overrides=overrides, catalog=catalog, require_ready=False
+    )
+    hal = core.halogen_status(cfg, query_health=False)
+    blockers = core.guard_blockers(
+        cfg, engine="halogen", estimate=spec["estimate"], catalog=catalog, hal_status=hal
+    )
+    port = int(spec["api_port"])
+    if core.port_in_use(port) and not any(str(port) in b for b in blockers):
+        blockers.append(f"Le port {port} est déjà utilisé.")
+    if not spec["ready"] and not spec["status"]["ready"]:
+        blockers.append(
+            f"Variante incomplète : {len(spec['status']['missing'])} fichier(s) manquant(s)."
+        )
+    if spec["image"] is None:
+        blockers.append(spec["image_error"] or "image Halogen locale absente.")
+
+    print("Commande podman prévue :")
+    if spec["args"]:
+        print("  podman " + " ".join(spec["args"]))
+    print()
+    _print_halogen_plan(spec, blockers)
+    if args.dry_run:
+        return 0
+    if blockers:
+        raise core.LauncherError("Démarrage refusé :\n  - " + "\n  - ".join(blockers))
+    _confirm(
+        f"Démarrer Halogen « {spec['label']} » sur 127.0.0.1:{port} (conteneur {spec['container_name']}) ?",
+        assume_yes=args.yes,
+    )
+    result = core.start_halogen(
+        args.key, cfg, overrides=overrides, catalog=catalog, require_ready=True
+    )
+    record = result["record"]
+    print()
+    print(f"Halogen démarré : conteneur {record['container_name']} (id {record['container_id'][:16]})")
+    print(f"  modèle DSH : {record['model_id']}")
+    print(f"  API        : http://127.0.0.1:{record['api_port']}/v1")
+    status = result["status"]
+    print(
+        f"  santé      : {'prête' if status['ready'] else 'chargement en cours'}"
+        f" (conteneur {status['container']['status'] if status.get('container') else 'inconnu'})"
+    )
+    print("  journaux   : brlauncher halogen logs")
+    return 0
+
+
+def cmd_halogen_stop(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    status = core.halogen_status(cfg, query_health=False)
+    if not status["owned"]:
+        if status["stale_record"]:
+            print("État obsolète sans conteneur possédé ; état launcher nettoyé.")
+            core.remove_state("halogen.json")
+            return 0
+        raise core.LauncherError(
+            "aucun conteneur Halogen possédé par le launcher ; refus d'arrêter un conteneur "
+            "non possédé (Workspace n'est jamais ciblé)."
+        )
+    if status["running"]:
+        _confirm(
+            f"Arrêter et retirer le conteneur Halogen possédé {status['container']['id'][:16]} "
+            f"({status.get('variant')}) ?",
+            assume_yes=args.yes,
+        )
+    result = core.stop_halogen(cfg)
+    if result.get("already_stopped"):
+        print(result.get("message", "déjà arrêté"))
+    else:
+        print(f"Halogen arrêté et conteneur {result.get('container_id', '')[:16]} retiré.")
+    return 0
+
+
+def cmd_halogen_logs(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    print(core.halogen_logs(cfg, lines=args.lines))
+    return 0
+
+
+def cmd_deepriver_list(args: argparse.Namespace) -> int:
+    profiles = core.list_deepriver(core.load_config())
+    if args.json:
+        _print_json(profiles)
+        return 0
+    for p in profiles:
+        mark = "PRÊT" if p["available"] else "  - "
+        print(
+            f"{mark} {p['id']:24s} ctx={p['context_window']:7d} | DSH id={p['dsh_id']!r} | {p['label']}"
+        )
+        if p["reasons"]:
+            print(f"       manque : {' ; '.join(p['reasons'])}")
+    return 0
+
+
+def cmd_deepriver_status(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    status = core.deepriver_status(cfg, query_health=True)
+    if args.json:
+        _print_json(status)
+        return 0
+    port = cfg["deepriver"]["port"]
+    print(f"DeepRiver launcher (API 127.0.0.1:{port}, RUN_DIR {status['run_dir']}) :")
+    if status["owned"]:
+        print(
+            f"  possédé pid={status['pid']} profil={status['profile']} modèle={status['model_id']}"
+            f" prêt={status['ready']} santé={'oui' if status.get('health') else 'non'}"
+        )
+    elif status["stale_record"]:
+        print("  état enregistré obsolète (processus absent) — sera nettoyé au prochain démarrage/arrêt.")
+    else:
+        print("  inactif (aucune instance possédée)")
+    if status["identity_conflict"]:
+        print("  ATTENTION : le PID enregistré existe mais son identité ne correspond plus.")
+    if status["untracked_pid"]:
+        print(f"  ATTENTION : processus non possédé dans le RUN_DIR (pid {status['untracked_pid']['pid']}).")
+    return 0
+
+
+def cmd_deepriver_start(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    profiles = {p["id"]: p for p in core.deepriver_profiles(cfg)}
+    if args.profile not in profiles:
+        raise core.LauncherError(f"profil DeepRiver inconnu : {args.profile}")
+    profile = profiles[args.profile]
+    blockers = core.guard_blockers(cfg, engine="deepriver")
+    if not profile["available"]:
+        blockers.append("Profil indisponible : " + (" ; ".join(profile["reasons"]) or "prérequis manquants"))
+    port = int(cfg["deepriver"]["port"])
+    if core.port_in_use(port):
+        blockers.append(f"Le port {port} est déjà utilisé.")
+    paths = core.deepriver_paths(cfg)
+    print(f"Profil        : {profile['id']} ({profile['label']})")
+    print(f"Modèle DSH    : {profile['dsh_id']!r} (nom servi exact)")
+    print(f"Contexte      : {profile['context_window']} tokens")
+    print(f"Configuration : {paths['config_file']}")
+    print(f"RUN_DIR       : {paths['run_dir']}")
+    print(f"LOG_DIR       : {paths['log_dir']}")
+    print(f"CACHE_DISK    : {paths['cache_dir']}")
+    print(f"Commande      : {paths['server_dir'] / 'start.sh'} --config {paths['config_file']} --profile {profile['id']} --yes --wait")
+    if blockers:
+        print("Blocages :")
+        for blocker in blockers:
+            print(f"  - {blocker}")
+    else:
+        print("Blocages      : aucun")
+    if args.dry_run:
+        return 0
+    if blockers:
+        raise core.LauncherError("Démarrage refusé :\n  - " + "\n  - ".join(blockers))
+    _confirm(
+        f"Démarrer DeepRiver « {profile['label']} » (profil {profile['id']}) sur 127.0.0.1:{port} ?\n"
+        "Le chargement des poids peut prendre plusieurs minutes ; la commande attend /ready.",
+        assume_yes=args.yes,
+    )
+    result = core.deepriver_start(profile["id"], cfg, progress=lambda line: print(line, flush=True))
+    record = result["record"]
+    print()
+    print(f"DeepRiver démarré : pid {record['pid']} (profil {record['profile']})")
+    print(f"  modèle DSH : {record['model_id']!r}")
+    print(f"  API        : http://127.0.0.1:{record['port']}/v1")
+    print(f"  santé      : {'prête' if result['status']['ready'] else 'chargement en cours'}")
+    print(f"  journal    : {record.get('log_file') or paths['log_dir'] / 'deepriver.log'}")
+    return 0
+
+
+def cmd_deepriver_stop(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    status = core.deepriver_status(cfg, query_health=False)
+    if not status["record"]:
+        raise core.LauncherError(
+            "aucune instance DeepRiver possédée par le launcher n'est enregistrée ; refus "
+            "d'appeler stop.sh (Workspace et les processus non possédés ne sont jamais ciblés)."
+        )
+    if status["identity_conflict"]:
+        raise core.LauncherError(
+            "REFUS : le PID enregistré existe mais son identité ne correspond plus ; aucun signal envoyé."
+        )
+    if status["owned"]:
+        _confirm(
+            f"Arrêter l'instance DeepRiver possédée pid {status['pid']} (profil {status['profile']}) ?",
+            assume_yes=args.yes,
+        )
+    result = core.deepriver_stop(cfg)
+    if result.get("already_stopped"):
+        print(result.get("message", "déjà arrêté"))
+    else:
+        print(f"DeepRiver arrêté (pid {result['pid']}).")
+    return 0
+
+
+def cmd_deepriver_logs(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    print(core.deepriver_logs(cfg, lines=args.lines))
+    return 0
+
+
+def cmd_guard(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    blockers = core.guard_blockers(cfg)
+    resources = core.host_memory()
+    if args.json:
+        _print_json({"resources": resources, "blockers": blockers})
+        return 0
+    _print_resources({"resources": resources})
+    if blockers:
+        print("Blocages :")
+        for blocker in blockers:
+            print(f"  - {blocker}")
+    else:
+        print("Aucun blocage.")
+    return 0
+
+
+def cmd_dsh_models(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    _print_json(core.dsh_model_entries(cfg))
+    return 0
+
+
+def cmd_gui(args: argparse.Namespace) -> int:
+    import brlauncher_gui
+
+    return brlauncher_gui.main()
+
+
+# ---------------------------------------------------------------------------
+# Gateway / NPU / RiverFlash
+# ---------------------------------------------------------------------------
+
+def _gateway_http(method: str, path: str, payload: dict[str, Any] | None = None, *, timeout: float = 30.0) -> Any:
+    cfg = core.load_config()
+    url = core.gateway_base_url(cfg).rstrip("/") + path
+    data = None
+    headers = {"Accept": "application/json"}
+    if payload is not None:
+        data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(url, data=data, method=method, headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            raw = response.read().decode("utf-8", "replace")
+            return json.loads(raw) if raw.strip() else {}
+    except urllib.error.HTTPError as error:
+        raw = error.read().decode("utf-8", "replace")
+        detail = raw
+        try:
+            parsed = json.loads(raw)
+            err = parsed.get("error") if isinstance(parsed, dict) else None
+            if isinstance(err, dict):
+                detail = err.get("message") or detail
+        except Exception:
+            pass
+        raise core.LauncherError(f"gateway HTTP {error.code} : {core._tail(detail, 500)}") from error
+    except urllib.error.URLError as error:
+        raise core.LauncherError(f"gateway injoignable ({url}) : {error.reason}") from error
+
+
+def _mcp_gateway_tool_result(
+    tool: str, arguments: dict[str, Any] | None = None, *, timeout: float | None = None
+) -> dict[str, Any]:
+    """Appelle un outil MCP du daemon et retourne le résultat brut (content + structuredContent)."""
+    cfg = core.load_config()
+    gw = cfg.get("gateway") or {}
+    host = str(gw.get("host") or "127.0.0.1")
+    if host in ("0.0.0.0", ""):
+        host = "127.0.0.1"
+    port = int(gw.get("mcp_port") or 8743)
+    url = f"http://{host}:{port}/mcp"
+    payload = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": tool, "arguments": arguments or {}},
+    }
+    request = urllib.request.Request(
+        url,
+        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+            "MCP-Protocol-Version": "2025-11-25",
+        },
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            content_type = (response.headers.get("Content-Type") or "").lower()
+            raw = response.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as error:
+        raise core.LauncherError(f"MCP gateway HTTP {error.code}") from error
+    except urllib.error.URLError as error:
+        raise core.LauncherError(f"MCP gateway injoignable ({url}) : {error.reason}") from error
+    try:
+        if "text/event-stream" in content_type:
+            message = None
+            for line in raw.splitlines():
+                if not line.startswith("data:"):
+                    continue
+                chunk = line[5:].strip()
+                if not chunk:
+                    continue
+                try:
+                    message = json.loads(chunk)
+                except Exception:
+                    continue
+            if message is None:
+                raise ValueError("flux SSE MCP sans événement JSON-RPC")
+        else:
+            message = json.loads(raw)
+    except Exception as error:
+        raise core.LauncherError(f"réponse MCP invalide : {error}") from error
+    if isinstance(message, dict) and message.get("error"):
+        raise core.LauncherError(str(message["error"].get("message") or message["error"]))
+    result = message.get("result") if isinstance(message, dict) else None
+    if not isinstance(result, dict):
+        raise core.LauncherError("réponse MCP sans résultat")
+    if result.get("isError"):
+        detail = result.get("structuredContent") or {}
+        message_text = detail.get("error") if isinstance(detail, dict) else ""
+        if not message_text:
+            content = result.get("content") or []
+            message_text = content[0].get("text") if content and isinstance(content[0], dict) else "outil en erreur"
+        raise core.LauncherError(str(message_text))
+    return result
+
+
+def _mcp_gateway_call(tool: str, arguments: dict[str, Any] | None = None, *, timeout: float | None = None) -> Any:
+    result = _mcp_gateway_tool_result(tool, arguments, timeout=timeout)
+    structured = result.get("structuredContent")
+    if structured is not None:
+        return structured
+    content = result.get("content") or []
+    if content and isinstance(content[0], dict) and isinstance(content[0].get("text"), str):
+        try:
+            return json.loads(content[0]["text"])
+        except Exception:
+            return {"text": content[0]["text"]}
+    return {}
+
+
+def _gateway_daemon_running() -> bool:
+    import brlauncher_gateway as gateway
+
+    try:
+        return bool(gateway.gateway_state(core.load_config()).get("daemon_running"))
+    except Exception:
+        return False
+
+
+def _require_daemon_for_riverfield(action: str) -> None:
+    if not _gateway_daemon_running():
+        raise core.LauncherError(
+            f"{action} nécessite le daemon gateway (bail GPU, préemption et MCP) : lancez `brlauncher gateway start`."
+        )
+
+def cmd_gateway_serve(args: argparse.Namespace) -> int:
+    import brlauncher_gateway as gateway
+
+    return gateway.serve_gateway(core.load_config())
+
+
+def cmd_gateway_start(args: argparse.Namespace) -> int:
+    import brlauncher_gateway as gateway
+
+    result = gateway.start_gateway(core.load_config())
+    if args.json:
+        _print_json(result)
+        return 0
+    if result.get("already_running"):
+        print(f"Daemon gateway déjà actif (pid {result.get('pid')}).")
+    else:
+        print(f"Daemon gateway démarré (pid {result.get('pid')}).")
+    _print_gateway_status(result)
+    return 0
+
+
+def cmd_gateway_stop(args: argparse.Namespace) -> int:
+    import brlauncher_gateway as gateway
+
+    cfg = core.load_config()
+    if not args.yes:
+        _confirm(
+            "Arrêter le daemon gateway du launcher (gateway LLM 8740, proxy NPU 8742, MCP 8743) ?\n"
+            "Le worker NPU possédé est arrêté et le bail GPU libéré ; Freefield n'est arrêté que si le launcher l'a démarré.",
+            assume_yes=False,
+        )
+    result = gateway.stop_gateway(cfg)
+    if args.json:
+        _print_json(result)
+        return 0
+    if result.get("stopped"):
+        print(f"Daemon gateway arrêté (pid {result.get('pid')}).")
+    else:
+        print(result.get("message") or "Aucun daemon arrêté.")
+    return 0
+
+
+def cmd_gateway_status(args: argparse.Namespace) -> int:
+    import brlauncher_gateway as gateway
+
+    report = gateway.gateway_status(core.load_config())
+    if args.json:
+        _print_json(report)
+        return 0
+    _print_gateway_status(report)
+    return 0
+
+
+def _print_gateway_status(report: dict[str, Any]) -> None:
+    print(
+        "Daemon gateway : "
+        + (f"actif (pid {report.get('pid')})" if report.get("daemon_running") else "inactif")
+        + f" — LLM http://{((report.get('gateway_base_url') or 'http://127.0.0.1:8740').split('://', 1)[-1])}/v1"
+    )
+    llm = report.get("llm") or {}
+    if llm:
+        lease = llm.get("lease")
+        print(
+            f"  LLM : phase={llm.get('phase')} modèle actif={llm.get('active_model')} "
+            f"en cours={llm.get('in_flight')} TTL={llm.get('idle_ttl_s')}s"
+        )
+        if lease:
+            print(f"  Bail GPU : {lease.get('owner')} ({lease.get('label')}) état={lease.get('state')}")
+    npu = report.get("npu") or {}
+    if npu:
+        print(
+            f"  NPU 8742 : prêt={npu.get('ready')} phase={npu.get('phase')} "
+            f"modèle actif={npu.get('active_model')} modèles préparés={len(npu.get('prepared_models') or [])}"
+        )
+    mcp = report.get("mcp") or {}
+    if mcp:
+        print(f"  MCP 8743 : ok={mcp.get('ok')} outils={mcp.get('tools')} protocole={mcp.get('protocol')}")
+
+
+def cmd_gateway_models(args: argparse.Namespace) -> int:
+    state = _gateway_http("GET", "/v1/models", timeout=20.0)
+    if args.json:
+        _print_json(state)
+        return 0
+    for row in state.get("data") or []:
+        mark = "*" if row.get("loaded") else " "
+        print(f"{mark} {row.get('id'):58s} moteur={row.get('engine')} dispo={row.get('available')}")
+    return 0
+
+
+def cmd_gateway_lease(args: argparse.Namespace) -> int:
+    action = args.lease_command or "status"
+    if action == "status":
+        result = _gateway_http("GET", "/lease", timeout=10.0)
+    elif action == "acquire":
+        payload: dict[str, Any] = {"owner": args.owner, "label": args.label}
+        if args.timeout is not None:
+            payload["timeout"] = args.timeout
+        # Attente de bail illimitée côté CLI : le bail peut attendre la fin
+        # d'une longue inférence ou d'un long rendu sans être coupé par le client.
+        result = _gateway_http("POST", "/lease/acquire", payload, timeout=None)
+    else:
+        payload = {"owner": args.owner} if not args.force else {"force": True}
+        result = _gateway_http("POST", "/lease/release", payload, timeout=15.0)
+    if args.json:
+        _print_json(result)
+        return 0
+    if action == "status":
+        lease = result.get("lease")
+        if lease:
+            print(f"Bail GPU actif : owner={lease.get('owner')} label={lease.get('label')} état={lease.get('state')}")
+        else:
+            print("Aucun bail GPU actif.")
+        print(f"phase={result.get('phase')} lease_requested={result.get('lease_requested')}")
+    elif action == "acquire":
+        lease = result.get("lease") or {}
+        print(f"Bail GPU accordé : owner={lease.get('owner')} label={lease.get('label')} depuis {lease.get('started_at')}")
+    else:
+        print("Bail GPU libéré." if result.get("released") else result.get("message") or "Aucun bail actif.")
+    return 0
+
+
+def cmd_npu_models(args: argparse.Namespace) -> int:
+    import brlauncher_npu as npu
+
+    cfg = core.load_config()
+    catalog = npu.npu_catalog()
+    selection = npu.npu_selection(cfg, catalog)
+    rows = npu.list_npu_models(cfg, catalog, selection=selection)
+    if args.json:
+        out = [
+            {
+                "id": row["id"],
+                "label": row.get("label", row["id"]),
+                "task": row.get("task", ""),
+                "category": row.get("category", ""),
+                "selected": bool(row.get("selected")),
+                "ready": bool(row.get("ready")),
+                "missing_count": int(row.get("missing_count") or 0),
+                "missing": row.get("missing") or [],
+                "missing_bytes": int(row.get("missing_bytes") or 0),
+                "bytes": int(row.get("bytes") or 0),
+            }
+            for row in rows
+        ]
+        _print_json({
+            "model_dir": str(npu.npu_model_dir(cfg)),
+            "selection": {
+                "enabled": bool(selection.get("enabled")),
+                "explicit": bool(selection.get("explicit")),
+                "models": list(selection.get("models") or []),
+                "keep_warm": list(selection.get("keep_warm") or []),
+                "keep_asr": bool(selection.get("keep_asr")),
+                "keep_tts": bool(selection.get("keep_tts")),
+                "choices": dict(selection.get("choices") or {}),
+                "errors": list(selection.get("errors") or []),
+            },
+            "models": out,
+        })
+        return 0
+    print(f"Répertoire modèles NPU : {npu.npu_model_dir(cfg)}")
+    ready_count = sum(1 for row in rows if row.get("ready"))
+    print(
+        f"Modèles prêts localement : {ready_count}/{len(rows)} · cochés : {len(selection.get('models') or [])}"
+        f" · NPU {'activé' if selection.get('enabled') else 'désactivé'}"
+    )
+    for row in rows:
+        mark = "PRÊT" if row.get("ready") else "  - "
+        picked = "[x]" if row.get("selected") else "[ ]"
+        detail = "" if row.get("ready") else f" ({row.get('missing_count', len(row.get('missing') or []))} fichier(s) manquant(s))"
+        print(f"{picked} {mark} {row['id']:42s} {row.get('category', ''):42s}{detail}")
+    choices = selection.get("choices") or {}
+    print("Choix par tâche : " + (", ".join(f"{task}={model}" for task, model in choices.items() if model) or "aucun"))
+    print("Keep-warm (ASR/TTS) : " + (", ".join(selection.get("keep_warm") or []) or "désactivé"))
+    return 0
+
+
+def cmd_npu_configure(args: argparse.Namespace) -> int:
+    import brlauncher_npu as npu
+
+    cfg = core.load_config()
+    catalog = npu.npu_catalog()
+    patch: dict[str, Any] = {}
+    if args.enabled is not None:
+        patch["enabled"] = args.enabled == "on"
+    if args.models is not None:
+        patch["models"] = [item.strip() for item in args.models.split(",") if item.strip()]
+    if args.keep_asr is not None:
+        patch["keep_asr"] = args.keep_asr == "on"
+    if args.keep_tts is not None:
+        patch["keep_tts"] = args.keep_tts == "on"
+    if args.choice:
+        choices: dict[str, Any] = {}
+        for item in args.choice:
+            if "=" not in item:
+                raise core.LauncherError("--choice attend TACHE=MODELE (ou TACHE= pour effacer le choix).")
+            task, model = item.split("=", 1)
+            choices[task.strip()] = model.strip()
+        patch["choices"] = choices
+    if patch:
+        try:
+            cfg = npu.update_npu_config(cfg, patch, catalog, save=True)
+        except npu.NpuError as error:
+            raise core.LauncherError(error.message) from error
+    selection = npu.npu_selection(cfg, catalog)
+    if args.json:
+        _print_json({"ok": True, "saved": bool(patch), "selection": selection, "npu": cfg.get("npu")})
+        return 0
+    print("Sélection NPU enregistrée." if patch else "Sélection NPU actuelle :")
+    print(f"  Activé : {'oui' if selection['enabled'] else 'non'} — {len(selection['models'])} modèle(s) coché(s)")
+    for model in selection["models"]:
+        print(f"  [x] {model}")
+    print("  Keep-warm (ASR/TTS) : " + (", ".join(selection["keep_warm"]) or "désactivé"))
+    for task, model in selection["choices"].items():
+        if model:
+            print(f"  Choix {task:10s} : {model}")
+    return 0
+
+
+def cmd_npu_download(args: argparse.Namespace) -> int:
+    import brlauncher_npu as npu
+
+    cfg = core.load_config()
+    catalog = npu.npu_catalog()
+    selection = npu.npu_selection(cfg, catalog)
+    ids = list(args.models or [])
+    if not ids:
+        ids = list(selection.get("models") or [])
+    if not ids:
+        raise core.LauncherError(
+            "aucun modèle NPU sélectionné à télécharger (cochez des modèles ou passez des identifiants)."
+        )
+    rows = {row["id"]: row for row in npu.list_npu_models(cfg, catalog, selection=selection)}
+    unknown = [model for model in ids if model not in rows]
+    if unknown:
+        raise core.LauncherError("modèle(s) NPU inconnu(s) : " + ", ".join(unknown))
+    ids = [model for model in ids if rows[model].get("missing_count") or not rows[model].get("ready")]
+    missing_models = [rows[model] for model in dict.fromkeys(ids)]
+    if not missing_models:
+        message = "Tous les fichiers des modèles demandés sont déjà prêts sur disque."
+        if args.json:
+            _print_json({"ok": True, "already_ready": True, "models": list(dict.fromkeys(args.models or selection.get("models") or [])), "message": message})
+        else:
+            print(message)
+        return 0
+    missing_files = sum(int(row.get("missing_count") or 0) for row in missing_models)
+    missing_bytes = sum(int(row.get("missing_bytes") or 0) for row in missing_models)
+    target_ids = [row["id"] for row in missing_models]
+    message = (
+        f"Téléchargement NPU explicite : {len(target_ids)} modèle(s), {missing_files} fichier(s), "
+        f"environ {missing_bytes / (1024 ** 3):.2f} Gio à télécharger dans {npu.npu_model_dir(cfg)}."
+    )
+    _confirm(message, assume_yes=bool(args.yes))
+    last_print = [0.0]
+
+    def on_progress(snapshot: dict[str, Any]) -> None:
+        if args.json:
+            return
+        now = time.monotonic()
+        if snapshot.get("running") is False or now - last_print[0] >= 1.0:
+            last_print[0] = now
+            print(
+                f"[{snapshot.get('phase')}] {float(snapshot.get('percent') or 0):.1f}% — {snapshot.get('detail', '')}",
+                flush=True,
+            )
+
+    try:
+        result = npu.download_npu_models(cfg, catalog, target_ids, progress=on_progress)
+    except npu.NpuError as error:
+        raise core.LauncherError(error.message) from error
+    if args.json:
+        _print_json(result)
+    else:
+        if result.get("ok"):
+            print(
+                f"Téléchargement NPU terminé : {result['files_downloaded']} fichier(s) téléchargé(s), "
+                f"{result['files_reused']} déjà présent(s) — "
+                f"{len(result.get('models_ready') or [])}/{len(result.get('models') or [])} modèle(s) prêt(s)."
+            )
+        else:
+            print("Téléchargement NPU incomplet :")
+            for error in result.get("errors") or []:
+                print(f"  - {error}")
+    if result.get("cancelled"):
+        return 130
+    return 0 if result.get("ok") else 1
+
+
+def cmd_npu_status(args: argparse.Namespace) -> int:
+    import brlauncher_gateway as gateway
+    import brlauncher_npu as npu
+
+    cfg = core.load_config()
+    state = gateway.gateway_state(cfg)
+    proxy: Any = None
+    npu_port = int((cfg.get("npu") or {}).get("port") or 8742)
+    if state.get("daemon_running"):
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{npu_port}/health", timeout=2.0) as response:
+                proxy = json.loads(response.read().decode("utf-8"))
+        except Exception as error:
+            proxy = {"error": str(error)}
+    host = npu.host_status(cfg, npu.npu_catalog())
+    prepared = [row["id"] for row in npu.available_models(cfg, npu.npu_catalog())]
+    payload = {
+        "daemon_running": bool(state.get("daemon_running")),
+        "npu_port": npu_port,
+        "host": host,
+        "prepared_models": prepared,
+        "proxy": proxy,
+    }
+    if args.json:
+        _print_json(payload)
+        return 0
+    print(f"Daemon gateway : {'actif' if state.get('daemon_running') else 'inactif'} — proxy NPU http://127.0.0.1:{npu_port}")
+    print(f"Hôte NPU prêt : {'oui' if host.get('ready') else 'non'} (image {host.get('image')}, adaptateur={host.get('adapter_ready')})")
+    for issue in host.get("issues") or []:
+        print(f"  - {issue}")
+    print(f"Modèles préparés : {len(prepared)} ({', '.join(prepared)})")
+    if isinstance(proxy, dict) and proxy.get("phase"):
+        active = proxy.get("active") or {}
+        print(
+            f"Proxy NPU : phase={proxy.get('phase')} modèle actif={proxy.get('active_model')} "
+            f"keep-warm={','.join(proxy.get('keep_warm') or []) or '—'} TTL={proxy.get('keep_warm_ttl_s')}s"
+        )
+        if active:
+            print(f"  worker possédé : port {active.get('port')} modèle {active.get('model')}")
+    elif isinstance(proxy, dict) and proxy.get("error"):
+        print(f"Proxy NPU : erreur : {proxy['error']}")
+    return 0
+
+
+def cmd_riverflash_status(args: argparse.Namespace) -> int:
+    import brlauncher_gateway as gateway
+
+    cfg = core.load_config()
+    state = gateway.gateway_state(cfg)
+    if state.get("daemon_running"):
+        payload = _mcp_gateway_call("riverflash_status", {}, timeout=30.0)
+    else:
+        import brlauncher_riverflash as rf
+
+        payload = rf.RiverFlashManager(cfg, None).status()
+    if args.json:
+        _print_json(payload)
+        return 0
+    ff = payload.get("freefield") or {}
+    print(f"Riverfield : {payload.get('freefield_dir')} — MCP {payload.get('mcp_url')}")
+    print(
+        f"  lancé={ff.get('running')} MCP sain={ff.get('mcp_ok')} "
+        f"possédé par le launcher={ff.get('owned')} externe={ff.get('external')}"
+    )
+    print(f"  binaire RiverFlash présent : {'oui' if payload.get('riverflash_bin_present') else 'non'} ({payload.get('riverflash_bin') or '—'})")
+    kw = payload.get("keep_warm") or {}
+    kw_state = "actif" if kw.get("active") else ("armé" if kw.get("armed") else "inactif")
+    extra = ""
+    if kw.get("enabled"):
+        extra = f" TTL={kw.get('ttl_s')}s reste={kw.get('remaining_s')}s"
+    print(f"  keep-warm : {kw_state} (configuré={'oui' if kw.get('enabled') else 'non'}){extra}")
+    urls = payload.get("urls") or {}
+    if urls:
+        print(f"  studio={urls.get('studio')} console={urls.get('console')} comfyui={urls.get('comfyui')}")
+    summary = payload.get("apps_summary") or {}
+    if summary.get("total"):
+        print(f"  apps publiques : {summary.get('ready', 0)}/{summary.get('total', 0)} prêtes (binaire et modèles requis présents)")
+    models = payload.get("models") or {}
+    for name, bucket in models.items():
+        if isinstance(bucket, dict):
+            missing = bucket.get("missing_required") or []
+            print(
+                f"  modèles {name} : {bucket.get('required_present', 0)}/{bucket.get('required_total', 0)} requis présents"
+                + (f" — manquants : {', '.join(missing[:5])}" + (" …" if len(missing) > 5 else "") if missing else "")
+            )
+    active = payload.get("active")
+    if active:
+        print(
+            f"Rendu actif : {active.get('job_id') or active.get('id')} statut={active.get('status')} "
+            f"phase={active.get('phase')} workflow={active.get('workflow_id')}"
+        )
+    else:
+        print("Aucun rendu actif.")
+    lease = (payload.get("lease") or {}).get("lease")
+    if lease:
+        print(f"Bail GPU : owner={lease.get('owner')} label={lease.get('label')} état={lease.get('state')}")
+    if getattr(args, "apps", False):
+        print("\nApplications Riverfield :")
+        for app in payload.get("apps") or []:
+            mark = "PRÊTE" if app.get("ready") else "  -  "
+            kind = "riverflash" if app.get("riverflash") else "comfyui"
+            missing = app.get("missing_required") or []
+            extra = f" — requis manquants: {', '.join(missing)}" if missing else ""
+            draft = " [draft]" if app.get("draft") else ""
+            print(
+                f"  {mark} {app.get('id'):28s} {app.get('section', ''):8s} {kind:10s} "
+                f"{app.get('models_available', 0)}/{app.get('models_total', 0)} modèles{draft}{extra}"
+            )
+    return 0
+
+
+def cmd_riverflash_workflows(args: argparse.Namespace) -> int:
+    arguments: dict[str, Any] = {}
+    for key in ("workflow_id", "query", "section", "modality"):
+        value = getattr(args, key)
+        if value:
+            arguments[key] = value
+    _require_daemon_for_riverfield("riverfield workflows")
+    payload = _mcp_gateway_call("riverflash_workflows", arguments)
+    if args.json:
+        _print_json(payload)
+        return 0
+    workflows = payload.get("workflows") if isinstance(payload, dict) else None
+    if isinstance(workflows, list):
+        for row in workflows:
+            print(f"{row.get('id'):36s} {row.get('section', ''):8s} {row.get('name', '')}")
+    else:
+        _print_json(payload)
+    return 0
+
+
+def _parse_json_arg(value: str | None, label: str) -> Any:
+    if value is None:
+        return None
+    text = value.strip()
+    path = Path(text)
+    if not text.startswith(("{", "[")) and path.is_file():
+        text = path.read_text(encoding="utf-8")
+    try:
+        return json.loads(text)
+    except Exception as error:
+        raise core.LauncherError(f"{label} JSON invalide : {error}") from error
+
+
+def cmd_riverflash_render(args: argparse.Namespace) -> int:
+    payload: dict[str, Any] = {}
+    if args.workflow_id:
+        payload["workflow_id"] = args.workflow_id
+    if args.prompt is not None:
+        payload["prompt"] = args.prompt
+    if args.prompt_file:
+        try:
+            payload["prompt"] = Path(args.prompt_file).expanduser().read_text(encoding="utf-8")
+        except OSError as error:
+            raise core.LauncherError(f"Lecture du prompt impossible : {error}") from error
+    for key, attr in (
+        ("creative_brief", "creative_brief"),
+        ("workflow_parameters", "workflow_parameters"),
+        ("production", "production"),
+        ("reference_assets", "reference_assets"),
+    ):
+        value = _parse_json_arg(getattr(args, attr), attr)
+        if value is not None:
+            payload[key] = value
+    if args.duration_policy:
+        payload["duration_policy"] = args.duration_policy
+    if args.request_id:
+        payload["request_id"] = args.request_id
+    if args.wait:
+        payload["wait"] = True
+    if args.timeout_s is not None:
+        payload["timeout_s"] = args.timeout_s
+    _require_daemon_for_riverfield("riverfield render")
+    result = _mcp_gateway_call("riverflash_render", payload)
+    if args.json:
+        _print_json(result)
+        return 0
+    print(
+        f"Rendu RiverFlash : id={result.get('id')} job_id={result.get('job_id')} "
+        f"statut={result.get('status')} phase={result.get('phase')}"
+    )
+    progress = result.get("progress")
+    if isinstance(progress, dict) and progress:
+        print(
+            f"Progression : valeur={progress.get('value')} étape={progress.get('step')}/"
+            f"{progress.get('steps')} nœud={progress.get('node')}"
+        )
+    if result.get("tracking"):
+        print(f"Suivi : {result.get('tracking')} — {result.get('message') or ''}".rstrip())
+    if result.get("error"):
+        print(f"Erreur : {result.get('error')}")
+    return 0
+
+
+def cmd_riverflash_job(args: argparse.Namespace) -> int:
+    payload: dict[str, Any] = {"job_id": args.job_id}
+    if args.cancel:
+        payload["cancel"] = True
+    _require_daemon_for_riverfield("riverfield job")
+    result = _mcp_gateway_call("riverflash_job", payload)
+    if args.json:
+        _print_json(result)
+        return 0
+    job = result.get("job") if isinstance(result, dict) else None
+    if isinstance(job, dict):
+        print(
+            f"Job {job.get('job_id') or job.get('id')} : statut={job.get('status')} phase={job.get('phase')} "
+            f"workflow={job.get('workflow_id')}"
+        )
+        if job.get("error"):
+            print(f"Erreur : {job['error']}")
+        for output in job.get("outputs") or []:
+            print(f"  - {output.get('type')} {output.get('file') or ''} {output.get('url') or ''}")
+    else:
+        _print_json(result)
+    return 0
+
+
+
+def _print_riverfield_action(result: dict[str, Any], *, action: str) -> None:
+    if not isinstance(result, dict):
+        _print_json(result)
+        return
+    print(
+        f"Riverfield ({action}) : ok={result.get('ok', True)} arrêté={result.get('stopped')} "
+        f"démarré={result.get('started')} déjà lancé={result.get('already_running')} "
+        f"possédé={result.get('owned')} externe={result.get('external')}"
+    )
+    if result.get("reason"):
+        print(f"  motif : {result.get('reason')}")
+    if result.get("keep_warm_until"):
+        print(f"  keep-warm jusqu'à : {result.get('keep_warm_until')}")
+    for name, url in (result.get("urls") or {}).items():
+        print(f"  {name}: {url}")
+
+
+def cmd_riverfield_configure(args: argparse.Namespace) -> int:
+    patch: dict[str, Any] = {}
+    if args.keep_warm is not None:
+        patch["keep_warm"] = args.keep_warm == "on"
+    if args.keep_warm_ttl is not None:
+        patch["keep_warm_ttl_s"] = args.keep_warm_ttl
+    if args.stop_after_render is not None:
+        patch["stop_after_render"] = args.stop_after_render == "on"
+    if args.workflow_id is not None:
+        patch["workflow_id"] = args.workflow_id
+    if not patch:
+        raise core.LauncherError("Aucune option fournie (--keep-warm, --keep-warm-ttl, --stop-after-render, --workflow-id).")
+    if _gateway_daemon_running():
+        result = _mcp_gateway_call("riverfield_configure", patch, timeout=30.0)
+    else:
+        import brlauncher_riverflash as rf
+
+        cfg = rf.update_riverfield_config(core.load_config(), patch, save=True)
+        result = {"ok": True, **{k: (cfg.get("riverflash") or {}).get(k) for k in patch}}
+    if args.json:
+        _print_json(result)
+        return 0
+    print("Configuration Riverfield enregistrée :")
+    for key, value in result.items():
+        if key != "ok":
+            print(f"  {key} = {value}")
+    return 0
+
+
+def cmd_riverfield_start(args: argparse.Namespace) -> int:
+    _require_daemon_for_riverfield("riverfield start")
+    result = _mcp_gateway_call("riverfield_start", {"reason": "cli"})
+    if args.json:
+        _print_json(result)
+        return 0
+    _print_riverfield_action(result, action="start")
+    return 0
+
+
+def cmd_riverfield_stop(args: argparse.Namespace) -> int:
+    _confirm(
+        "Arrêter la stack Riverfield possédée par le launcher et libérer son bail GPU ?\n"
+        "Une instance Freefield/ComfyUI externe n'est jamais arrêtée.",
+        assume_yes=args.yes,
+    )
+    if _gateway_daemon_running():
+        result = _mcp_gateway_call("riverfield_stop", {})
+    else:
+        import brlauncher_riverflash as rf
+
+        result = rf.RiverFlashManager(core.load_config(), None).stop(reason="cli")
+    if args.json:
+        _print_json(result)
+        return 0
+    _print_riverfield_action(result, action="stop")
+    return 0
+
+
+def cmd_riverfield_open(args: argparse.Namespace) -> int:
+    import webbrowser
+
+    import brlauncher_gateway as gateway
+
+    cfg = core.load_config()
+    if gateway.gateway_state(cfg).get("daemon_running"):
+        payload = _mcp_gateway_call("riverflash_status", {}, timeout=30.0)
+    else:
+        import brlauncher_riverflash as rf
+
+        payload = rf.RiverFlashManager(cfg, None).status()
+    urls = payload.get("urls") or {}
+    target = args.target or "studio"
+    url = urls.get(target)
+    if not url:
+        raise core.LauncherError(f"URL Riverfield inconnue pour {target!r}.")
+    if target in ("studio", "console", "mcp"):
+        ff = payload.get("freefield") or {}
+        if not ff.get("running"):
+            raise core.LauncherError("La stack Riverfield n'est pas lancée : `brlauncher riverfield start`.")
+    elif target == "comfyui":
+        comfy = payload.get("comfyui") or {}
+        if not comfy.get("running"):
+            raise core.LauncherError("ComfyUI n'est pas en écoute : lancez Riverfield ou ComfyUI d'abord.")
+    if args.no_browser:
+        print(url)
+        return 0
+    opened = False
+    try:
+        opened = bool(webbrowser.open(url, new=2))
+    except Exception:
+        opened = False
+    if not opened:
+        print(url)
+    else:
+        print(f"Ouvert : {url}")
+    return 0
+
+
+def cmd_riverfield_media_search(args: argparse.Namespace) -> int:
+    _require_daemon_for_riverfield("riverfield media-search")
+    arguments: dict[str, Any] = {}
+    for key in ("query", "character", "franchise", "location", "type", "production", "category", "tag", "asset_id"):
+        value = getattr(args, key)
+        if value is not None:
+            arguments[key] = value
+    if args.limit is not None:
+        arguments["limit"] = args.limit
+    if args.offset is not None:
+        arguments["offset"] = args.offset
+    payload = _mcp_gateway_call("riverfield_media_search", arguments)
+    if args.json:
+        _print_json(payload)
+        return 0
+    items = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(items, list):
+        _print_json(payload)
+        return 0
+    total = payload.get("total")
+    print(f"Médias Riverfield : {len(items)} résultat(s)" + (f" sur {total}" if total is not None else ""))
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        print(
+            f"  {item.get('assetId') or item.get('id') or '?':28s} {item.get('kind', ''):8s} "
+            f"{item.get('category', ''):16s} {item.get('label', '')}"
+        )
+        if item.get("url"):
+            print(f"      {item.get('url')}")
+    return 0
+
+
+def cmd_riverfield_media_inspect(args: argparse.Namespace) -> int:
+    _require_daemon_for_riverfield("riverfield media-inspect")
+    arguments: dict[str, Any] = {}
+    for key in ("production_id", "history_id", "asset_id", "candidate_id", "kind"):
+        value = getattr(args, key)
+        if value is not None:
+            arguments[key] = value
+    for key in ("index", "timestamp", "frames"):
+        value = getattr(args, key)
+        if value is not None:
+            arguments[key] = value
+    raw = _mcp_gateway_tool_result("riverfield_media_inspect", arguments)
+    payload = raw.get("structuredContent") or {}
+    blocks = raw.get("content") or []
+    images = [b for b in blocks if isinstance(b, dict) and b.get("type") == "image"]
+    saved: str | None = None
+    if images and args.save_image:
+        import base64
+
+        block = images[0]
+        try:
+            data = base64.b64decode(str(block.get("data") or ""), validate=True)
+        except Exception as error:
+            raise core.LauncherError(f"Bloc image MCP invalide : {error}") from error
+        path = Path(args.save_image).expanduser()
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        except OSError as error:
+            raise core.LauncherError(f"Écriture de l'image impossible : {error}") from error
+        saved = str(path)
+    if args.json:
+        out = dict(payload) if isinstance(payload, dict) else {"result": payload}
+        if blocks:
+            out["content_blocks"] = [
+                {
+                    "type": block.get("type"),
+                    "mimeType": block.get("mimeType"),
+                    "text": block.get("text"),
+                    "bytes": len(str(block.get("data") or "")) * 3 // 4 if block.get("type") == "image" else None,
+                }
+                for block in blocks
+                if isinstance(block, dict)
+            ]
+        if saved:
+            out["saved_image"] = saved
+        _print_json(out)
+        return 0
+    if isinstance(payload, dict) and payload:
+        _print_json(payload)
+    if images:
+        print(
+            f"Bloc(s) image reçu(s) : {len(images)} ({images[0].get('mimeType') or 'image'})"
+            + (f" — enregistré dans {saved}" if saved else " — utilisez --save-image pour l'enregistrer")
+        )
+    elif not payload:
+        print("Aucun contenu retourné.")
+    return 0
+
+
+def cmd_riverfield_assemble(args: argparse.Namespace) -> int:
+    _require_daemon_for_riverfield("riverfield assemble")
+    arguments: dict[str, Any] = {}
+    if args.asset_id:
+        arguments["asset_ids"] = list(args.asset_id)
+    if args.segment:
+        segments = []
+        for raw in args.segment:
+            if ":" not in raw:
+                raise core.LauncherError(f"segment invalide {raw!r} : format attendu HISTORY_ID:FICHIER.")
+            history_id, file_name = raw.split(":", 1)
+            segments.append({"history_id": history_id, "file": file_name})
+        arguments["segments"] = segments
+    for key in (
+        "production_id", "episode_id", "production_title", "episode_title", "title", "category",
+        "original_audio_volume", "audio_coverage", "duration_policy", "request_id",
+    ):
+        value = getattr(args, key)
+        if value is not None:
+            arguments[key] = value
+    if args.audio_track:
+        tracks = []
+        for raw in args.audio_track:
+            track = _parse_json_arg(raw, "--audio-track")
+            if not isinstance(track, dict):
+                raise core.LauncherError("--audio-track doit être un objet JSON.")
+            tracks.append(track)
+        arguments["audio_tracks"] = tracks
+    result = _mcp_gateway_call("riverfield_assemble", arguments)
+    if args.json:
+        _print_json(result)
+        return 0
+    print(f"Assemblage Riverfield : job_id={result.get('job_id')} statut={result.get('status')}")
+    for output in result.get("outputs") or []:
+        if isinstance(output, dict):
+            print(f"  - {output.get('type')} {output.get('file') or output.get('name') or ''} {output.get('url') or ''}")
+    return 0
+
+def _add_halogen_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--context", choices=sorted(core.HALOGEN_CONTEXT_PROFILES), default=None, help="profil de contexte (native 262K ou 1m)")
+    parser.add_argument("--slots", type=int, default=None, help="HALOGEN_KV_SLOTS (1..16, hors Loom/Inkling)")
+    parser.add_argument("--pool", default=None, help="HALOGEN_KV_POOL_POSITIONS, ou 'auto' (= contexte)")
+    parser.add_argument("--kv8", dest="kv8", action="store_true", default=None, help="activer le cache KV 8-bit")
+    parser.add_argument("--no-kv8", dest="kv8", action="store_false", help="désactiver le cache KV 8-bit")
+    parser.add_argument("--vision", dest="vision", action="store_true", default=None, help="activer la tour vision")
+    parser.add_argument("--no-vision", dest="vision", action="store_false", help="désactiver la tour vision")
+    parser.add_argument("--max-tok", type=int, default=None, help="HALOGEN_MAX_TOK (prefill max, borné par le profil)")
+    parser.add_argument("--cache-dir", default=None, help="dossier de cache prompt monté sur /cache")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="brlauncher",
+        description="BlackRiver Launcher — lanceur autonome Halogen Flash et DeepRiver Flash (ports 8741 et 8092).",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_gui = sub.add_parser("gui", help="ouvrir l'interface GTK4")
+    p_gui.set_defaults(func=cmd_gui)
+
+    p_status = sub.add_parser("status", help="état global, ressources et garde-fous")
+    p_status.add_argument("--json", action="store_true")
+    p_status.set_defaults(func=cmd_status)
+
+    p_guard = sub.add_parser("guard", help="vérifier les blocages de démarrage")
+    p_guard.add_argument("--json", action="store_true")
+    p_guard.set_defaults(func=cmd_guard)
+
+    p_list = sub.add_parser("list", help="lister variantes Halogen et profils DeepRiver")
+    p_list.add_argument("--json", action="store_true")
+    p_list.set_defaults(func=cmd_list)
+
+    p_dsh = sub.add_parser("dsh-models", help="afficher le bloc providers DSH généré (JSON)")
+    p_dsh.set_defaults(func=cmd_dsh_models)
+
+    hal = sub.add_parser("halogen", help="gérer Halogen Flash (conteneur dédié, API 8741)")
+    hsub = hal.add_subparsers(dest="halogen_command", required=True)
+
+    h_list = hsub.add_parser("list", help="lister les variantes")
+    h_list.add_argument("--json", action="store_true")
+    h_list.set_defaults(func=cmd_halogen_list)
+
+    h_status = hsub.add_parser("status", help="état du conteneur Halogen launcher")
+    h_status.add_argument("--json", action="store_true")
+    h_status.set_defaults(func=cmd_halogen_status)
+
+    h_start = hsub.add_parser("start", help="démarrer une variante")
+    h_start.add_argument("key", help="clé de variante (ex. qwen4-35b-a3b-ht4-abliterated-fp8g)")
+    _add_halogen_options(h_start)
+    h_start.add_argument("--dry-run", action="store_true", help="afficher plan, estimation et blocages sans lancer")
+    h_start.add_argument("--yes", "-y", action="store_true", help="ne pas demander de confirmation")
+    h_start.set_defaults(func=cmd_halogen_start)
+
+    h_stop = hsub.add_parser("stop", help="arrêter et retirer le conteneur Halogen possédé")
+    h_stop.add_argument("--yes", "-y", action="store_true")
+    h_stop.set_defaults(func=cmd_halogen_stop)
+
+    h_logs = hsub.add_parser("logs", help="journaux du conteneur Halogen possédé")
+    h_logs.add_argument("--lines", type=int, default=200)
+    h_logs.set_defaults(func=cmd_halogen_logs)
+
+    dr = sub.add_parser("deepriver", help="gérer DeepRiver Flash Server (API 8092)")
+    dsub = dr.add_subparsers(dest="deepriver_command", required=True)
+
+    d_list = dsub.add_parser("list", help="lister les profils")
+    d_list.add_argument("--json", action="store_true")
+    d_list.set_defaults(func=cmd_deepriver_list)
+
+    d_status = dsub.add_parser("status", help="état de l'instance DeepRiver launcher")
+    d_status.add_argument("--json", action="store_true")
+    d_status.set_defaults(func=cmd_deepriver_status)
+
+    d_start = dsub.add_parser("start", help="démarrer un profil")
+    d_start.add_argument("profile", help="id de profil (ex. flash)")
+    d_start.add_argument("--dry-run", action="store_true", help="afficher plan et blocages sans lancer")
+    d_start.add_argument("--yes", "-y", action="store_true")
+    d_start.set_defaults(func=cmd_deepriver_start)
+
+    d_stop = dsub.add_parser("stop", help="arrêter l'instance DeepRiver possédée")
+    d_stop.add_argument("--yes", "-y", action="store_true")
+    d_stop.set_defaults(func=cmd_deepriver_stop)
+
+    d_logs = dsub.add_parser("logs", help="journaux du LOG_DIR isolé du launcher")
+    d_logs.add_argument("--lines", type=int, default=200)
+    d_logs.set_defaults(func=cmd_deepriver_logs)
+
+    gw = sub.add_parser("gateway", help="daemon résident : gateway LLM 8740, proxy NPU 8742, MCP 8743")
+    gwsub = gw.add_subparsers(dest="gateway_command", required=True)
+
+    g_serve = gwsub.add_parser("serve", help="exécuter le daemon unifié au premier plan")
+    g_serve.set_defaults(func=cmd_gateway_serve)
+
+    g_start = gwsub.add_parser("start", help="démarrer le daemon unifié en arrière-plan")
+    g_start.add_argument("--json", action="store_true")
+    g_start.set_defaults(func=cmd_gateway_start)
+
+    g_stop = gwsub.add_parser("stop", help="arrêter le daemon unifié possédé")
+    g_stop.add_argument("--yes", "-y", action="store_true")
+    g_stop.add_argument("--json", action="store_true")
+    g_stop.set_defaults(func=cmd_gateway_stop)
+
+    g_status = gwsub.add_parser("status", help="état du daemon, LLM, NPU, MCP et bail GPU")
+    g_status.add_argument("--json", action="store_true")
+    g_status.set_defaults(func=cmd_gateway_status)
+
+    g_models = gwsub.add_parser("models", help="lister les modèles LLM routés par le gateway")
+    g_models.add_argument("--json", action="store_true")
+    g_models.set_defaults(func=cmd_gateway_models)
+
+    g_lease = gwsub.add_parser("lease", help="consulter/acquérir/libérer le bail GPU exclusif")
+    lsub = g_lease.add_subparsers(dest="lease_command", required=False)
+    l_status = lsub.add_parser("status", help="état du bail GPU")
+    l_status.add_argument("--json", action="store_true")
+    l_status.set_defaults(func=cmd_gateway_lease, lease_command="status")
+    l_acquire = lsub.add_parser("acquire", help="acquérir le bail GPU (décharge les LLM possédés)")
+    l_acquire.add_argument("--owner", required=True)
+    l_acquire.add_argument("--label", default="cli")
+    l_acquire.add_argument("--timeout", type=float, default=None)
+    l_acquire.add_argument("--json", action="store_true")
+    l_acquire.set_defaults(func=cmd_gateway_lease, lease_command="acquire")
+    l_release = lsub.add_parser("release", help="libérer le bail GPU")
+    l_release.add_argument("--owner", default=None)
+    l_release.add_argument("--force", action="store_true")
+    l_release.add_argument("--json", action="store_true")
+    l_release.set_defaults(func=cmd_gateway_lease, lease_command="release")
+    g_lease.set_defaults(func=cmd_gateway_lease, lease_command="status", owner=None, label="cli", timeout=None, force=False, json=False)
+
+    npu_p = sub.add_parser("npu", help="modèles NPU Halogen à la demande (proxy 8742)")
+    nsub = npu_p.add_subparsers(dest="npu_command", required=True)
+    n_models = nsub.add_parser("models", help="lister les modèles NPU et leur préparation locale")
+    n_models.add_argument("--json", action="store_true")
+    n_models.set_defaults(func=cmd_npu_models)
+    n_status = nsub.add_parser("status", help="état hôte/worker NPU et modèles préparés")
+    n_status.add_argument("--json", action="store_true")
+    n_status.set_defaults(func=cmd_npu_status)
+    n_configure = nsub.add_parser("configure", help="cocher les modèles NPU et choisir les modèles par tâche")
+    n_configure.add_argument("--models", default=None, help="identifiants séparés par des virgules (vide = aucun)")
+    n_configure.add_argument("--enabled", choices=["on", "off"], default=None, help="activer/désactiver les outils NPU")
+    n_configure.add_argument("--keep-asr", choices=["on", "off"], default=None, help="maintenir l'ASR chaud après reconnaissance")
+    n_configure.add_argument("--keep-tts", choices=["on", "off"], default=None, help="maintenir le modèle TTS chaud après synthèse")
+    n_configure.add_argument("--choice", action="append", default=None, metavar="TACHE=MODELE", help="choix par tâche (répétable ; modèle vide pour effacer)")
+    n_configure.add_argument("--json", action="store_true")
+    n_configure.set_defaults(func=cmd_npu_configure)
+    n_download = nsub.add_parser("download", help="télécharger explicitement les fichiers NPU manquants (reprise + SHA-256)")
+    n_download.add_argument("models", nargs="*", help="identifiants de modèles (défaut : modèles cochés)")
+    n_download.add_argument("--yes", action="store_true", help="confirmer sans invite interactive")
+    n_download.add_argument("--json", action="store_true")
+    n_download.set_defaults(func=cmd_npu_download)
+
+    rf = sub.add_parser(
+        "riverflash",
+        aliases=["riverfield"],
+        help="stack Riverfield/RiverFlash : statut, cycle de vie possédé, workflows, médias, assemblage et rendus",
+    )
+    rsub = rf.add_subparsers(dest="riverflash_command", required=True)
+    r_status = rsub.add_parser("status", help="état Riverfield/RiverFlash, keep-warm, inventaire et job actif")
+    r_status.add_argument("--apps", action="store_true", help="lister les apps publiques et leurs modèles requis")
+    r_status.add_argument("--json", action="store_true")
+    r_status.set_defaults(func=cmd_riverflash_status)
+    r_start = rsub.add_parser("start", help="démarrer la stack Riverfield possédée sous bail GPU (daemon requis)")
+    r_start.add_argument("--json", action="store_true")
+    r_start.set_defaults(func=cmd_riverfield_start)
+    r_stop = rsub.add_parser("stop", help="arrêter uniquement la stack Riverfield possédée")
+    r_stop.add_argument("--yes", "-y", action="store_true")
+    r_stop.add_argument("--json", action="store_true")
+    r_stop.set_defaults(func=cmd_riverfield_stop)
+    r_configure = rsub.add_parser("configure", help="configurer keep-warm TTL, arrêt après rendu ou workflow par défaut")
+    r_configure.add_argument("--keep-warm", choices=["on", "off"], default=None, help="garder la stack possédée chaude après usage")
+    r_configure.add_argument("--keep-warm-ttl", type=float, default=None, metavar="SECONDES", help="TTL keep-warm (5..86400 s)")
+    r_configure.add_argument("--stop-after-render", choices=["on", "off"], default=None, help="arrêter la stack possédée après un rendu")
+    r_configure.add_argument("--workflow-id", default=None, help="workflow RiverFlash par défaut")
+    r_configure.add_argument("--json", action="store_true")
+    r_configure.set_defaults(func=cmd_riverfield_configure)
+    r_open = rsub.add_parser("open", help="ouvrir le studio, la console, ComfyUI ou le MCP dans le navigateur")
+    r_open.add_argument("--target", choices=["studio", "console", "comfyui", "mcp"], default="studio")
+    r_open.add_argument("--no-browser", action="store_true", help="afficher seulement l'URL")
+    r_open.set_defaults(func=cmd_riverfield_open)
+    r_wf = rsub.add_parser("workflows", help="découvrir les workflows Riverfield disponibles")
+    r_wf.add_argument("--workflow-id", default=None)
+    r_wf.add_argument("--query", default=None)
+    r_wf.add_argument("--section", default=None)
+    r_wf.add_argument("--modality", choices=["image", "video", "audio", "text"], default=None)
+    r_wf.add_argument("--json", action="store_true")
+    r_wf.set_defaults(func=cmd_riverflash_workflows)
+    r_render = rsub.add_parser("render", help="soumettre un rendu RiverFlash (bail GPU exclusif)")
+    r_render.add_argument("--workflow-id", default=None)
+    r_render.add_argument("--prompt", default=None)
+    r_render.add_argument("--prompt-file", default=None)
+    r_render.add_argument("--creative-brief", default=None, help="JSON inline ou chemin de fichier")
+    r_render.add_argument("--reference-assets", default=None, help="JSON inline ou chemin de fichier")
+    r_render.add_argument("--workflow-parameters", default=None, help="JSON inline ou chemin de fichier")
+    r_render.add_argument("--production", default=None, help="JSON inline ou chemin de fichier")
+    r_render.add_argument("--duration-policy", choices=["max", "strict"], default=None)
+    r_render.add_argument("--request-id", default=None)
+    r_render.add_argument("--wait", action="store_true")
+    r_render.add_argument("--timeout-s", type=float, default=None)
+    r_render.add_argument("--json", action="store_true")
+    r_render.set_defaults(func=cmd_riverflash_render)
+    r_job = rsub.add_parser("job", help="inspecter ou annuler un job RiverFlash")
+    r_job.add_argument("job_id")
+    r_job.add_argument("--cancel", action="store_true")
+    r_job.add_argument("--json", action="store_true")
+    r_job.set_defaults(func=cmd_riverflash_job)
+    r_search = rsub.add_parser("media-search", help="rechercher dans le catalogue média Riverfield")
+    r_search.add_argument("--query", default=None)
+    r_search.add_argument("--character", default=None)
+    r_search.add_argument("--franchise", default=None)
+    r_search.add_argument("--location", default=None)
+    r_search.add_argument("--type", choices=["image", "video", "audio", "file", "film"], default=None)
+    r_search.add_argument("--production", default=None)
+    r_search.add_argument("--category", default=None)
+    r_search.add_argument("--tag", default=None)
+    r_search.add_argument("--asset-id", dest="asset_id", default=None)
+    r_search.add_argument("--limit", type=int, default=None)
+    r_search.add_argument("--offset", type=int, default=None)
+    r_search.add_argument("--json", action="store_true")
+    r_search.set_defaults(func=cmd_riverfield_media_search)
+    r_inspect = rsub.add_parser("media-inspect", help="inspecter un média (bloc image MCP ou métadonnées)")
+    r_inspect.add_argument("--production-id", dest="production_id", default=None)
+    r_inspect.add_argument("--history-id", dest="history_id", default=None)
+    r_inspect.add_argument("--asset-id", dest="asset_id", default=None)
+    r_inspect.add_argument("--candidate-id", dest="candidate_id", default=None)
+    r_inspect.add_argument("--index", type=int, default=None)
+    r_inspect.add_argument("--kind", choices=["image", "frame", "contact_sheet", "metadata"], default=None)
+    r_inspect.add_argument("--timestamp", type=float, default=None)
+    r_inspect.add_argument("--frames", type=int, default=None)
+    r_inspect.add_argument("--save-image", default=None, metavar="FICHIER", help="enregistrer le premier bloc image reçu")
+    r_inspect.add_argument("--json", action="store_true")
+    r_inspect.set_defaults(func=cmd_riverfield_media_inspect)
+    r_assemble = rsub.add_parser("assemble", help="assembler des vidéos/audios sélectionnés (sans rendu GPU)")
+    r_assemble.add_argument("--asset-id", action="append", default=None, help="ID d'asset vidéo de production (ordre respecté ; répétable)")
+    r_assemble.add_argument("--segment", action="append", default=None, metavar="HISTORY_ID:FICHIER", help="segment History (répétable)")
+    r_assemble.add_argument("--production-id", dest="production_id", default=None)
+    r_assemble.add_argument("--episode-id", dest="episode_id", default=None)
+    r_assemble.add_argument("--production-title", dest="production_title", default=None)
+    r_assemble.add_argument("--episode-title", dest="episode_title", default=None)
+    r_assemble.add_argument("--title", default=None)
+    r_assemble.add_argument("--category", choices=["episodes", "renders"], default=None)
+    r_assemble.add_argument("--original-audio-volume", dest="original_audio_volume", type=float, default=None)
+    r_assemble.add_argument("--audio-track", action="append", default=None, help="piste audio JSON inline ou fichier (répétable)")
+    r_assemble.add_argument("--audio-coverage", dest="audio_coverage", choices=["any", "full"], default=None)
+    r_assemble.add_argument("--duration-policy", dest="duration_policy", choices=["max", "strict"], default=None)
+    r_assemble.add_argument("--request-id", dest="request_id", default=None)
+    r_assemble.add_argument("--json", action="store_true")
+    r_assemble.set_defaults(func=cmd_riverfield_assemble)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        return int(args.func(args) or 0)
+    except core.LauncherError as error:
+        print(f"brlauncher : erreur : {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nbrlauncher : interrompu.", file=sys.stderr)
+        return 130
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

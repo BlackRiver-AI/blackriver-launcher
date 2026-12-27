@@ -1,0 +1,15 @@
+# Runtime state: PID files, leases, logs, engine run dirs and caches
+/state/
+
+# Machine-specific user configuration (defaults live in brlauncher_core.default_config)
+/config/launcher.json
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+
+# Local backups and editor files
+*.bak
+*.bak-*
+*.tmp
+*.swp
