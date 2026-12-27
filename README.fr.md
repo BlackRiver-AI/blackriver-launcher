@@ -10,11 +10,11 @@ Démarrez, arrêtez et surveillez Halogen Flash, DeepRiver Flash, le pool NPU à
 demande, Riverfield / RiverFlash et DeepSeek Harness depuis une seule fenêtre —
 derrière une passerelle compatible OpenAI, un serveur MCP et un bail GPU exclusif.
 
-[![Licence : MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB.svg)](https://www.python.org/)
-[![GTK 4](https://img.shields.io/badge/GTK-4-4A86CF.svg)](https://docs.gtk.org/gtk4/)
-[![libadwaita 1](https://img.shields.io/badge/libadwaita-1-3584E4.svg)](https://gnome.pages.gitlab.gnome.org/libadwaita/)
-[![Plateforme : Linux](https://img.shields.io/badge/plateforme-Linux-FCC624.svg?logo=linux&logoColor=black)](#pr%C3%A9requis)
+[![Licence : MIT](assets/badges/license.svg)](LICENSE)
+[![Python 3.10+](assets/badges/python.svg)](https://www.python.org/)
+[![GTK 4](assets/badges/gtk4.svg)](https://docs.gtk.org/gtk4/)
+[![libadwaita 1](assets/badges/libadwaita.svg)](https://gnome.pages.gitlab.gnome.org/libadwaita/)
+[![Plateforme : Linux](assets/badges/platform-linux.svg)](#pr%C3%A9requis)
 
 [English](README.md) · **Français**
 
@@ -311,6 +311,7 @@ config/
   deepriver.launcher.env    profil DeepRiver dédié (état et port isolés)
 assets/
   blackriver-launcher.svg   icône de l'application
+  badges/                   badges locaux du README (aucun service d'images externe)
 packaging/
   blackriver-launcher.desktop
 tests/
