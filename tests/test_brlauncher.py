@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import copy
+import errno
 import hashlib
 import importlib.machinery
 import importlib.util
@@ -82,14 +83,14 @@ class CatalogAndSpecTests(unittest.TestCase):
         self.cfg = copy.deepcopy(core.default_config())
         self.catalog = core.load_catalog()
 
-    def test_catalog_has_32_variants_plan_and_drafts(self) -> None:
+    def test_catalog_has_33_variants_plan_and_drafts(self) -> None:
         self.assertIn("variants", self.catalog)
         self.assertIn("flash_plan", self.catalog)
         self.assertIn("image_repo", self.catalog)
-        self.assertEqual(len(self.catalog["variants"]), 32)
+        self.assertEqual(len(self.catalog["variants"]), 33)
         self.assertTrue(any(v.get("draft_default") for v in self.catalog["variants"].values()))
         rows = core.list_halogen(self.cfg, catalog=self.catalog)
-        self.assertEqual(len(rows), 32)
+        self.assertEqual(len(rows), 33)
         ids = [r["dsh_id"] for r in rows]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(i.startswith("halogen-") for i in ids))
@@ -101,6 +102,121 @@ class CatalogAndSpecTests(unittest.TestCase):
                     ws.get("missing") or ws.get("problems") or not row.get("image"),
                     f"raison d'indisponibilité absente pour {row['key']}",
                 )
+
+    def test_selfsynth_catalog_entry_is_unlaunchable_and_download_disabled(self) -> None:
+        key = "selfsynth-halogen-loom"
+        variant = self.catalog["variants"][key]
+        self.assertIs(variant["launchable"], False)
+        self.assertIs(variant["programMissing"], True)
+        self.assertTrue(variant["bundle"])
+        self.assertEqual(
+            variant["repository"],
+            "Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom",
+        )
+        self.assertEqual(
+            variant["revision"], "513032609101685571c42d0013234e27f24f2fd8"
+        )
+        self.assertIn("programme", variant["unavailableReason"].lower())
+        self.assertIn("non lançable", variant["label"].lower())
+        files = variant["bundleFiles"]
+        self.assertEqual(len(files), 9)
+        self.assertEqual(sum(f["size"] for f in files), 309477322448)
+        self.assertEqual(variant["weightsGiB"], 288.22)
+        names = {f["name"] for f in files}
+        self.assertIn("parameter/dense.safetensors", names)
+        self.assertIn("parameter/routed_selfsynth_00_09.safetensors", names)
+        self.assertIn("parameter/routed_selfsynth_30_39.safetensors", names)
+        self.assertTrue(all(name.startswith("parameter/") for name in names))
+        self.assertTrue(all("url" not in f and "asset" not in f for f in files))
+        for entry in files:
+            self.assertRegex(entry["sha256"], r"^[0-9a-f]{64}$")
+            self.assertGreater(entry["size"], 0)
+
+        downloadable, reason = core.halogen_download_support(variant)
+        self.assertFalse(downloadable)
+        self.assertIn("programme", reason.lower())
+
+        with tempfile.TemporaryDirectory(prefix="brlauncher-selfsynth-") as tmp:
+            model_dir = Path(tmp)
+            status = core.halogen_weight_status(key, self.catalog, model_dir)
+            self.assertFalse(status["ready"])
+            self.assertFalse(status["launchable"])
+            self.assertIn("programme", status["unavailable_reason"].lower())
+            self.assertEqual(len(status["missing"]), 9)
+            with self.assertRaises(core.LauncherError) as ctx:
+                core.halogen_launch_spec(
+                    key,
+                    self.cfg,
+                    catalog=self.catalog,
+                    model_dir=model_dir,
+                    local_images=[f"{self.catalog['image_repo']}:0.24.2"],
+                )
+            self.assertIn("non lançable", str(ctx.exception))
+            with self.assertRaises(core.LauncherError):
+                core.halogen_download_plan(key, self.catalog, model_dir)
+
+        rows = {
+            row["key"]: row
+            for row in core.list_halogen(
+                self.cfg,
+                catalog=self.catalog,
+                local_images=[f"{self.catalog['image_repo']}:0.24.2"],
+            )
+        }
+        row = rows[key]
+        self.assertFalse(row["available"])
+        self.assertFalse(row["ready"])
+        self.assertFalse(row["launchable"])
+        self.assertFalse(row["downloadable"])
+        self.assertEqual(row["group"], "Loom")
+        self.assertEqual(row["weights_gib"], 288.22)
+        self.assertIn("programme", row["unavailable_reason"].lower())
+
+    def test_legacy_non_bundle_variants_report_download_unsupported(self) -> None:
+        keys = (
+            "w4b",
+            "v2",
+            "ht43",
+            "v2-abliterated",
+            "v2-swift15-abliterated",
+            "ht43-swift15",
+            "ht43-abliterated",
+        )
+        rows = {
+            row["key"]: row
+            for row in core.list_halogen(
+                self.cfg,
+                catalog=self.catalog,
+                local_images=[f"{self.catalog['image_repo']}:0.24.2"],
+            )
+        }
+        with tempfile.TemporaryDirectory(prefix="brlauncher-legacy-plan-") as tmp:
+            model_dir = Path(tmp)
+            for key in keys:
+                variant = self.catalog["variants"][key]
+                self.assertNotIn("bundleFiles", variant)
+                self.assertTrue(core.halogen_variant_launchability(variant)[0])
+                downloadable, reason = core.halogen_download_support(variant)
+                self.assertFalse(downloadable, key)
+                self.assertIn("bundleFiles", reason)
+                self.assertIn("non supporté", reason)
+                with self.assertRaises(core.LauncherError) as ctx:
+                    core.halogen_download_plan(key, self.catalog, model_dir)
+                self.assertIn("indisponible", str(ctx.exception))
+                self.assertIn("non supporté", str(ctx.exception))
+                row = rows[key]
+                self.assertTrue(row["launchable"])
+                self.assertFalse(row["downloadable"])
+                self.assertIn("non supporté", row["download_reason"])
+                self.assertFalse(row["available"])
+        self.assertEqual(
+            sorted(
+                key
+                for key, variant in self.catalog["variants"].items()
+                if not core.halogen_download_support(variant)[0]
+            ),
+            sorted([*keys, "selfsynth-halogen-loom"]),
+        )
 
     def test_qwen4_fp8g_spec_args_and_estimate(self) -> None:
         key = "qwen4-35b-a3b-ht4-abliterated-fp8g"
@@ -210,7 +326,7 @@ class CatalogAndSpecTests(unittest.TestCase):
 
     def test_new_loom_variants_bundle_contract(self) -> None:
         variants = self.catalog["variants"]
-        self.assertEqual(len(variants), 32)
+        self.assertEqual(len(variants), 33)
         # --- DeepSeek-V4.1-Flash-1214 VQ13-VQ12 (nouvelle variante) ---
         vq = variants["deepseek-v41-flash-loom"]
         self.assertEqual(vq["directory"], "presets/deepseek-v41-flash-loom-f05585386e9e")
@@ -401,6 +517,842 @@ class CatalogAndSpecTests(unittest.TestCase):
             "johnlocke-huihui-qwen3.8-flash-next-abliterated-v2", self.cfg, catalog=self.catalog
         )
         self.assertAlmostEqual(spec["estimate"]["total_gib"], 98.63, delta=0.05)
+
+
+class HalogenDownloaderTests(unittest.TestCase):
+    REV = "a" * 40
+
+    class FakeResponse:
+        def __init__(
+            self,
+            status: int,
+            body: bytes,
+            headers: dict[str, str] | None = None,
+            *,
+            error_after_reads: int | None = None,
+            on_read: Any = None,
+        ) -> None:
+            self.status = status
+            self._body = body
+            self._pos = 0
+            self.headers = headers or {}
+            self._error_after_reads = error_after_reads
+            self._on_read = on_read
+            self._reads = 0
+            self.closed = False
+
+        def read(self, size: int = -1) -> bytes:
+            if self._error_after_reads is not None and self._reads >= self._error_after_reads:
+                raise OSError("connexion coupée")
+            if self._on_read is not None:
+                self._on_read(self._reads)
+            self._reads += 1
+            if self._pos >= len(self._body):
+                return b""
+            if size is None or size < 0:
+                size = len(self._body) - self._pos
+            chunk = self._body[self._pos:self._pos + size]
+            self._pos += len(chunk)
+            return chunk
+
+        def close(self) -> None:
+            self.closed = True
+
+    @staticmethod
+    def _sha(data: bytes) -> str:
+        return hashlib.sha256(data).hexdigest()
+
+    def _entry(self, name: str, data: bytes, **extra: Any) -> dict[str, Any]:
+        return {"name": name, "size": len(data), "sha256": self._sha(data), **extra}
+
+    def _variant(
+        self,
+        key: str,
+        directory: str,
+        files: list[dict[str, Any]],
+        **extra: Any,
+    ) -> dict[str, Any]:
+        variant = {
+            "id": key,
+            "label": f"Variante {key}",
+            "directory": directory,
+            "bundle": True,
+            "repository": "owner/repo",
+            "revision": self.REV,
+            "bundleFiles": files,
+        }
+        variant.update(extra)
+        return variant
+
+    @staticmethod
+    def _catalog(*variants: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "flash_plan": {},
+            "variants": {variant["id"]: variant for variant in variants},
+        }
+
+    def _assert_requires_no_network(self, opener_calls: list[Any]) -> None:
+        self.assertEqual(opener_calls, [])
+
+    def test_bundle_sources_contract_and_rejections(self) -> None:
+        variant = self._variant(
+            "alpha", "presets/alpha", [], repository="owner/repo", revision="b" * 40
+        )
+        entry = {"name": "sub/file.bin", "size": 1, "sha256": "0" * 64}
+
+        src = core.halogen_bundle_source(entry, variant)
+        self.assertEqual(src["source"], "huggingface")
+        self.assertEqual(
+            src["url"],
+            f"https://huggingface.co/owner/repo/resolve/{'b' * 40}/sub/file.bin",
+        )
+        self.assertIsNone(src["asset"])
+
+        unicode_src = core.halogen_bundle_source(
+            {**entry, "name": "parameter/é space.bin"}, variant
+        )
+        self.assertEqual(
+            unicode_src["url"],
+            f"https://huggingface.co/owner/repo/resolve/{'b' * 40}/parameter/%C3%A9%20space.bin",
+        )
+
+        url_src = core.halogen_bundle_source(
+            {**entry, "url": "https://example.test/files/file.bin"}, variant
+        )
+        self.assertEqual(url_src["source"], "url")
+        self.assertEqual(url_src["url"], "https://example.test/files/file.bin")
+        raw_ok = core.halogen_bundle_source(
+            {
+                **entry,
+                "url": (
+                    "https://raw.githubusercontent.com/peonist-ai/textiles/"
+                    f"{self.REV}/programs/model.json"
+                ),
+            },
+            variant,
+        )
+        self.assertEqual(raw_ok["source"], "url")
+
+        asset_src = core.halogen_bundle_source(
+            {**entry, "asset": "nemochonk-loom-b46a5dc6-model.json"}, variant
+        )
+        self.assertEqual(asset_src["source"], "asset")
+        self.assertEqual(
+            asset_src["url"],
+            "asset:assets/halogen-assets/nemochonk-loom-b46a5dc6-model.json",
+        )
+        self.assertEqual(
+            asset_src["asset"],
+            core.halogen_assets_dir() / "nemochonk-loom-b46a5dc6-model.json",
+        )
+
+        rejected = [
+            (
+                {**entry, "url": "https://example.test/x", "asset": "model.json"},
+                "à la fois url et asset",
+            ),
+            ({**entry, "url": "http://example.test/x"}, "HTTPS"),
+            ({**entry, "url": "https://user:pass@example.test/x"}, "HTTPS"),
+            (
+                {
+                    **entry,
+                    "url": "https://raw.githubusercontent.com/owner/repo/main/file.bin",
+                },
+                "épinglée",
+            ),
+            ({**entry, "asset": "../evil"}, "Nom d'asset invalide"),
+            ({**entry, "asset": ".hidden"}, "Nom d'asset invalide"),
+            ({**entry, "asset": "sub/model.json"}, "Nom d'asset invalide"),
+        ]
+        for bad_entry, expected in rejected:
+            with self.assertRaises(core.LauncherError) as ctx:
+                core.halogen_bundle_source(bad_entry, variant)
+            self.assertIn(expected, str(ctx.exception), bad_entry)
+
+        with self.assertRaises(core.LauncherError) as ctx:
+            core.halogen_bundle_source(
+                entry,
+                {**variant, "repository": ""},
+            )
+        self.assertIn("Dépôt Hugging Face invalide", str(ctx.exception))
+        with self.assertRaises(core.LauncherError) as ctx:
+            core.halogen_bundle_source(entry, {**variant, "revision": "main"})
+        self.assertIn("Révision Hugging Face non épinglée", str(ctx.exception))
+
+        contract = core._bundle_file_contract(entry, variant)
+        self.assertEqual(contract["name"], "sub/file.bin")
+        for bad_contract in (
+            {**entry, "name": "../escape"},
+            {**entry, "name": "/absolute"},
+            {**entry, "name": "a//b"},
+            {**entry, "size": True},
+            {**entry, "size": "26"},
+            {**entry, "size": 26.5},
+            {**entry, "size": 0},
+            {**entry, "size": -1},
+            {**entry, "sha256": "0" * 63},
+            {**entry, "sha256": "A" * 64},
+        ):
+            with self.assertRaises(core.LauncherError):
+                core._bundle_file_contract(bad_contract, variant)
+
+    def test_real_packaged_asset_install_and_bad_asset_preserved(self) -> None:
+        source = ROOT / "assets" / "halogen-assets" / "nemochonk-loom-b46a5dc6-model.json"
+        asset_bytes = source.read_bytes()
+        self.assertEqual(
+            self._sha(asset_bytes),
+            "48aa967aaf91a6ad1892e895b3d4c07776c7b4110c1031959090fcaf0fc73eaf",
+        )
+        entry = {
+            "name": "model.json",
+            "size": len(asset_bytes),
+            "sha256": self._sha(asset_bytes),
+            "asset": "nemochonk-loom-b46a5dc6-model.json",
+        }
+        variant = self._variant("asset-demo", "presets/asset-demo", [entry])
+        catalog = self._catalog(variant)
+
+        with tempfile.TemporaryDirectory(prefix="brlauncher-asset-") as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            assets = home / "assets" / "halogen-assets"
+            assets.mkdir(parents=True)
+            (assets / entry["asset"]).write_bytes(asset_bytes)
+            model_dir = tmp_path / "models"
+            with mock.patch.dict(os.environ, {"BRLAUNCHER_HOME": str(home)}):
+                plan = core.halogen_download_plan("asset-demo", catalog, model_dir)
+                planned = plan["entries"][0]
+                self.assertEqual(planned["source"], "asset")
+                self.assertEqual(
+                    planned["url"],
+                    "asset:assets/halogen-assets/nemochonk-loom-b46a5dc6-model.json",
+                )
+                self.assertEqual(planned["state"], "missing")
+
+                def forbidden_opener(*_args: Any) -> Any:
+                    raise AssertionError("aucun accès réseau attendu pour un asset local")
+
+                result = core.HalogenDownloadTask(
+                    "asset-demo",
+                    catalog=catalog,
+                    model_dir=model_dir,
+                    allow_download=True,
+                    open_url=forbidden_opener,
+                ).run()
+            self.assertTrue(result["ok"], result["errors"])
+            self.assertTrue(result["ready"])
+            self.assertEqual(result["files_assets"], 1)
+            self.assertEqual(result["files_downloaded"], 0)
+            target = model_dir / "presets" / "asset-demo" / "model.json"
+            self.assertEqual(target.read_bytes(), asset_bytes)
+            self.assertTrue(core._verified_bundle_file(target, entry))
+            receipt = json.loads(
+                Path(str(target) + ".verified.json").read_text(encoding="utf-8")
+            )
+            identity = json.loads(receipt["identity"])
+            self.assertEqual(
+                identity["url"],
+                "asset:assets/halogen-assets/nemochonk-loom-b46a5dc6-model.json",
+            )
+            self.assertEqual(identity["size"], len(asset_bytes))
+            self.assertEqual(identity["sha256"], entry["sha256"])
+
+            # Un asset local corrompu est refusé sans créer de fichier cible.
+            bad_assets = tmp_path / "bad-home" / "assets" / "halogen-assets"
+            bad_assets.mkdir(parents=True)
+            (bad_assets / "bad.bin").write_bytes(b"corrompu")
+            bad_entry = {**entry, "asset": "bad.bin"}
+            bad_variant = self._variant("asset-bad", "presets/asset-bad", [bad_entry])
+            bad_catalog = self._catalog(bad_variant)
+            bad_model_dir = tmp_path / "bad-models"
+            with mock.patch.dict(os.environ, {"BRLAUNCHER_HOME": str(tmp_path / "bad-home")}):
+                bad_result = core.HalogenDownloadTask(
+                    "asset-bad",
+                    catalog=bad_catalog,
+                    model_dir=bad_model_dir,
+                    allow_download=True,
+                    open_url=forbidden_opener,
+                ).run()
+            self.assertFalse(bad_result["ok"])
+            self.assertTrue(any("taille" in error for error in bad_result["errors"]))
+            self.assertFalse(
+                (bad_model_dir / "presets" / "asset-bad" / "model.json").exists()
+            )
+
+    def test_plan_states_existing_verification_and_conflicts_preserved(self) -> None:
+        data = b"pinned-weights-payload-0123456789"
+        entry = self._entry("weights.bin", data)
+        variant = self._variant("alpha", "presets/alpha", [entry])
+        catalog = self._catalog(variant)
+        rel = "presets/alpha/weights.bin"
+
+        with tempfile.TemporaryDirectory(prefix="brlauncher-plan-") as tmp:
+            model_dir = Path(tmp)
+            target = model_dir / rel
+            opener_calls: list[Any] = []
+
+            def forbidden_opener(*args: Any) -> Any:
+                opener_calls.append(args)
+                raise AssertionError("aucun téléchargement réseau attendu")
+
+            plan = core.halogen_download_plan("alpha", catalog, model_dir)
+            self.assertEqual(plan["entries"][0]["state"], "missing")
+            self.assertFalse(plan["ready"])
+            self.assertFalse(plan["complete"])
+            self.assertEqual(plan["files_download"], 1)
+            self.assertEqual(plan["files_verify"], 0)
+            self.assertEqual(plan["bytes_download"], len(data))
+            self.assertIn(rel, plan["missing"])
+            self.assertEqual(plan["problems"], [])
+            self.assertEqual(list(model_dir.iterdir()), [])
+
+            # Fichier exact mais sans reçu : à vérifier, puis reçu écrit sans réseau.
+            target.parent.mkdir(parents=True)
+            target.write_bytes(data)
+            plan = core.halogen_download_plan("alpha", catalog, model_dir)
+            self.assertEqual(plan["entries"][0]["state"], "present_unverified")
+            self.assertEqual(plan["files_verify"], 1)
+            self.assertEqual(plan["files_download"], 0)
+            self.assertIn(rel, plan["missing"])
+            result = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=forbidden_opener,
+            ).run()
+            self._assert_requires_no_network(opener_calls)
+            self.assertTrue(result["ok"], result["errors"])
+            self.assertTrue(result["ready"])
+            self.assertEqual(result["files_reused"], 1)
+            self.assertEqual(result["files_downloaded"], 0)
+            self.assertEqual(target.read_bytes(), data)
+            self.assertTrue(core._verified_bundle_file(target, entry))
+            plan = core.halogen_download_plan("alpha", catalog, model_dir)
+            self.assertEqual(plan["entries"][0]["state"], "verified")
+            self.assertTrue(plan["complete"])
+            self.assertTrue(plan["ready"])
+
+            # Taille différente : conflit, fichier existant jamais écrasé.
+            target.write_bytes(b"short")
+            Path(str(target) + ".verified.json").unlink()
+            plan = core.halogen_download_plan("alpha", catalog, model_dir)
+            self.assertEqual(plan["entries"][0]["state"], "conflict")
+            self.assertTrue(plan["problems"])
+            self.assertFalse(plan["complete"])
+            self.assertIn("préservé", plan["problems"][0])
+            result = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=forbidden_opener,
+            ).run()
+            self._assert_requires_no_network(opener_calls)
+            self.assertFalse(result["ok"])
+            self.assertTrue(any("préservé" in error for error in result["errors"]))
+            self.assertEqual(target.read_bytes(), b"short")
+
+            # Reçu d'une autre révision : conflit même si la taille correspond.
+            target.write_bytes(data)
+            receipt = {
+                "identity": core._halogen_download_identity(
+                    "https://example.test/other", len(data), "f" * 64
+                ),
+                "size": len(data),
+                "mtimeMs": target.stat().st_mtime * 1000.0,
+            }
+            Path(str(target) + ".verified.json").write_text(
+                json.dumps(receipt), encoding="utf-8"
+            )
+            plan = core.halogen_download_plan("alpha", catalog, model_dir)
+            self.assertEqual(plan["entries"][0]["state"], "conflict")
+            self.assertIn("autre révision", plan["problems"][0])
+
+            # Même taille mais contenu altéré sans reçu : vérification SHA échoue,
+            # le fichier est conservé et aucune requête réseau n'est lancée.
+            Path(str(target) + ".verified.json").unlink()
+            tampered = bytes([data[0] ^ 0xFF]) + data[1:]
+            target.write_bytes(tampered)
+            plan = core.halogen_download_plan("alpha", catalog, model_dir)
+            self.assertEqual(plan["entries"][0]["state"], "present_unverified")
+            result = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=forbidden_opener,
+            ).run()
+            self._assert_requires_no_network(opener_calls)
+            self.assertFalse(result["ok"])
+            self.assertTrue(any("SHA-256" in error for error in result["errors"]))
+            self.assertEqual(target.read_bytes(), tampered)
+
+    def test_network_download_resumes_after_drop_and_writes_receipt(self) -> None:
+        payload = bytes(range(48))
+        entry = self._entry("sub/weights.bin", payload)
+        variant = self._variant("alpha", "presets/alpha", [entry])
+        catalog = self._catalog(variant)
+        requests: list[tuple[str, dict[str, str]]] = []
+
+        def opener(url: str, headers: dict[str, str], timeout: float) -> Any:
+            self.assertIsInstance(timeout, float)
+            requests.append((url, dict(headers)))
+            range_header = headers.get("Range")
+            if range_header:
+                start = int(range_header.split("=")[1].split("-")[0])
+                return self.FakeResponse(
+                    206,
+                    payload[start:],
+                    {
+                        "Content-Range": (
+                            f"bytes {start}-{len(payload) - 1}/{len(payload)}"
+                        )
+                    },
+                )
+            return self.FakeResponse(200, payload, error_after_reads=1)
+
+        with tempfile.TemporaryDirectory(prefix="brlauncher-resume-") as tmp:
+            model_dir = Path(tmp)
+            plan = core.halogen_download_plan("alpha", catalog, model_dir)
+            progress: list[dict[str, Any]] = []
+            result = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=opener,
+                chunk_size=8,
+                max_attempts=2,
+            ).run(progress=progress.append)
+            self.assertTrue(result["ok"], result["errors"])
+            self.assertTrue(result["ready"])
+            self.assertEqual(result["files_downloaded"], 1)
+            self.assertEqual(result["files_assets"], 0)
+            self.assertEqual(result["files_reused"], 0)
+            self.assertEqual(result["bytes_total"], len(payload))
+            self.assertEqual(result["bytes_done"], len(payload))
+            self.assertEqual(len(requests), 2)
+            self.assertNotIn("Range", requests[0][1])
+            self.assertEqual(requests[1][1]["Range"], "bytes=8-")
+            self.assertTrue(
+                requests[0][0].startswith(
+                    "https://huggingface.co/owner/repo/resolve/"
+                )
+            )
+            target = model_dir / "presets" / "alpha" / "sub" / "weights.bin"
+            self.assertEqual(target.read_bytes(), payload)
+            self.assertTrue(core._verified_bundle_file(target, entry))
+            self.assertFalse(target.with_name(target.name + ".partial").exists())
+            self.assertFalse(target.with_name(target.name + ".partial.json").exists())
+            receipt = json.loads(
+                Path(str(target) + ".verified.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(receipt["identity"], plan["entries"][0]["identity"])
+            identity = json.loads(receipt["identity"])
+            self.assertEqual(identity["url"], requests[0][0])
+            self.assertEqual(identity["size"], len(payload))
+            self.assertEqual(identity["sha256"], entry["sha256"])
+            self.assertFalse(progress[-1]["running"])
+            self.assertEqual(progress[-1]["phase"], "done")
+            self.assertTrue(any(item["phase"] == "downloading" for item in progress))
+            # Une seconde exécution ne relance aucune requête réseau.
+            second = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=lambda *args: (_ for _ in ()).throw(
+                    AssertionError("aucune requête attendue")
+                ),
+            ).run()
+            self.assertTrue(second["ok"])
+            self.assertTrue(second["ready"])
+            self.assertEqual(second["files_reused"], 1)
+
+    def test_local_candidate_hardlink_and_exdev_refusal(self) -> None:
+        data = b"same-content-reused-locally"
+        entry = self._entry("weights.bin", data)
+        alpha = self._variant("alpha", "presets/alpha", [entry])
+        beta = self._variant("beta", "presets/beta", [entry])
+        delta = self._variant("delta", "presets/delta", [entry])
+        catalog = self._catalog(alpha, beta, delta)
+
+        with tempfile.TemporaryDirectory(prefix="brlauncher-local-reuse-") as tmp:
+            model_dir = Path(tmp)
+            candidate = model_dir / "presets" / "beta" / "weights.bin"
+            candidate.parent.mkdir(parents=True)
+            candidate.write_bytes(data)
+            # Sans reçu, le candidat est vérifié par SHA-256 puis lié (hardlink).
+            plan = core.halogen_download_plan("alpha", catalog, model_dir)
+            self.assertEqual(plan["entries"][0]["state"], "local_check")
+            self.assertEqual(plan["files_download"], 1)
+            result = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=lambda *args: (_ for _ in ()).throw(
+                    AssertionError("aucune requête attendue")
+                ),
+            ).run()
+            self.assertTrue(result["ok"], result["errors"])
+            self.assertTrue(result["ready"])
+            self.assertEqual(result["files_reused"], 1)
+            self.assertEqual(result["files_downloaded"], 0)
+            target = model_dir / "presets" / "alpha" / "weights.bin"
+            self.assertEqual(target.read_bytes(), data)
+            self.assertEqual(target.stat().st_ino, candidate.stat().st_ino)
+            self.assertTrue(core._verified_bundle_file(target, entry))
+            self.assertEqual(candidate.read_bytes(), data)
+
+        with tempfile.TemporaryDirectory(prefix="brlauncher-exdev-") as tmp:
+            model_dir = Path(tmp)
+            candidate = model_dir / "presets" / "beta" / "weights.bin"
+            candidate.parent.mkdir(parents=True)
+            candidate.write_bytes(data)
+            core._write_bundle_receipt(candidate, entry, "https://example.test/beta")
+            plan = core.halogen_download_plan("delta", catalog, model_dir)
+            self.assertEqual(plan["entries"][0]["state"], "local_reuse")
+            self.assertEqual(plan["entries"][0]["candidate"], str(candidate))
+            opener_calls: list[Any] = []
+            with mock.patch.object(
+                core.os,
+                "link",
+                side_effect=OSError(errno.EXDEV, "Invalid cross-device link"),
+            ):
+                result = core.HalogenDownloadTask(
+                    "delta",
+                    catalog=catalog,
+                    model_dir=model_dir,
+                    allow_download=True,
+                    open_url=lambda *args: opener_calls.append(args),
+                ).run()
+            self._assert_requires_no_network(opener_calls)
+            self.assertFalse(result["ok"])
+            self.assertTrue(
+                any("hardlink" in error for error in result["errors"]),
+                result["errors"],
+            )
+            self.assertTrue(
+                any("même système de fichiers" in error for error in result["errors"])
+            )
+            target = model_dir / "presets" / "delta" / "weights.bin"
+            self.assertFalse(target.exists())
+            self.assertEqual(candidate.read_bytes(), data)
+
+    def test_download_errors_sha_mismatch_404_partial_conflicts_and_permission(self) -> None:
+        payload = b"download-error-payload-0123456789"
+        entry = self._entry("weights.bin", payload)
+        variant = self._variant("alpha", "presets/alpha", [entry])
+        catalog = self._catalog(variant)
+
+        with tempfile.TemporaryDirectory(prefix="brlauncher-perm-") as tmp:
+            model_dir = Path(tmp)
+            calls: list[Any] = []
+            with self.assertRaises(core.LauncherError) as ctx:
+                core.HalogenDownloadTask(
+                    "alpha",
+                    catalog=catalog,
+                    model_dir=model_dir,
+                    open_url=lambda *args: calls.append(args),
+                ).run()
+            self.assertIn("accord explicite requis", str(ctx.exception))
+            with self.assertRaises(core.LauncherError):
+                core.download_halogen_weights(
+                    "alpha",
+                    catalog=catalog,
+                    model_dir=model_dir,
+                    open_url=lambda *args: calls.append(args),
+                )
+            self._assert_requires_no_network(calls)
+            self.assertEqual(list(model_dir.iterdir()), [])
+
+        # SHA-256 incorrect après téléchargement : partiel conservé, pas de cible.
+        with tempfile.TemporaryDirectory(prefix="brlauncher-sha-") as tmp:
+            model_dir = Path(tmp)
+            wrong = b"X" * len(payload)
+            result = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=lambda *args: self.FakeResponse(200, wrong),
+                chunk_size=8,
+                max_attempts=1,
+            ).run()
+            self.assertFalse(result["ok"])
+            self.assertTrue(any("SHA-256 incorrect" in error for error in result["errors"]))
+            target = model_dir / "presets" / "alpha" / "weights.bin"
+            self.assertFalse(target.exists())
+            self.assertFalse(Path(str(target) + ".verified.json").exists())
+            partial = target.with_name(target.name + ".partial")
+            self.assertEqual(partial.read_bytes(), wrong)
+
+        # Erreur HTTP 404 permanente : pas de nouvelle tentative inutile.
+        with tempfile.TemporaryDirectory(prefix="brlauncher-404-") as tmp:
+            model_dir = Path(tmp)
+            attempts: list[str] = []
+
+            def opener_404(url: str, headers: dict[str, str], timeout: float) -> Any:
+                attempts.append(url)
+                raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+
+            result = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=opener_404,
+                max_attempts=3,
+            ).run()
+            self.assertFalse(result["ok"])
+            self.assertTrue(any("HTTP 404" in error for error in result["errors"]))
+            self.assertEqual(len(attempts), 1)
+
+        # Partiel d'une autre identité : refus avant toute requête, tout est conservé.
+        with tempfile.TemporaryDirectory(prefix="brlauncher-partial-meta-") as tmp:
+            model_dir = Path(tmp)
+            target = model_dir / "presets" / "alpha" / "weights.bin"
+            target.parent.mkdir(parents=True)
+            partial = target.with_name(target.name + ".partial")
+            meta = target.with_name(target.name + ".partial.json")
+            partial.write_bytes(b"part")
+            meta.write_text("old-identity", encoding="utf-8")
+            calls: list[Any] = []
+            result = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=lambda *args: calls.append(args),
+            ).run()
+            self._assert_requires_no_network(calls)
+            self.assertFalse(result["ok"])
+            self.assertTrue(any("autre révision" in error for error in result["errors"]))
+            self.assertEqual(partial.read_bytes(), b"part")
+            self.assertEqual(meta.read_text(encoding="utf-8"), "old-identity")
+            self.assertFalse(target.exists())
+
+        # Le serveur ignore Range et renvoie 200 : le partiel reste intact.
+        with tempfile.TemporaryDirectory(prefix="brlauncher-resume-200-") as tmp:
+            model_dir = Path(tmp)
+            plan = core.halogen_download_plan("alpha", catalog, model_dir)
+            target = model_dir / "presets" / "alpha" / "weights.bin"
+            target.parent.mkdir(parents=True)
+            partial = target.with_name(target.name + ".partial")
+            meta = target.with_name(target.name + ".partial.json")
+            prefix = payload[:8]
+            partial.write_bytes(prefix)
+            meta.write_text(plan["entries"][0]["identity"], encoding="utf-8")
+            range_calls: list[dict[str, str]] = []
+
+            def opener_ignores_range(
+                url: str, headers: dict[str, str], timeout: float
+            ) -> Any:
+                range_calls.append(dict(headers))
+                return self.FakeResponse(200, payload)
+
+            result = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=opener_ignores_range,
+                chunk_size=8,
+                max_attempts=1,
+            ).run()
+            self.assertEqual(range_calls[0].get("Range"), "bytes=8-")
+            self.assertFalse(result["ok"])
+            self.assertTrue(
+                any("n'a pas honoré la reprise" in error for error in result["errors"])
+            )
+            self.assertEqual(partial.read_bytes(), prefix)
+            self.assertFalse(target.exists())
+
+    def test_cancel_mid_download_preserves_partial_for_resume(self) -> None:
+        payload = b"cancel-payload-0123456789"
+        entry = self._entry("weights.bin", payload)
+        variant = self._variant("alpha", "presets/alpha", [entry])
+        catalog = self._catalog(variant)
+        cancel_event = threading.Event()
+
+        def on_read(read_index: int) -> None:
+            if read_index == 0:
+                cancel_event.set()
+
+        with tempfile.TemporaryDirectory(prefix="brlauncher-cancel-") as tmp:
+            model_dir = Path(tmp)
+            response = self.FakeResponse(200, payload, on_read=on_read)
+            result = core.HalogenDownloadTask(
+                "alpha",
+                catalog=catalog,
+                model_dir=model_dir,
+                allow_download=True,
+                open_url=lambda *args: response,
+                cancel_event=cancel_event,
+                chunk_size=8,
+            ).run()
+            self.assertFalse(result["ok"])
+            self.assertTrue(result["cancelled"])
+            self.assertEqual(result["errors"], [])
+            self.assertFalse(result["ready"])
+            target = model_dir / "presets" / "alpha" / "weights.bin"
+            self.assertFalse(target.exists())
+            partial = target.with_name(target.name + ".partial")
+            meta = target.with_name(target.name + ".partial.json")
+            self.assertTrue(partial.exists())
+            self.assertTrue(meta.exists())
+            self.assertTrue(response.closed)
+
+    def test_cli_halogen_download_dry_run_confirm_refuse_conflict_and_yes(self) -> None:
+        loader = importlib.machinery.SourceFileLoader(
+            "brlauncher_cli_download_test", str(ROOT / "brlauncher")
+        )
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        cli = importlib.util.module_from_spec(spec)
+        loader.exec_module(cli)
+
+        with tempfile.TemporaryDirectory(prefix="brlauncher-cli-hal-") as tmp:
+            tmp_path = Path(tmp)
+            home = tmp_path / "home"
+            home.mkdir()
+            (home / "catalog").symlink_to(ROOT / "catalog", target_is_directory=True)
+            model_dir = tmp_path / "models"
+            env = dict(os.environ)
+            env["BRLAUNCHER_HOME"] = str(home)
+            env["BRLAUNCHER_HALOGEN_MODEL_DIR"] = str(model_dir)
+            env.pop("BRLAUNCHER_GUI_SMOKE_MS", None)
+
+            def run(*args: str) -> subprocess.CompletedProcess[str]:
+                return subprocess.run(
+                    [sys.executable, str(ROOT / "brlauncher"), *args],
+                    cwd=str(ROOT),
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=40,
+                )
+
+            listed = run("halogen", "list")
+            self.assertEqual(listed.returncode, 0, listed.stderr)
+            self.assertIn("NON LANÇABLE selfsynth-halogen-loom", listed.stdout)
+            self.assertIn("téléchargement indisponible", listed.stdout)
+
+            dry = run(
+                "halogen", "download", "deepseek-v41-flash-loom", "--dry-run", "--json"
+            )
+            self.assertEqual(dry.returncode, 0, dry.stderr)
+            plan = json.loads(dry.stdout)
+            self.assertTrue(plan["dryRun"])
+            self.assertEqual(plan["files_total"], 25)
+            self.assertEqual(plan["files_pending"], 25)
+            self.assertFalse(model_dir.exists())
+
+            selfsynth = run(
+                "halogen", "download", "selfsynth-halogen-loom", "--dry-run", "--json"
+            )
+            self.assertNotEqual(selfsynth.returncode, 0)
+            selfsynth_payload = json.loads(selfsynth.stdout)
+            self.assertEqual(
+                selfsynth_payload["error_code"], "halogen_download_plan_error"
+            )
+            self.assertIn("programme", selfsynth_payload["errors"][0].lower())
+            self.assertFalse(model_dir.exists())
+
+            unsupported = run("halogen", "download", "w4b", "--dry-run", "--json")
+            self.assertNotEqual(unsupported.returncode, 0)
+            unsupported_payload = json.loads(unsupported.stdout)
+            self.assertIn(
+                "bundleFiles", unsupported_payload["errors"][0]
+            )
+            self.assertFalse(model_dir.exists())
+
+            # Sans --yes et hors terminal : refus avant toute requête/écriture.
+            refused = run("halogen", "download", "deepseek-v41-flash-loom")
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn("confirmation requise", refused.stderr)
+            self.assertFalse(model_dir.exists())
+
+            # --yes avec downloader mocké : la confirmation est franchie et la
+            # progression est transmise, sans aucun accès réseau réel.
+            captured: dict[str, Any] = {}
+
+            def fake_download(
+                key: str,
+                cfg: dict[str, Any] | None = None,
+                catalog: dict[str, Any] | None = None,
+                *,
+                allow_download: bool = False,
+                progress: Any = None,
+                **kwargs: Any,
+            ) -> dict[str, Any]:
+                captured.update(key=key, allow_download=allow_download)
+                if progress is not None:
+                    progress(
+                        {
+                            "phase": "downloading",
+                            "percent": 50.0,
+                            "detail": "mi-parcours",
+                        }
+                    )
+                return {
+                    "ok": True,
+                    "cancelled": False,
+                    "key": key,
+                    "files_downloaded": 25,
+                    "files_assets": 1,
+                    "files_reused": 0,
+                    "files_total": 25,
+                    "files_done": 25,
+                    "bytes_total": 100,
+                    "bytes_done": 100,
+                    "ready": True,
+                    "missing": [],
+                    "errors": [],
+                    "problems": [],
+                }
+
+            out = io.StringIO()
+            with mock.patch.dict(os.environ, env), mock.patch.object(
+                core, "download_halogen_weights", side_effect=fake_download
+            ), contextlib.redirect_stdout(out):
+                rc = cli.main(
+                    ["halogen", "download", "deepseek-v41-flash-loom", "--yes"]
+                )
+            self.assertEqual(rc, 0, out.getvalue())
+            self.assertEqual(captured, {"key": "deepseek-v41-flash-loom", "allow_download": True})
+            self.assertIn("Téléchargement Halogen terminé", out.getvalue())
+            self.assertIn("25 fichier(s) téléchargé(s)", out.getvalue())
+
+            # Conflit : refus avant confirmation et avant tout téléchargement.
+            target = (
+                model_dir
+                / plan["directory"]
+                / plan["entries"][0]["name"]
+            )
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b"conflit-preserve")
+            out = io.StringIO()
+            with mock.patch.dict(os.environ, env), mock.patch.object(
+                core,
+                "download_halogen_weights",
+                side_effect=AssertionError("aucun téléchargement attendu"),
+            ), contextlib.redirect_stdout(out):
+                rc = cli.main(
+                    [
+                        "halogen",
+                        "download",
+                        "deepseek-v41-flash-loom",
+                        "--yes",
+                        "--json",
+                    ]
+                )
+            self.assertEqual(rc, 1)
+            conflict = json.loads(out.getvalue())
+            self.assertEqual(conflict["error_code"], "halogen_download_conflict")
+            self.assertTrue(conflict["problems"])
+            self.assertEqual(target.read_bytes(), b"conflit-preserve")
 
 
 class HalogenUpdateTests(unittest.TestCase):
@@ -915,6 +1867,9 @@ class DeepRiverAndDshTests(unittest.TestCase):
         dr = generated["blackriver-launcher-deepriver"]
         self.assertEqual(len(hal["models"]), 32)
         self.assertEqual(len(dr["models"]), 11)
+        hal_model_ids = [model["id"] for model in hal["models"]]
+        self.assertNotIn("halogen-selfsynth-halogen-loom", hal_model_ids)
+        self.assertIn("halogen-deepseek-v41-flash-loom", hal_model_ids)
         self.assertEqual(hal["api"], "openai-completions")
         self.assertEqual(hal["baseURL"], "http://127.0.0.1:8740/v1")
         self.assertEqual(dr["baseURL"], "http://127.0.0.1:8740/v1")
@@ -1386,8 +2341,9 @@ class CliTests(unittest.TestCase):
             self.assertNotIn("GUI_SMOKE_REFRESH_ERROR", proc.stdout)
             smoke = lines[0]
             self.assertTrue(smoke.startswith("GUI_SMOKE_OK"), smoke)
-            self.assertIn("hal_rows=32", smoke)
+            self.assertIn("hal_rows=33", smoke)
             self.assertIn("hal_update_btns=2", smoke)
+            self.assertIn("hal_download_btns=2", smoke)
             self.assertIn("npu_rows=30", smoke)
             self.assertIn("rf_apps=2", smoke)
             self.assertIn("rf_ready=1", smoke)
@@ -1494,6 +2450,8 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(alias.engine, "deepriver")
         self.assertEqual(alias.key, "flash")
         self.assertIn("halogen-qwen4-35b-a3b-ht4-abliterated-fp8g", routes)
+        # SelfSynth (poids seuls, sans programme) n'est jamais exposé comme route lançable.
+        self.assertNotIn("halogen-selfsynth-halogen-loom", routes)
 
     def test_supervisor_lease_stops_engine_blocks_llm_then_releases(self) -> None:
         import brlauncher_gateway as gw

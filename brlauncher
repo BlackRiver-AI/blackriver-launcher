@@ -168,11 +168,17 @@ def cmd_list(args: argparse.Namespace) -> int:
         return 0
     print(f"=== Halogen Flash ({len(core.load_catalog()['variants'])} variantes) ===")
     for row in core.list_halogen(cfg):
-        mark = "PRÊT" if row["available"] else "  - "
-        ws = row["weight_status"]
-        detail = "poids OK" if ws["ready"] else f"{len(ws['missing'])} fichier(s) manquant(s)"
-        if row["image_error"]:
-            detail += f" ; {row['image_error']}"
+        if row.get("launchable") is False:
+            mark = "NON LANÇABLE"
+            detail = row.get("unavailable_reason") or "programme manquant"
+        else:
+            mark = "PRÊT" if row["available"] else "  - "
+            ws = row["weight_status"]
+            detail = "poids OK" if ws["ready"] else f"{len(ws['missing'])} fichier(s) manquant(s)"
+            if row["image_error"]:
+                detail += f" ; {row['image_error']}"
+            if row.get("downloadable") is False:
+                detail += " ; téléchargement indisponible"
         tags = []
         if row["experimental"]:
             tags.append("expérimental")
@@ -204,8 +210,19 @@ def cmd_halogen_list(args: argparse.Namespace) -> int:
         _print_json(rows)
         return 0
     for row in rows:
+        if row.get("launchable") is False:
+            reason = row.get("unavailable_reason") or "programme manquant"
+            print(
+                f"NON LANÇABLE {row['key']} | DSH id={row['dsh_id']} (exclu du routage) | "
+                f"{row['label']} | poids {row['weights_gib']} GiB | {reason}"
+            )
+            continue
         mark = "PRÊT" if row["available"] else "  - "
-        print(f"{mark} {row['key']} | DSH id={row['dsh_id']} | {row['label']} | poids {row['weights_gib']} GiB")
+        download = "" if row.get("downloadable") else " | téléchargement indisponible"
+        print(
+            f"{mark} {row['key']} | DSH id={row['dsh_id']} | {row['label']} | "
+            f"poids {row['weights_gib']} GiB{download}"
+        )
     return 0
 
 
@@ -420,6 +437,184 @@ def cmd_halogen_update(args: argparse.Namespace) -> int:
                 file=sys.stderr,
             )
     return 1 if result.get("status") == "check-failed" else 0
+
+
+def cmd_halogen_download(args: argparse.Namespace) -> int:
+    """Télécharge explicitement les poids Halogen manquants (jamais automatique).
+
+    Sans --yes depuis un terminal non interactif, la confirmation échoue avant
+    toute requête réseau ou écriture. --dry-run n'écrit rien et ne contacte
+    aucun serveur.
+    """
+    cfg = core.load_config()
+    catalog = core.load_catalog()
+    try:
+        plan = core.halogen_download_plan(args.key, catalog)
+    except core.LauncherError as error:
+        if args.json:
+            _print_json(
+                {
+                    "ok": False,
+                    "key": args.key,
+                    "error_code": "halogen_download_plan_error",
+                    "errors": [str(error)],
+                }
+            )
+            return 1
+        raise
+    if args.dry_run:
+        if args.json:
+            _print_json({**plan, "dryRun": True})
+        else:
+            print(
+                f"Plan de téléchargement Halogen « {plan['label']} » ({plan['key']}) — "
+                "aucun fichier téléchargé ni modifié."
+            )
+            print(f"  destination : {plan['model_dir']}")
+            print(
+                f"  fichiers : {plan['files_total']} au total "
+                f"({core.format_bytes(plan['bytes_total'])}), "
+                f"{plan['files_ready']} déjà prêt(s) / réutilisable(s), "
+                f"{plan['files_pending']} en attente ({core.format_bytes(plan['bytes_pending'])})"
+            )
+            print(
+                f"  à télécharger : {plan['files_download']} "
+                f"({core.format_bytes(plan['bytes_download'])}) ; "
+                f"à vérifier : {plan['files_verify']} "
+                f"({core.format_bytes(plan['bytes_verify'])}) ; "
+                "assets locaux vérifiés avant copie"
+            )
+            pending_entries = [
+                entry
+                for entry in plan["entries"]
+                if entry["state"] not in ("verified", "local_reuse")
+            ]
+            for entry in pending_entries[:40]:
+                print(
+                    f"  - [{entry['state']}] {entry['rel']} · "
+                    f"{core.format_bytes(entry['size'])} · {entry['source']}"
+                )
+            if len(pending_entries) > 40:
+                print(f"  … et {len(pending_entries) - 40} autre(s).")
+            for problem in plan["problems"]:
+                print(f"  ! {problem}")
+            if plan["problems"]:
+                print(
+                    "Téléchargement bloqué par les conflits ci-dessus : "
+                    "aucun fichier existant ne sera écrasé."
+                )
+        return 1 if plan["problems"] else 0
+    if plan["problems"]:
+        message = (
+            "Téléchargement refusé, fichiers existants préservés :\n  - "
+            + "\n  - ".join(plan["problems"])
+        )
+        if args.json:
+            _print_json(
+                {
+                    "ok": False,
+                    "key": args.key,
+                    "error_code": "halogen_download_conflict",
+                    "errors": [message],
+                    "problems": list(plan["problems"]),
+                    "model_dir": plan["model_dir"],
+                    "missing": list(plan["missing"]),
+                }
+            )
+            return 1
+        raise core.LauncherError(message)
+    if plan["complete"]:
+        payload = {
+            "ok": True,
+            "already_ready": True,
+            "key": plan["key"],
+            "label": plan["label"],
+            "model_dir": plan["model_dir"],
+            "files_total": plan["files_total"],
+            "bytes_total": plan["bytes_total"],
+            "ready": bool(plan["ready"]),
+        }
+        if args.json:
+            _print_json(payload)
+        else:
+            print(
+                f"Tous les fichiers Halogen de « {plan['label']} » sont déjà vérifiés "
+                f"({plan['files_total']} fichier(s), {core.format_bytes(plan['bytes_total'])}) "
+                f"dans {plan['model_dir']}."
+            )
+        return 0
+    pending_entries = [
+        entry
+        for entry in plan["entries"]
+        if entry["state"] not in ("verified", "local_reuse")
+    ]
+    assets = sum(
+        1
+        for entry in pending_entries
+        if entry["state"] in ("missing", "local_check") and entry["source"] == "asset"
+    )
+    body = (
+        f"Variante Halogen : {plan['label']} ({plan['key']})\n"
+        f"Destination : {plan['model_dir']}\n"
+        f"Fichiers en attente : {plan['files_pending']} "
+        f"({core.format_bytes(plan['bytes_pending'])}) — "
+        f"{plan['files_download']} à télécharger/copier, "
+        f"{plan['files_verify']} déjà présent(s) à vérifier par SHA-256.\n"
+        f"Sources : dépôts Hugging Face/raw GitHub épinglés et {assets} asset(s) local(aux) vérifié(s).\n"
+        "Reprise via .partial + Range HTTP, vérification taille + SHA-256 avant publication, "
+        "reçu .verified.json. Les fichiers existants en conflit ne sont jamais écrasés. "
+        "Aucun conteneur n'est démarré ni arrêté."
+    )
+    _confirm(body, assume_yes=bool(args.yes))
+    last_print = [0.0]
+
+    def on_progress(snapshot: dict[str, Any]) -> None:
+        if args.json:
+            return
+        now = time.monotonic()
+        if snapshot.get("running") is False or now - last_print[0] >= 1.0:
+            last_print[0] = now
+            print(
+                f"[{snapshot.get('phase')}] "
+                f"{float(snapshot.get('percent') or 0):.1f}% — "
+                f"{snapshot.get('detail', '')}",
+                flush=True,
+            )
+
+    result = core.download_halogen_weights(
+        args.key,
+        cfg=cfg,
+        catalog=catalog,
+        allow_download=True,
+        progress=on_progress,
+    )
+    if args.json:
+        _print_json(result)
+    else:
+        if result.get("ok"):
+            print(
+                f"Téléchargement Halogen terminé : "
+                f"{result.get('files_downloaded', 0)} fichier(s) téléchargé(s), "
+                f"{result.get('files_assets', 0)} copié(s) depuis les assets locaux, "
+                f"{result.get('files_reused', 0)} déjà vérifié(s) — "
+                f"variante {'prête' if result.get('ready') else 'encore incomplète'}."
+            )
+            if not result.get("ready"):
+                missing = result.get("missing") or []
+                if missing:
+                    print(
+                        f"  fichiers manquants restants : {len(missing)} "
+                        f"({', '.join(missing[:4])}{'…' if len(missing) > 4 else ''})"
+                    )
+        elif result.get("cancelled"):
+            print("Téléchargement Halogen annulé — fichiers partiels conservés pour reprise.")
+        else:
+            print("Téléchargement Halogen en échec :")
+            for error in result.get("errors") or []:
+                print(f"  - {error}")
+    if result.get("cancelled"):
+        return 130
+    return 0 if result.get("ok") else 1
 
 
 def cmd_deepriver_list(args: argparse.Namespace) -> int:
@@ -1527,6 +1722,18 @@ def build_parser() -> argparse.ArgumentParser:
     h_update.add_argument("--dry-run", action="store_true", help="afficher le plan sans pull ni écriture")
     h_update.add_argument("--json", action="store_true")
     h_update.set_defaults(func=cmd_halogen_update)
+
+    h_download = hsub.add_parser(
+        "download",
+        help="télécharger explicitement les fichiers de poids Halogen manquants (reprise + SHA-256)",
+    )
+    h_download.add_argument("key", help="clé de variante du catalogue (ex. deepseek-v41-flash-loom)")
+    h_download.add_argument("--yes", "-y", action="store_true", help="confirmer sans invite interactive")
+    h_download.add_argument(
+        "--dry-run", action="store_true", help="afficher le plan sans télécharger ni écrire"
+    )
+    h_download.add_argument("--json", action="store_true")
+    h_download.set_defaults(func=cmd_halogen_download)
 
     dr = sub.add_parser("deepriver", help="gérer DeepRiver Flash Server (API 8092)")
     dsub = dr.add_subparsers(dest="deepriver_command", required=True)

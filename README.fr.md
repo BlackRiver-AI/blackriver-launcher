@@ -56,13 +56,15 @@ Il est volontairement prudent :
   une instance non possédée sans consentement explicite ;
 - il refuse de démarrer un moteur lourd si la marge de RAM / GTT ou la présence
   d'un autre processus GPU rend la coexistence dangereuse ;
-- il ne télécharge jamais implicitement de poids de modèle.
+- il ne télécharge jamais implicitement de poids de modèle, d'image de
+  conteneur ou de binaire ; tout téléchargement passe par une action explicite
+  et confirmée.
 
 ## Fonctionnalités
 
 | Capacité | Rôle du launcher |
 | --- | --- |
-| **Halogen Flash** | Démarre, arrête et inspecte le conteneur Podman possédé (`blackriver-launcher-halogen`, API `8741`). Le catalogue fournit 32 variantes ; le profil de contexte, les slots KV, le cache KV8, la tour vision et le plafond de prefill se règlent depuis la GUI ou la CLI. La page propose aussi les boutons **Vérifier la mise à jour** / **Mettre à jour l'image** (et les commandes CLI `halogen check-update` / `halogen update`) qui comparent les tags du runtime et ne téléchargent une image plus récente qu'après confirmation explicite, sans arrêter le conteneur actif ni toucher aux poids. |
+| **Halogen Flash** | Démarre, arrête et inspecte le conteneur Podman possédé (`blackriver-launcher-halogen`, API `8741`). Le catalogue fournit 33 variantes ; le profil de contexte, les slots KV, le cache KV8, la tour vision et le plafond de prefill se règlent depuis la GUI ou la CLI. La page propose aussi les boutons **Vérifier la mise à jour** / **Mettre à jour l'image** (et les commandes CLI `halogen check-update` / `halogen update`) qui comparent les tags du runtime et ne téléchargent une image plus récente qu'après confirmation explicite, sans arrêter le conteneur actif ni toucher aux poids. Une action explicite **Télécharger les fichiers manquants** (et `halogen download <variante> [--dry-run] [--yes]`) récupère les fichiers du bundle épinglé après confirmation, avec reprise, vérification taille/SHA-256, reçus `.verified.json`, progression et annulation ; les conflits existants ne sont jamais écrasés. SelfSynth, poids seuls, est listé non lançable avec téléchargement désactivé. |
 | **DeepRiver Flash** | Pilote `start.sh` / `stop.sh` du dépôt serveur voisin avec une configuration dédiée et des répertoires isolés `state/deepriver/{run,logs,cache}` sur l'API `8092`. Expose les 11 profils publiés par DeepRiver Flash Server. |
 | **Pool NPU** | Proxy permanent sur `8742` qui démarre un conteneur worker éphémère sur `/dev/accel/accel0` à chaque requête, avec keep-warm ASR / TTS optionnel, choix de modèle par tâche, 30 préréglages NPU et téléchargements explicites, reprenables et vérifiés par empreinte. |
 | **Passerelle unifiée** | Daemon résident sur `8740` : façade `/v1` compatible OpenAI pour Halogen et DeepRiver, avec chargement à la demande, un seul moteur lourd à la fois, file d'attente par modèle, TTL d'inactivité et keep-alives SSE. |
@@ -76,8 +78,8 @@ Il est volontairement prudent :
 
 - **Nouvelle variante Loom** `deepseek-v41-flash-loom` (DeepSeek-V4.1-Flash-1214 VQ13-VQ12) : 25 fichiers épinglés (16 fichiers programme/tokenizer de `peonist-ai/textiles@3d2d8d0` et 9 poids Hugging Face à la révision `f0558538`), Loom 0.3.0, Halogen **0.24.2+**. Les poids bruts occupent 294,15 GiB sur disque (deux tables Engram de 94,4 GiB restent « disk-backed ») ; l'amont documente environ 107,98 GB résidents avec MTP dans le pool standard de 110 GB.
 - **Variantes NemoChonk Loom mises à jour** (`nemochonk-loom-4slot`, `nemochonk-loom-1slot`) : épinglées sur la révision Hugging Face abliterated `b46a5dc6` et sur le programme `textiles` compatible de la **pull request ouverte #63** (commit `15cab78a`, pas encore fusionnée dans `main`), 72 fichiers, Loom 0.3.0, Halogen **0.24.2+**. Les poids réels totalisent 61,01 GiB dont 3,11 GiB de vision Pixtral (18 poids texte : 57,90 GiB) ; les tailles annoncées par le README amont sont contradictoires. Les deux presets partagent un seul dossier ; le preset 1 slot n'est conservé que pour compatibilité/tests explicites car le mode Loom natif 0.24.2+ exige au moins 2 slots et refuse les requêtes chat à 1 slot (HTTP 400).
-- **Provenance de l'asset** : le `model.json` patché de NemoChonk est fourni dans `assets/halogen-assets/nemochonk-loom-b46a5dc6-model.json` et correspond à la taille/SHA-256 du catalogue. Le launcher ne télécharge jamais les fichiers d'un bundle ; une variante n'est lançable que si tous les `bundleFiles` sont présents dans le répertoire des modèles avec les reçus `.verified.json` correspondants.
-- **Non ajouté** : `Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom` ne contient que des poids (aucun programme Loom ni `model.json` publié) ; il est volontairement absent plutôt que livré cassé. **NPU** : le fichier officiel `docs/NPU.md` au tag `v0.27.0` liste les mêmes 19 modèles NPU déjà couverts par le catalogue local de 30 préréglages (aucun nouveau modèle NPU officiel ajouté).
+- **Provenance de l'asset** : le `model.json` patché de NemoChonk est fourni dans `assets/halogen-assets/nemochonk-loom-b46a5dc6-model.json` et correspond à la taille/SHA-256 du catalogue. Le launcher ne télécharge les fichiers d'un bundle que par une action explicite et confirmée (`halogen download` ou le bouton GUI) ; une variante n'est lançable que si tous les `bundleFiles` sont présents dans le répertoire des modèles avec les reçus `.verified.json` correspondants. Les 7 variantes historiques non-bundle n'ont pas de `bundleFiles` épinglé et signalent le téléchargement comme non supporté.
+- **SelfSynth listé mais non lançable** : `Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom` (révision `513032609101685571c42d0013234e27f24f2fd8`) ne contient que des poids (9 `parameter/*.safetensors`, 288,22 GiB, aucun programme Loom, `model.json` ni tokenizer publié). Il figure au catalogue avec **non lançable / programme manquant**, est exclu du routage DSH et de la passerelle, et son téléchargement est désactivé plutôt que d'exposer un lancement cassé. **NPU** : le fichier officiel `docs/NPU.md` au tag `v0.27.0` liste les mêmes 19 modèles NPU déjà couverts par le catalogue local de 30 préréglages (aucun nouveau modèle NPU officiel ajouté).
 - La vitesse et la qualité locales des nouveaux paquets communautaires ne sont pas nouvellement mesurées par ce dépôt.
 
 ## Architecture
@@ -197,7 +199,7 @@ dont l'interface est en français :
 
 | Onglet | Contenu |
 | --- | --- |
-| **Halogen Flash** | Liste des variantes, options de lancement (contexte, slots, KV8, vision, plafond de prefill), estimation des ressources, démarrage / arrêt, journaux et boutons de mise à jour de l'image runtime (vérifier / télécharger avec confirmation). |
+| **Halogen Flash** | Liste des variantes, options de lancement (contexte, slots, KV8, vision, plafond de prefill), estimation des ressources, démarrage / arrêt, journaux, boutons de mise à jour de l'image runtime (vérifier / télécharger avec confirmation) et bouton explicite de téléchargement des poids manquants avec progression et annulation. SelfSynth est marqué non lançable. |
 | **DeepRiver Flash** | Liste des profils, disponibilité, démarrage / arrêt et journaux. |
 | **Modèles NPU** | Catalogue NPU, préparation locale, modèles cochés, choix par tâche, keep-warm et téléchargements explicites. |
 | **Riverfield** | État de la stack possédée, liens studio / console, TTL keep-warm, état des rendus et inventaire des workflows. |
@@ -205,10 +207,13 @@ dont l'interface est en français :
 | **Gateway / NPU** | État du daemon (LLM, NPU, MCP, bail GPU), inventaire des modèles et commandes du bail. |
 
 Les actions destructives ou longues (arrêt d'un moteur, mise à jour de DSH,
-téléchargement d'une nouvelle image runtime Halogen) demandent d'abord une
-confirmation et affichent leur sortie dans la page. Une mise à jour d'image
-Halogen n'arrête ni ne redémarre le conteneur actif et ne modifie jamais les
-poids des modèles.
+téléchargement d'une nouvelle image runtime Halogen, téléchargement des poids
+Halogen manquants) demandent d'abord une confirmation et affichent leur
+progression ou leur sortie dans la page. Une mise à jour d'image Halogen
+n'arrête ni ne redémarre le conteneur actif et ne modifie jamais les poids des
+modèles. Le téléchargement des poids Halogen est explicite, reprenable, vérifié
+par taille et SHA-256 avant publication atomique, et refuse d'écraser un
+conflit.
 
 ## Ligne de commande
 
@@ -219,7 +224,7 @@ poids des modèles.
 ./brlauncher list                     lister les variantes Halogen et les profils DeepRiver
 ./brlauncher dsh-models               afficher le bloc providers DSH généré (JSON)
 
-./brlauncher halogen   {list,status,start,stop,logs,check-update,update}
+./brlauncher halogen   {list,status,start,stop,logs,check-update,update,download}
 ./brlauncher deepriver {list,status,start,stop,logs}
 
 ./brlauncher gateway   {serve,start,stop,status,models,lease}
@@ -237,6 +242,8 @@ Exemples courants :
 ./brlauncher halogen check-update                     # comparaison des tags, lecture seule
 ./brlauncher halogen update --dry-run                 # afficher l'image cible et si un pull est requis
 ./brlauncher halogen update --yes                     # podman pull explicite et confirmé de l'image runtime
+./brlauncher halogen download <variante> --dry-run    # afficher fichiers manquants, sources et conflits (sans réseau)
+./brlauncher halogen download <variante> --yes        # téléchargement explicite et confirmé, reprise + SHA-256
 ./brlauncher deepriver start flash --yes
 ./brlauncher gateway start                            # daemon résident en arrière-plan
 ./brlauncher gateway status --json
@@ -303,11 +310,15 @@ Variables d'environnement :
   et déchargés ; le bail est détenu tant que la stack a besoin du GPU et libéré
   à l'arrêt, puis la requête LLM suivante recharge le modèle à la demande.
 - **Aucun téléchargement implicite.** Les poids NPU ne sont récupérés que via
-  `npu download` ou l'action confirmée correspondante dans la GUI. Le launcher
-  ne télécharge jamais seul de poids LLM, d'image de conteneur ou de binaire.
-  La mise à jour du runtime Halogen vérifie les tags en lecture seule ; un
-  `podman pull` n'a lieu qu'après confirmation GUI ou `--yes`, sans jamais
-  arrêter/redémarrer le conteneur actif ni toucher au répertoire des poids.
+  `npu download` ou l'action confirmée correspondante dans la GUI. Les poids
+  Halogen ne sont récupérés que via `halogen download` ou le bouton GUI
+  confirmé, avec `--dry-run` disponible et vérification par reprise/SHA-256 ;
+  les variantes non lançables ou sans bundle n'exposent aucun plan de
+  téléchargement. Le launcher ne télécharge jamais seul de poids LLM, d'image
+  de conteneur ou de binaire. La mise à jour du runtime Halogen vérifie les
+  tags en lecture seule ; un `podman pull` n'a lieu qu'après confirmation GUI
+  ou `--yes`, sans jamais arrêter/redémarrer le conteneur actif ni toucher au
+  répertoire des poids.
 - **Mises à jour DSH explicites.** L'action de mise à jour arrête d'abord DSH
   (avec confirmation), exécute `git pull --ff-only` puis `pnpm install`, et
   laisse DSH arrêté. Les données utilisateur de `~/.dsh` sont hors du dépôt et
@@ -325,7 +336,7 @@ brlauncher_mcp.py           serveur MCP (Streamable HTTP)
 brlauncher_riverflash.py    intégration Riverfield / RiverFlash
 brlauncher_harness.py       cycle de vie et mise à jour de DeepSeek Harness
 catalog/
-  halogen-variants.json     catalogue des variantes Halogen Flash (32 variantes)
+  halogen-variants.json     catalogue des variantes Halogen Flash (33 variantes)
   npu-models.json           préréglages des modèles NPU
 config/
   deepriver.launcher.env    profil DeepRiver dédié (état et port isolés)
@@ -347,7 +358,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 
 La suite unitaire couvre le cœur, la CLI, la passerelle, le NPU, le MCP et
 RiverFlash avec des doubles et des mocks ; elle ne démarre ni conteneur ni
-moteur d'inférence. Au moment de la rédaction, elle compte 72 tests et s'exécute
+moteur d'inférence. Au moment de la rédaction, elle compte 84 tests et s'exécute
 en une douzaine de secondes.
 
 Test de fumée de la GUI (nécessite un affichage ; construit toutes les pages,

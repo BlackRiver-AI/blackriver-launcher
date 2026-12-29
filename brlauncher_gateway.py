@@ -84,6 +84,11 @@ def build_routes(cfg: dict[str, Any] | None = None) -> dict[str, ModelRoute]:
     routes: dict[str, ModelRoute] = {}
     try:
         for row in core.list_halogen(cfg):
+            # Une entrée catalogue non lançable (ex. poids SelfSynth sans programme)
+            # n'est jamais exposée comme modèle routable : le gateway ne doit pas
+            # tenter de démarrer un moteur qui n'existe pas.
+            if not row.get("launchable", True):
+                continue
             routes[row["dsh_id"]] = ModelRoute(
                 model_id=row["dsh_id"],
                 engine="halogen",

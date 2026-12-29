@@ -89,6 +89,9 @@ class LauncherApp(Adw.Application):
         self._hal_input_error: str | None = None
         self._hal_spec: dict[str, Any] | None = None
         self.hal_update_info: dict[str, Any] | None = None
+        self._hal_downloading = False
+        self._hal_download_task: Any = None
+        self._hal_download_progress: dict[str, Any] = {}
         self._plan_timeout_id = 0
         self._option_timeout_id = 0
         self._timer_id = 0
@@ -436,6 +439,51 @@ class LauncherApp(Adw.Application):
         self.hal_stop_btn.connect("clicked", self._on_hal_stop_clicked)
         right.append(action_box)
         right.append(self.hal_op_label)
+
+        hal_dl_title = Gtk.Label(label="Téléchargement explicite des poids", xalign=0)
+        hal_dl_title.add_css_class("heading")
+        right.append(hal_dl_title)
+        hal_dl_note = Gtk.Label(
+            label=(
+                "Seuls les fichiers manquants de la variante sélectionnée sont téléchargés, "
+                "après confirmation. Les transferts sont reprenables (.partial + Range HTTP) "
+                "et vérifiés par taille et SHA-256 avant publication atomique et reçu "
+                ".verified.json ; les fichiers existants en conflit ne sont jamais écrasés. "
+                "Aucun téléchargement n'est déclenché automatiquement."
+            ),
+            xalign=0,
+        )
+        hal_dl_note.set_wrap(True)
+        hal_dl_note.add_css_class("caption")
+        hal_dl_note.add_css_class("dim-label")
+        right.append(hal_dl_note)
+        hal_dl_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.hal_download_btn = Gtk.Button(label="Télécharger les fichiers manquants")
+        self.hal_download_btn.add_css_class("suggested-action")
+        self.hal_download_btn.set_sensitive(False)
+        self.hal_download_btn.connect("clicked", self._on_hal_download_clicked)
+        self.hal_cancel_download_btn = Gtk.Button(label="Annuler le téléchargement")
+        self.hal_cancel_download_btn.add_css_class("destructive-action")
+        self.hal_cancel_download_btn.set_sensitive(False)
+        self.hal_cancel_download_btn.connect(
+            "clicked", self._on_hal_cancel_download_clicked
+        )
+        hal_dl_row.append(self.hal_download_btn)
+        hal_dl_row.append(self.hal_cancel_download_btn)
+        right.append(hal_dl_row)
+        self.hal_download_progress = Gtk.ProgressBar()
+        self.hal_download_progress.set_hexpand(True)
+        self.hal_download_progress.set_visible(False)
+        right.append(self.hal_download_progress)
+        self.hal_download_label = Gtk.Label(
+            label="Aucun téléchargement en cours ; sélectionnez une variante pour voir les fichiers manquants.",
+            xalign=0,
+        )
+        self.hal_download_label.set_wrap(True)
+        self.hal_download_label.set_selectable(True)
+        self.hal_download_label.add_css_class("caption")
+        self.hal_download_label.add_css_class("dim-label")
+        right.append(self.hal_download_label)
 
         update_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         self.hal_update_check_btn = Gtk.Button(label="Vérifier la mise à jour")
@@ -2185,6 +2233,10 @@ class LauncherApp(Adw.Application):
             title.add_css_class("heading")
             if data["available"]:
                 sub_text = f"PRÊT · {key} · {float(data.get('weights_gib') or 0):.1f} GiB"
+            elif data.get("launchable") is False:
+                sub_text = f"NON LANÇABLE · {key} · programme manquant"
+                if ws.get("missing"):
+                    sub_text += f" · {len(ws['missing'])} poids non téléchargés"
             else:
                 reasons: list[str] = []
                 if ws.get("missing"):
@@ -2194,6 +2246,8 @@ class LauncherApp(Adw.Application):
                 if not data.get("image"):
                     reasons.append(data.get("image_error") or "image locale absente")
                 sub_text = f"INCOMPLET · {key}" + (" · " + " ; ".join(reasons) if reasons else "")
+                if data.get("downloadable") is False:
+                    sub_text += " · téléchargement indisponible"
             if data.get("experimental"):
                 sub_text += " · expérimental"
             if data.get("legacy"):
@@ -2453,11 +2507,25 @@ class LauncherApp(Adw.Application):
             self.hal_cmd_buffer.set_text("")
             self.hal_start_btn.set_sensitive(False)
             self.hal_stop_btn.set_sensitive(False)
+            self.hal_download_btn.set_sensitive(False)
+            if not self._hal_downloading:
+                self.hal_cancel_download_btn.set_sensitive(False)
+                self._set_status(
+                    self.hal_download_label,
+                    "Aucun téléchargement en cours ; sélectionnez une variante pour voir les fichiers manquants.",
+                    None,
+                )
             return
 
         self.hal_title.set_text(str(data.get("label") or key))
         ws = data.get("weight_status") or {}
-        parts = ["PRÊT" if data.get("available") else "INCOMPLET"]
+        launchable = bool(data.get("launchable", True))
+        if launchable:
+            parts = ["PRÊT" if data.get("available") else "INCOMPLET"]
+        else:
+            parts = ["NON LANÇABLE"]
+        if not launchable and data.get("unavailable_reason"):
+            parts.append(str(data["unavailable_reason"]))
         if ws.get("missing"):
             parts.append(f"{len(ws['missing'])} fichier(s) manquant(s)")
         if ws.get("problems"):
@@ -2603,14 +2671,89 @@ class LauncherApp(Adw.Application):
         else:
             self.hal_cmd_buffer.set_text("")
 
-        can_start = bool(spec and not blockers and not self._busy)
+        locked = self._busy or self._hal_downloading
+        can_start = bool(spec and not blockers and not locked)
         self.hal_start_btn.set_sensitive(can_start)
         self.hal_start_btn.set_tooltip_text(blockers[0] if blockers else "Démarrer le conteneur Halogen dédié")
-        self.hal_stop_btn.set_sensitive(bool(hal.get("owned")) and not self._busy)
+        self.hal_stop_btn.set_sensitive(bool(hal.get("owned")) and not locked)
         self.hal_stop_btn.set_tooltip_text(
             "Arrêter et retirer le conteneur Halogen possédé par le launcher"
             if hal.get("owned")
             else "Aucun conteneur Halogen possédé à arrêter"
+        )
+        self._update_halogen_download_controls(data)
+
+    def _update_halogen_download_controls(self, data: dict[str, Any]) -> None:
+        key = str(data.get("key") or "")
+        if self._hal_downloading:
+            self.hal_download_btn.set_sensitive(False)
+            self.hal_download_btn.set_tooltip_text("Téléchargement des poids Halogen en cours…")
+            self.hal_cancel_download_btn.set_sensitive(True)
+            return
+        self.hal_cancel_download_btn.set_sensitive(False)
+        if data.get("launchable") is False:
+            reason = data.get("unavailable_reason") or "variante non lançable"
+            self.hal_download_btn.set_sensitive(False)
+            self.hal_download_btn.set_tooltip_text(reason)
+            self._set_status(
+                self.hal_download_label,
+                f"Téléchargement indisponible : {reason}",
+                "warning",
+            )
+            return
+        if not data.get("downloadable"):
+            reason = data.get("download_reason") or "plan de bundle indisponible"
+            self.hal_download_btn.set_sensitive(False)
+            self.hal_download_btn.set_tooltip_text(reason)
+            self._set_status(
+                self.hal_download_label,
+                f"Téléchargement indisponible : {reason}",
+                "warning",
+            )
+            return
+        try:
+            plan = core.halogen_download_plan(key, self.catalog)
+        except core.LauncherError as exc:
+            self.hal_download_btn.set_sensitive(False)
+            self.hal_download_btn.set_tooltip_text(str(exc))
+            self._set_status(
+                self.hal_download_label,
+                f"Plan de téléchargement indisponible : {exc}",
+                "error",
+            )
+            return
+        if plan.get("problems"):
+            problem = str(plan["problems"][0])
+            self.hal_download_btn.set_sensitive(False)
+            self.hal_download_btn.set_tooltip_text(problem)
+            self._set_status(
+                self.hal_download_label,
+                "Téléchargement bloqué (fichiers existants préservés) : "
+                + " ; ".join(str(item) for item in plan["problems"][:2]),
+                "error",
+            )
+            return
+        if plan.get("complete"):
+            self.hal_download_btn.set_sensitive(False)
+            self.hal_download_btn.set_tooltip_text("Tous les fichiers sont déjà vérifiés sur disque")
+            self._set_status(
+                self.hal_download_label,
+                f"Tous les fichiers sont déjà vérifiés ({plan['files_total']} fichier(s), "
+                f"{core.format_bytes(plan['bytes_total'])}) dans {plan['model_dir']}.",
+                "success",
+            )
+            return
+        self.hal_download_btn.set_sensitive(not self._busy)
+        self.hal_download_btn.set_tooltip_text(
+            f"{plan['files_pending']} fichier(s) en attente "
+            f"({core.format_bytes(plan['bytes_pending'])}) — téléchargement explicite avec confirmation"
+        )
+        self._set_status(
+            self.hal_download_label,
+            f"Fichiers en attente : {plan['files_pending']}/{plan['files_total']} "
+            f"({core.format_bytes(plan['bytes_pending'])}) — reprise .partial et vérification "
+            "SHA-256 ; aucun téléchargement automatique.",
+            None,
         )
 
     def _update_deepriver_detail(self) -> None:
@@ -3109,7 +3252,7 @@ class LauncherApp(Adw.Application):
             print(
                 "GUI_SMOKE_OK hal_rows=%d dr_rows=%d hal_blockers=%d dr_blockers=%d"
                 " npu_rows=%d npu_ready=%d npu_selected=%d rf_apps=%d rf_ready=%d rf_freefield=%d"
-                " hal_update_btns=%d"
+                " hal_update_btns=%d hal_download_btns=%d"
                 % (
                     len(self.hal_rows),
                     len(self.dr_rows),
@@ -3123,6 +3266,8 @@ class LauncherApp(Adw.Application):
                     int(bool(((self.riverflash_status or {}).get("freefield") or {}).get("running"))),
                     int(hasattr(self, "hal_update_check_btn"))
                     + int(hasattr(self, "hal_update_apply_btn")),
+                    int(hasattr(self, "hal_download_btn"))
+                    + int(hasattr(self, "hal_cancel_download_btn")),
                 ),
                 flush=True,
             )
@@ -3149,6 +3294,7 @@ class LauncherApp(Adw.Application):
             for btn in (
                 self.hal_start_btn,
                 self.hal_stop_btn,
+                self.hal_download_btn,
                 self.hal_update_check_btn,
                 self.hal_update_apply_btn,
                 self.dr_start_btn,
@@ -3244,7 +3390,7 @@ class LauncherApp(Adw.Application):
         return False
 
     def _on_hal_start_clicked(self, *_args: Any) -> None:
-        if self._busy or not self.selected_hal_key:
+        if self._busy or self._hal_downloading or not self.selected_hal_key:
             return
         self._flush_pending_option_change()
         if self._busy or self._hal_input_error or not self.hal_start_btn.get_sensitive() or not self._hal_spec:
@@ -3294,7 +3440,7 @@ class LauncherApp(Adw.Application):
         self._run_worker(work, done, self.hal_op_label)
 
     def _on_hal_stop_clicked(self, *_args: Any) -> None:
-        if self._busy:
+        if self._busy or self._hal_downloading:
             return
         hal = self.hal_status or {}
         if not hal.get("owned"):
@@ -3395,8 +3541,215 @@ class LauncherApp(Adw.Application):
             self._loading = was_loading
         self._update_halogen_detail()
 
+    def _on_hal_download_clicked(self, *_args: Any) -> None:
+        if self._busy or self._hal_downloading:
+            return
+        key = self.selected_hal_key
+        data = self._hal_rows_by_key.get(key) if key else None
+        if not key or not data:
+            return
+        if data.get("launchable") is False:
+            reason = data.get("unavailable_reason") or "variante non lançable"
+            self._set_status(
+                self.hal_download_label,
+                f"Téléchargement indisponible : {reason}",
+                "warning",
+            )
+            self._toast("Variante non lançable : téléchargement indisponible")
+            return
+        if not data.get("downloadable"):
+            reason = data.get("download_reason") or "plan de bundle indisponible"
+            self._set_status(
+                self.hal_download_label,
+                f"Téléchargement indisponible : {reason}",
+                "warning",
+            )
+            self._toast("Téléchargement indisponible pour cette variante")
+            return
+        try:
+            plan = core.halogen_download_plan(key, self.catalog)
+        except core.LauncherError as exc:
+            self._set_status(self.hal_download_label, str(exc), "error")
+            self._toast("Plan de téléchargement indisponible")
+            return
+        if plan.get("problems"):
+            self._set_status(
+                self.hal_download_label,
+                "Téléchargement refusé, fichiers existants préservés :\n  - "
+                + "\n  - ".join(str(item) for item in plan["problems"]),
+                "error",
+            )
+            self._toast("Téléchargement bloqué par un conflit de fichiers")
+            return
+        if plan.get("complete"):
+            self._set_status(
+                self.hal_download_label,
+                f"Tous les fichiers sont déjà vérifiés ({plan['files_total']} fichier(s), "
+                f"{core.format_bytes(plan['bytes_total'])}) dans {plan['model_dir']}.",
+                "success",
+            )
+            self._toast("Poids Halogen déjà vérifiés")
+            return
+        pending_entries = [
+            entry
+            for entry in plan["entries"]
+            if entry["state"] not in ("verified", "local_reuse")
+        ]
+        assets = sum(
+            1
+            for entry in pending_entries
+            if entry["state"] in ("missing", "local_check")
+            and entry["source"] == "asset"
+        )
+        body = (
+            f"Variante : {plan['label']} ({plan['key']})\n"
+            f"Destination : {plan['model_dir']}\n"
+            f"Fichiers en attente : {plan['files_pending']} / {plan['files_total']} "
+            f"({core.format_bytes(plan['bytes_pending'])})\n"
+            f"À télécharger/copier : {plan['files_download']} "
+            f"(dont {assets} asset(s) local(aux)) · à vérifier : {plan['files_verify']}\n\n"
+            "Reprise via .partial + Range HTTP, vérification taille + SHA-256 avant "
+            "publication atomique et reçu .verified.json. Les fichiers existants en "
+            "conflit ne sont jamais écrasés. Aucun conteneur n'est démarré ni arrêté."
+        )
+        self._confirm(
+            "Télécharger les poids Halogen manquants ?",
+            body,
+            "Télécharger",
+            lambda: self._start_hal_download(key),
+        )
+
+    def _start_hal_download(self, key: str) -> None:
+        if self._busy or self._hal_downloading:
+            return
+        cfg_snapshot = copy.deepcopy(self.cfg)
+        catalog_snapshot = copy.deepcopy(self.catalog)
+        try:
+            task = core.HalogenDownloadTask(
+                key,
+                cfg=cfg_snapshot,
+                catalog=catalog_snapshot,
+                allow_download=True,
+            )
+        except Exception as error:
+            self._toast(f"Préparation du téléchargement impossible : {error}")
+            return
+        self._hal_download_task = task
+        self._hal_downloading = True
+        self._hal_download_progress = task.snapshot()
+        self.hal_download_progress.set_visible(True)
+        self.hal_download_progress.set_fraction(0.0)
+        self.hal_cancel_download_btn.set_sensitive(True)
+        self.hal_download_btn.set_sensitive(False)
+        self.hal_download_btn.set_tooltip_text("Téléchargement des poids Halogen en cours…")
+        self.hal_start_btn.set_sensitive(False)
+        self.hal_stop_btn.set_sensitive(False)
+        self.hal_update_check_btn.set_sensitive(False)
+        self.hal_update_apply_btn.set_sensitive(False)
+        self._set_status(
+            self.hal_download_label,
+            "Préparation du téléchargement des poids Halogen…",
+            None,
+        )
+
+        def on_progress(snapshot: dict[str, Any]) -> None:
+            GLib.idle_add(self._apply_hal_download_progress, snapshot)
+
+        def worker() -> None:
+            try:
+                result = task.run(progress=on_progress)
+            except Exception as error:
+                result = {
+                    "ok": False,
+                    "cancelled": False,
+                    "errors": [str(error)],
+                    "key": key,
+                    "files_total": 0,
+                    "files_done": 0,
+                    "files_downloaded": 0,
+                    "files_assets": 0,
+                    "files_reused": 0,
+                    "bytes_total": 0,
+                    "bytes_done": 0,
+                    "ready": False,
+                    "missing": [],
+                    "problems": [],
+                }
+            GLib.idle_add(self._finish_hal_download, result)
+
+        threading.Thread(
+            target=worker, daemon=True, name="brlauncher-halogen-download"
+        ).start()
+
+    def _apply_hal_download_progress(self, snapshot: dict[str, Any]) -> bool:
+        if not self._hal_downloading:
+            return False
+        self._hal_download_progress = dict(snapshot)
+        percent = max(0.0, min(100.0, float(snapshot.get("percent") or 0.0)))
+        self.hal_download_progress.set_fraction(percent / 100.0)
+        phase = str(snapshot.get("phase") or "")
+        detail = str(snapshot.get("detail") or "")
+        text = f"{phase} — {percent:.1f}%"
+        if detail:
+            text += f" — {detail}"
+        self._set_status(self.hal_download_label, text, None)
+        return False
+
+    def _on_hal_cancel_download_clicked(self, *_args: Any) -> None:
+        if not self._hal_downloading or self._hal_download_task is None:
+            return
+        self._hal_download_task.cancel()
+        self.hal_cancel_download_btn.set_sensitive(False)
+        self._set_status(
+            self.hal_download_label,
+            "Annulation demandée — fichiers partiels conservés pour reprise…",
+            "warning",
+        )
+
+    def _finish_hal_download(self, result: dict[str, Any]) -> bool:
+        self._hal_downloading = False
+        self._hal_download_task = None
+        result = dict(result or {})
+        self._hal_download_progress = result
+        ok = bool(result.get("ok"))
+        cancelled = bool(result.get("cancelled"))
+        errors = [str(error) for error in (result.get("errors") or [])]
+        downloaded = int(result.get("files_downloaded") or 0)
+        assets = int(result.get("files_assets") or 0)
+        reused = int(result.get("files_reused") or 0)
+        bytes_total = float(result.get("bytes_total") or 0)
+        bytes_done = float(result.get("bytes_done") or 0)
+        if ok:
+            fraction = 1.0
+            message = (
+                f"Téléchargement Halogen terminé : {downloaded} fichier(s) téléchargé(s), "
+                f"{assets} copié(s) depuis les assets locaux, {reused} déjà vérifié(s) — "
+                f"variante {'prête' if result.get('ready') else 'encore incomplète'}."
+            )
+            kind = "success"
+            self._toast("Téléchargement Halogen terminé")
+        elif cancelled:
+            fraction = min(1.0, bytes_done / bytes_total) if bytes_total > 0 else 0.0
+            message = "Téléchargement Halogen annulé — fichiers partiels conservés pour reprise."
+            kind = "warning"
+            self._toast("Téléchargement Halogen annulé")
+        else:
+            fraction = min(1.0, bytes_done / bytes_total) if bytes_total > 0 else 0.0
+            message = "Téléchargement Halogen en échec : " + (
+                " ; ".join(errors) if errors else "erreur inconnue"
+            )
+            kind = "error"
+            self._toast("Téléchargement Halogen en échec")
+        self.hal_download_progress.set_fraction(fraction)
+        self.hal_cancel_download_btn.set_sensitive(False)
+        self.hal_update_check_btn.set_sensitive(True)
+        self.hal_update_apply_btn.set_sensitive(True)
+        self._reload_halogen_rows()
+        self._set_status(self.hal_download_label, message, kind)
+        return False
+
     def _on_hal_check_update_clicked(self, *_args: Any) -> None:
-        if self._busy:
+        if self._busy or self._hal_downloading:
             return
         self._set_busy(True)
         self._set_status(self.hal_update_label, "Vérification des tags de l'image Halogen…", None)
@@ -3415,7 +3768,7 @@ class LauncherApp(Adw.Application):
         self._run_worker(work, done, self.hal_update_label)
 
     def _on_hal_update_clicked(self, *_args: Any) -> None:
-        if self._busy:
+        if self._busy or self._hal_downloading:
             return
         self._set_busy(True)
         self._set_status(self.hal_update_label, "Vérification de la version Halogen…", None)
@@ -3457,7 +3810,7 @@ class LauncherApp(Adw.Application):
         self._run_worker(work, done, self.hal_update_label)
 
     def _do_hal_update(self, *, allow_pull: bool) -> None:
-        if self._busy:
+        if self._busy or self._hal_downloading:
             return
         self._set_busy(True)
         self._set_status(

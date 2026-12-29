@@ -14,6 +14,8 @@ lecture seule.
 """
 from __future__ import annotations
 
+import errno
+import hashlib
 import json
 import math
 import os
@@ -23,13 +25,18 @@ import socket
 import stat as stat_module
 import subprocess
 import tempfile
+import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
+import uuid
 from pathlib import Path
 from typing import Any, Callable
 
 GIB = 1024 ** 3
+HALOGEN_DOWNLOAD_CHUNK = 1024 * 1024
+HALOGEN_DOWNLOAD_ATTEMPTS = 3
 
 WORKSPACE_CONTAINER = "blackriver-halogen-flash"
 WORKSPACE_HALOGEN_PORT = 8731
@@ -109,6 +116,26 @@ def default_halogen_model_dir() -> Path:
     if override:
         return Path(override).expanduser()
     return Path.home() / "BlackRiver-Halogen" / "models"
+
+
+def halogen_assets_dir() -> Path:
+    """Dossier des assets locaux épinglés du catalogue Halogen."""
+    override = os.environ.get("BRLAUNCHER_HALOGEN_ASSETS_DIR", "").strip()
+    if override:
+        return Path(override).expanduser()
+    return launcher_dir() / "assets" / "halogen-assets"
+
+
+def format_bytes(value: Any) -> str:
+    try:
+        amount = float(value)
+    except (TypeError, ValueError):
+        return "?"
+    for unit in ("o", "Kio", "Mio", "Gio", "Tio"):
+        if abs(amount) < 1024.0 or unit == "Tio":
+            return f"{amount:.1f} {unit}" if unit != "o" else f"{int(amount)} o"
+        amount /= 1024.0
+    return f"{amount:.1f} Tio"
 
 
 def default_config() -> dict[str, Any]:
@@ -427,12 +454,44 @@ def halogen_model_id(key: str) -> str:
     return f"halogen-{key}"
 
 
+def halogen_variant_launchability(variant: dict[str, Any]) -> tuple[bool, str]:
+    """Indique si une variante est lançable, avec le motif de refus sinon.
+
+    Une entrée de catalogue peut documenter des poids sans programme Loom
+    compatible (`launchable: false`, `unavailableReason`) : elle reste visible
+    mais n'est jamais planifiée ni lancée.
+    """
+    if variant.get("launchable") is False:
+        reason = str(
+            variant.get("unavailableReason")
+            or "variante marquée non lançable dans le catalogue"
+        )
+        return False, reason
+    return True, ""
+
+
+def halogen_download_support(variant: dict[str, Any]) -> tuple[bool, str]:
+    """Indique si le téléchargeur peut planifier les fichiers de la variante."""
+    launchable, reason = halogen_variant_launchability(variant)
+    if not launchable:
+        return False, reason
+    bundle_files = variant.get("bundleFiles")
+    if not variant.get("bundle") or not isinstance(bundle_files, list) or not bundle_files:
+        return (
+            False,
+            "aucun bundleFiles épinglé dans le catalogue pour cette variante historique "
+            "(téléchargement non supporté)",
+        )
+    return True, ""
+
+
 def halogen_weight_status(key: str, catalog: dict[str, Any] | None = None, model_dir: Path | None = None) -> dict[str, Any]:
     catalog = catalog or load_catalog()
     variants = catalog["variants"]
     if key not in variants:
         raise LauncherError(f"Variante Halogen inconnue : {key}")
     variant = variants[key]
+    launchable, unavailable_reason = halogen_variant_launchability(variant)
     plan = catalog["flash_plan"]
     model_dir = model_dir or default_halogen_model_dir()
     draft = variant.get("draft_default") if isinstance(variant.get("draft_default"), dict) else {}
@@ -524,14 +583,1296 @@ def halogen_weight_status(key: str, catalog: dict[str, Any] | None = None, model
     mtp = True if variant.get("bundle") else (bool(_file_bytes(model_dir / plan["mtp"])) if plan.get("mtp") else None)
     quality = bool(_file_bytes(model_dir / plan["quality"])) if plan.get("quality") else None
 
-    return {
+    status = {
         "ready": len(missing) == 0,
         "missing": missing,
         "problems": problems,
         "vision": bool(vision),
         "mtp": mtp,
         "quality": quality,
+        "launchable": launchable,
     }
+    if not launchable:
+        if unavailable_reason and unavailable_reason not in status["problems"]:
+            status["problems"].append(unavailable_reason)
+        status["ready"] = False
+        status["unavailable_reason"] = unavailable_reason
+    return status
+
+
+# ---------------------------------------------------------------------------
+# Halogen : téléchargement explicite des poids (reprise + vérification)
+# ---------------------------------------------------------------------------
+
+class _HalogenDownloadCancelled(RuntimeError):
+    """Annulation coopérative d'un téléchargement Halogen."""
+
+
+class _HalogenRetryableError(RuntimeError):
+    """Échec réseau transitoire pouvant être repris via Range."""
+
+
+def _safe_relative_path(value: Any, *, label: str) -> str:
+    text = str(value or "")
+    if not text or text.startswith("/") or "\\" in text or "\x00" in text:
+        raise LauncherError(f"Chemin {label} invalide : {value!r}")
+    if any(part in ("", ".", "..") for part in text.split("/")):
+        raise LauncherError(f"Chemin {label} invalide : {value!r}")
+    return text
+
+
+def _valid_sha256(value: Any) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def _bundle_file_contract(file_entry: Any, variant: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(file_entry, dict):
+        raise LauncherError("Entrée bundleFiles invalide (objet attendu)")
+    name = _safe_relative_path(file_entry.get("name"), label="de fichier")
+    raw_size = file_entry.get("size")
+    if isinstance(raw_size, bool) or not isinstance(raw_size, int) or raw_size <= 0:
+        raise LauncherError(f"Taille invalide pour {name}: {raw_size!r}")
+    size = raw_size
+    sha256 = file_entry.get("sha256")
+    if not _valid_sha256(sha256):
+        raise LauncherError(f"SHA-256 invalide pour {name}: {sha256!r}")
+    directory = _safe_relative_path(variant.get("directory"), label="de dossier")
+    return {"name": name, "size": size, "sha256": str(sha256), "directory": directory}
+
+
+def _quote_url_path(path: str) -> str:
+    return "/".join(urllib.parse.quote(segment, safe="") for segment in path.split("/"))
+
+
+def halogen_bundle_source(file_entry: dict[str, Any], variant: dict[str, Any]) -> dict[str, Any]:
+    """Résout la source épinglée d'un fichier de bundle (url, asset ou HF).
+
+    Les mêmes règles que Workspace s'appliquent : URL HTTPS sans identifiants,
+    asset local au nom sûr, ou fallback Hugging Face sur une révision SHA
+    complète de 40 caractères hexadécimaux (jamais une branche mobile).
+    """
+    name = str(file_entry.get("name") or "")
+    if "url" in file_entry and "asset" in file_entry:
+        raise LauncherError(f"Le fichier bundle déclare à la fois url et asset : {name}")
+    if "url" in file_entry:
+        url = file_entry.get("url")
+        if not isinstance(url, str) or not url or any(ch.isspace() for ch in url):
+            raise LauncherError(f"URL de fichier bundle invalide : {name}")
+        try:
+            parsed = urllib.parse.urlsplit(url)
+        except ValueError as error:
+            raise LauncherError(f"URL de fichier bundle invalide : {name}") from error
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+        ):
+            raise LauncherError(
+                f"L'URL du fichier bundle doit utiliser HTTPS sans identifiants : {name}"
+            )
+        if parsed.hostname.lower() == "raw.githubusercontent.com":
+            segments = [part for part in parsed.path.split("/") if part]
+            if len(segments) < 4 or not re.fullmatch(r"[0-9a-f]{40}", segments[2]):
+                raise LauncherError(
+                    "L'URL raw GitHub du fichier bundle doit être épinglée à un commit "
+                    f"(SHA 40 hexadécimal) : {name}"
+                )
+        return {"source": "url", "url": url, "asset": None}
+    if "asset" in file_entry:
+        asset_name = file_entry.get("asset")
+        if not isinstance(asset_name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", asset_name):
+            raise LauncherError(f"Nom d'asset invalide pour le fichier bundle : {name}")
+        return {
+            "source": "asset",
+            "url": f"asset:assets/halogen-assets/{asset_name}",
+            "asset": halogen_assets_dir() / asset_name,
+        }
+    repository = str(file_entry.get("repository") or variant.get("repository") or "").strip()
+    revision = str(file_entry.get("revision") or variant.get("revision") or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
+        raise LauncherError(f"Dépôt Hugging Face invalide ou absent pour le fichier bundle : {name}")
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise LauncherError(
+            f"Révision Hugging Face non épinglée (SHA 40 hex attendu) pour le fichier bundle : {name}"
+        )
+    url = (
+        f"https://huggingface.co/{repository}/resolve/{revision}/"
+        f"{_quote_url_path(name)}"
+    )
+    return {"source": "huggingface", "url": url, "asset": None}
+
+
+def _halogen_download_identity(url: str, size: int, sha256: str) -> str:
+    return json.dumps(
+        {"url": url, "size": int(size), "sha256": sha256},
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+
+
+def _write_text_atomic(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp-" + uuid.uuid4().hex[:8])
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except OSError:
+            pass
+
+
+def _write_bundle_receipt(path: Path, file_entry: dict[str, Any], url: str) -> None:
+    info = path.stat()
+    identity = _halogen_download_identity(
+        url, int(file_entry["size"]), str(file_entry["sha256"])
+    )
+    receipt = {
+        "identity": identity,
+        "size": int(info.st_size),
+        "mtimeMs": info.st_mtime * 1000.0,
+    }
+    _write_text_atomic(
+        Path(str(path) + ".verified.json"),
+        json.dumps(receipt, separators=(",", ":"), ensure_ascii=False),
+    )
+
+
+def _read_bundle_receipt(path: Path) -> tuple[str, dict[str, Any] | None, dict[str, Any] | None]:
+    receipt_path = Path(str(path) + ".verified.json")
+    try:
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    except Exception:
+        return "absent", None, None
+    if not isinstance(receipt, dict):
+        return "invalid", None, None
+    identity = receipt.get("identity")
+    if isinstance(identity, str):
+        try:
+            identity = json.loads(identity)
+        except Exception:
+            return "invalid", None, receipt
+    if not isinstance(identity, dict):
+        return "invalid", None, receipt
+    return "ok", identity, receipt
+
+
+def _local_bundle_file_matches(
+    path: Path,
+    file_entry: dict[str, Any],
+    *,
+    cancel: threading.Event | None = None,
+    checked: dict[tuple[Any, ...], str] | None = None,
+    on_check: Callable[[int, int], None] | None = None,
+) -> bool:
+    """Vérifie un candidat local (reçu rapide, sinon SHA-256 des octets)."""
+    try:
+        before = path.stat()
+    except OSError:
+        return False
+    if not stat_module.S_ISREG(before.st_mode) or before.st_size != int(file_entry["size"]):
+        return False
+    state, identity, receipt = _read_bundle_receipt(path)
+    if state == "ok" and identity is not None and receipt is not None:
+        if (
+            receipt.get("size") == before.st_size
+            and isinstance(receipt.get("mtimeMs"), (int, float))
+            and abs(float(receipt["mtimeMs"]) - before.st_mtime * 1000.0) <= 0.5
+            and identity.get("size") == file_entry["size"]
+            and _valid_sha256(identity.get("sha256"))
+        ):
+            return identity.get("sha256") == file_entry["sha256"]
+    key = (
+        before.st_dev,
+        before.st_ino,
+        before.st_size,
+        before.st_mtime_ns,
+        before.st_ctime_ns,
+    )
+    if checked is not None and key in checked:
+        return checked[key] == file_entry["sha256"]
+    digest = hashlib.sha256()
+    processed = 0
+    if on_check is not None:
+        on_check(0, before.st_size)
+    try:
+        with path.open("rb") as handle:
+            while True:
+                if cancel is not None and cancel.is_set():
+                    raise _HalogenDownloadCancelled()
+                chunk = handle.read(HALOGEN_DOWNLOAD_CHUNK)
+                if not chunk:
+                    break
+                digest.update(chunk)
+                processed += len(chunk)
+                if on_check is not None:
+                    on_check(processed, before.st_size)
+    except _HalogenDownloadCancelled:
+        raise
+    except OSError:
+        return False
+    if cancel is not None and cancel.is_set():
+        raise _HalogenDownloadCancelled()
+    try:
+        after = path.stat()
+    except OSError:
+        return False
+    if (
+        before.st_dev != after.st_dev
+        or before.st_ino != after.st_ino
+        or before.st_size != after.st_size
+        or before.st_mtime_ns != after.st_mtime_ns
+        or before.st_ctime_ns != after.st_ctime_ns
+    ):
+        raise LauncherError(
+            "Le fichier local a changé pendant sa vérification ; réessayez une fois "
+            f"l'écriture terminée : {path}"
+        )
+    sha = digest.hexdigest()
+    if checked is not None:
+        checked[key] = sha
+    return sha == file_entry["sha256"]
+
+
+def _bundle_candidates(
+    model_dir: Path,
+    variant: dict[str, Any],
+    file_entry: dict[str, Any],
+    directory: str,
+    catalog: dict[str, Any] | None,
+) -> list[Path]:
+    name = str(file_entry["name"])
+    sha256 = str(file_entry["sha256"])
+    size = int(file_entry["size"])
+    target = model_dir / directory / name
+    candidates: list[Path] = []
+
+    def add(path: Path) -> None:
+        if path == target or path in candidates:
+            return
+        try:
+            info = path.stat()
+        except OSError:
+            return
+        if stat_module.S_ISREG(info.st_mode) and info.st_size == size:
+            candidates.append(path)
+
+    add(model_dir / name)
+    variants = (catalog or {}).get("variants") or {}
+    for other in variants.values():
+        if not isinstance(other, dict) or not other.get("bundle"):
+            continue
+        other_dir = str(other.get("directory") or "")
+        if not other_dir or other_dir == directory:
+            continue
+        for other_file in other.get("bundleFiles") or []:
+            if (
+                isinstance(other_file, dict)
+                and other_file.get("name") == name
+                and other_file.get("sha256") == sha256
+                and int(other_file.get("size") or 0) == size
+            ):
+                add(model_dir / other_dir / name)
+                break
+    presets_dir = model_dir / "presets"
+    try:
+        entries = sorted(presets_dir.iterdir(), key=lambda item: item.name)
+    except OSError:
+        entries = []
+    for entry in entries:
+        try:
+            if entry.is_dir():
+                add(entry / name)
+        except OSError:
+            continue
+    return candidates
+
+
+def halogen_download_plan(
+    key: str,
+    catalog: dict[str, Any] | None = None,
+    model_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Planifie le téléchargement des poids d'une variante (lecture seule).
+
+    Ne contacte aucun serveur et n'écrit rien : inspecte le catalogue épinglé,
+    les fichiers déjà présents/vérifiés et les candidats locaux réutilisables.
+    """
+    catalog = catalog or load_catalog()
+    variants = catalog.get("variants") or {}
+    if key not in variants or not isinstance(variants[key], dict):
+        raise LauncherError(f"Variante Halogen inconnue : {key}")
+    variant = variants[key]
+    supported, support_reason = halogen_download_support(variant)
+    if not supported:
+        raise LauncherError(f"Téléchargement des poids indisponible pour {key} : {support_reason}")
+    directory = _safe_relative_path(variant.get("directory"), label="de dossier")
+    bundle_files = variant.get("bundleFiles")
+    if not isinstance(bundle_files, list) or not bundle_files:
+        raise LauncherError(f"Aucun bundleFiles épinglé pour la variante {key}")
+    model_dir = model_dir or default_halogen_model_dir()
+    entries: list[dict[str, Any]] = []
+    problems: list[str] = []
+    seen: set[str] = set()
+    for raw in bundle_files:
+        contract = _bundle_file_contract(raw, variant)
+        name = contract["name"]
+        size = contract["size"]
+        sha256 = contract["sha256"]
+        rel = f"{directory}/{name}"
+        if rel in seen:
+            raise LauncherError(f"Fichier bundle en double dans {key} : {rel}")
+        seen.add(rel)
+        source = halogen_bundle_source(raw, variant)
+        url = source["url"]
+        identity = _halogen_download_identity(url, size, sha256)
+        target = model_dir / directory / name
+        state = "missing"
+        problem = ""
+        candidate: str | None = None
+        candidates: list[str] = []
+        try:
+            info = target.lstat()
+        except OSError:
+            info = None
+        if info is not None:
+            if not stat_module.S_ISREG(info.st_mode):
+                state = "conflict"
+                problem = f"{rel} existe mais n'est pas un fichier régulier ; il est préservé."
+            elif info.st_size != size:
+                state = "conflict"
+                problem = (
+                    f"{rel} fait {info.st_size} octets ; ce package épinglé exige {size}. "
+                    "Le fichier existant est préservé."
+                )
+            else:
+                receipt_state, receipt_identity, _receipt = _read_bundle_receipt(target)
+                receipt_sha = (
+                    receipt_identity.get("sha256")
+                    if receipt_state == "ok" and isinstance(receipt_identity, dict)
+                    else None
+                )
+                if receipt_sha and receipt_sha != sha256:
+                    state = "conflict"
+                    problem = (
+                        f"{rel} appartient à une autre révision ; ce package exige sha256 "
+                        f"{sha256}. Le fichier existant est préservé."
+                    )
+                elif _verified_bundle_file(target, raw):
+                    state = "verified"
+                else:
+                    state = "present_unverified"
+        else:
+            candidate_paths = _bundle_candidates(model_dir, variant, raw, directory, catalog)
+            verified_candidates = [
+                path for path in candidate_paths if _verified_bundle_file(path, raw)
+            ]
+            if verified_candidates:
+                state = "local_reuse"
+                candidate = str(verified_candidates[0])
+            elif candidate_paths:
+                state = "local_check"
+                candidates = [str(path) for path in candidate_paths]
+        if problem:
+            problems.append(problem)
+        entries.append(
+            {
+                "name": name,
+                "rel": rel,
+                "target": str(target),
+                "size": size,
+                "sha256": sha256,
+                "optional": bool(raw.get("optional")) if isinstance(raw, dict) else False,
+                "source": source["source"],
+                "url": url,
+                "asset": str(source["asset"]) if source.get("asset") is not None else None,
+                "identity": identity,
+                "state": state,
+                "candidate": candidate,
+                "candidates": candidates,
+                "problem": problem,
+            }
+        )
+    ready_states = ("verified", "local_reuse")
+    pending = [entry for entry in entries if entry["state"] not in ready_states]
+    ready_entries = [entry for entry in entries if entry["state"] in ready_states]
+    missing_required = [
+        entry["rel"]
+        for entry in entries
+        if entry["state"] not in ready_states and not entry["optional"]
+    ]
+    return {
+        "key": key,
+        "label": variant.get("label") or key,
+        "model_dir": str(model_dir),
+        "directory": directory,
+        "supported": True,
+        "files_total": len(entries),
+        "bytes_total": sum(int(entry["size"]) for entry in entries),
+        "files_ready": len(ready_entries),
+        "bytes_ready": sum(int(entry["size"]) for entry in ready_entries),
+        "files_pending": len(pending),
+        "bytes_pending": sum(int(entry["size"]) for entry in pending),
+        "files_download": sum(
+            1 for entry in entries if entry["state"] in ("missing", "local_check")
+        ),
+        "bytes_download": sum(
+            int(entry["size"])
+            for entry in entries
+            if entry["state"] in ("missing", "local_check")
+        ),
+        "files_verify": sum(
+            1 for entry in entries if entry["state"] == "present_unverified"
+        ),
+        "bytes_verify": sum(
+            int(entry["size"])
+            for entry in entries
+            if entry["state"] == "present_unverified"
+        ),
+        "missing": [entry["rel"] for entry in pending],
+        "missing_required": missing_required,
+        "problems": problems,
+        "ready": not missing_required,
+        "complete": not pending and not problems,
+        "entries": entries,
+    }
+
+
+def _default_open_url(url: str, headers: dict[str, str], timeout: float) -> Any:
+    return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout)
+
+
+def _response_status(response: Any) -> int:
+    status = getattr(response, "status", None)
+    if status is None:
+        getcode = getattr(response, "getcode", None)
+        status = getcode() if callable(getcode) else 200
+    try:
+        return int(status)
+    except (TypeError, ValueError):
+        return 200
+
+
+def _header_value(headers: Any, name: str) -> str:
+    if headers is None:
+        return ""
+    value: Any = None
+    try:
+        value = headers.get(name)
+        if value is None:
+            lower = name.lower()
+            for key in headers.keys():
+                if str(key).lower() == lower:
+                    value = headers.get(key)
+                    break
+    except Exception:
+        value = None
+    return "" if value is None else str(value)
+
+
+class HalogenDownloadTask:
+    """Télécharge explicitement les poids Halogen manquants (jamais automatique).
+
+    - Sources par fichier : URL HTTPS épinglée, asset local vérifié ou fallback
+      Hugging Face sur une révision SHA complète.
+    - Reprise via `<fichier>.partial` + `<fichier>.partial.json` (identité
+      URL/taille/sha256) et en-tête HTTP Range.
+    - Vérification taille + SHA-256 avant publication atomique et écriture du
+      reçu `.verified.json` compatible avec `_verified_bundle_file`.
+    - Réutilisation locale : fichier déjà vérifié, fichier existant de même
+      taille revérifié par SHA-256, ou candidat identique lié par hardlink.
+    - Un fichier en conflit n'est jamais écrasé ni supprimé.
+    - Sans `allow_download=True`, `run()` refuse avant toute écriture ou requête.
+    """
+
+    def __init__(
+        self,
+        key: str,
+        cfg: dict[str, Any] | None = None,
+        catalog: dict[str, Any] | None = None,
+        model_dir: Path | None = None,
+        *,
+        allow_download: bool = False,
+        open_url: Callable[[str, dict[str, str], float], Any] | None = None,
+        cancel_event: threading.Event | None = None,
+        chunk_size: int = HALOGEN_DOWNLOAD_CHUNK,
+        timeout: float = 60.0,
+        max_attempts: int = HALOGEN_DOWNLOAD_ATTEMPTS,
+    ) -> None:
+        self.key = str(key)
+        self.cfg = cfg or {}
+        self.catalog = catalog or load_catalog()
+        self.model_dir = model_dir or default_halogen_model_dir()
+        self.allow_download = bool(allow_download)
+        self._open_url = open_url or _default_open_url
+        self._cancel = cancel_event or threading.Event()
+        self.chunk_size = max(1, int(chunk_size))
+        self.timeout = float(timeout)
+        self.max_attempts = max(1, int(max_attempts))
+        self._lock = threading.Lock()
+        self._checked_content: dict[tuple[Any, ...], str] = {}
+        self.plan: dict[str, Any] | None = None
+        self._status: dict[str, Any] = {
+            "running": True,
+            "phase": "preparing",
+            "detail": "Préparation du téléchargement des poids Halogen…",
+            "key": self.key,
+            "label": self.key,
+            "files_total": 0,
+            "files_done": 0,
+            "files_downloaded": 0,
+            "files_assets": 0,
+            "files_reused": 0,
+            "bytes_total": 0,
+            "bytes_done": 0,
+            "percent": 0.0,
+            "current_file": "",
+            "cancelled": False,
+            "errors": [],
+            "result": None,
+        }
+
+    # -- état ---------------------------------------------------------------
+    def snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            return json.loads(json.dumps(self._status, ensure_ascii=False))
+
+    def _set_status(self, **changes: Any) -> dict[str, Any]:
+        with self._lock:
+            self._status.update(changes)
+            return json.loads(json.dumps(self._status, ensure_ascii=False))
+
+    def _report(
+        self,
+        progress: Callable[[dict[str, Any]], None] | None,
+        **changes: Any,
+    ) -> dict[str, Any]:
+        state = self._set_status(**changes)
+        if progress is not None:
+            try:
+                progress(state)
+            except Exception:
+                pass
+        return state
+
+    def cancel(self) -> None:
+        self._cancel.set()
+        with self._lock:
+            if self._status.get("running"):
+                self._status["detail"] = "Annulation demandée — fichiers partiels conservés…"
+
+    def _check_cancel(self) -> None:
+        if self._cancel.is_set():
+            raise _HalogenDownloadCancelled()
+
+    # -- opérations fichier -------------------------------------------------
+    def _sha256_file(self, path: Path, on_progress: Callable[[int, int], None] | None = None) -> str:
+        digest = hashlib.sha256()
+        total = _file_bytes(path)
+        processed = 0
+        try:
+            with path.open("rb") as handle:
+                while True:
+                    self._check_cancel()
+                    chunk = handle.read(self.chunk_size)
+                    if not chunk:
+                        break
+                    digest.update(chunk)
+                    processed += len(chunk)
+                    if on_progress is not None:
+                        on_progress(processed, total)
+        except _HalogenDownloadCancelled:
+            raise
+        except OSError as error:
+            raise LauncherError(f"Lecture impossible de {path} : {error}") from error
+        return digest.hexdigest()
+
+    def _verify_existing_target(
+        self,
+        target: Path,
+        raw: dict[str, Any],
+        entry: dict[str, Any],
+        progress: Callable[[dict[str, Any]], None] | None,
+        *,
+        completed_base: int,
+        total_bytes: int,
+    ) -> None:
+        try:
+            info = target.stat()
+        except OSError as error:
+            raise LauncherError(f"Fichier existant illisible : {entry['rel']}") from error
+        if not stat_module.S_ISREG(info.st_mode):
+            raise LauncherError(f"{entry['rel']} n'est pas un fichier régulier ; il est préservé.")
+        if info.st_size != int(entry["size"]):
+            raise LauncherError(
+                f"{entry['rel']} fait {info.st_size} octets ; ce package épinglé exige "
+                f"{entry['size']}. Le fichier existant est préservé."
+            )
+        if _verified_bundle_file(target, raw):
+            return
+        self._report(
+            progress,
+            phase="verifying",
+            current_file=entry["rel"],
+            detail=f"Vérification SHA-256 de {entry['rel']}…",
+        )
+        last_report = [0.0]
+
+        def on_check(checked: int, total: int) -> None:
+            now = time.monotonic()
+            if now - last_report[0] >= 0.5:
+                last_report[0] = now
+                self._report(
+                    progress,
+                    phase="verifying",
+                    current_file=entry["rel"],
+                    detail=(
+                        f"Vérification SHA-256 de {entry['rel']} — "
+                        f"{format_bytes(checked)} / {format_bytes(total)}"
+                    ),
+                )
+
+        if self._sha256_file(target, on_check) != entry["sha256"]:
+            raise LauncherError(
+                f"{entry['rel']} ne correspond pas au SHA-256 épinglé ; le fichier existant est préservé."
+            )
+        _write_bundle_receipt(target, raw, str(entry["url"]))
+
+    def _try_link_candidate(self, candidate: Path, target: Path) -> None:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.link(candidate, target)
+        except FileExistsError:
+            raise
+        except OSError as error:
+            if getattr(error, "errno", None) in (errno.EXDEV, errno.EPERM, errno.EACCES):
+                raise LauncherError(
+                    "Un fichier local correspondant existe mais ne peut pas être lié "
+                    f"(hardlink) : {error}. Conservez la bibliothèque et le preset sur le "
+                    "même système de fichiers ; aucun téléchargement en double n'a été lancé."
+                ) from error
+            raise LauncherError(
+                f"Réutilisation locale impossible pour {target.name} : {error}"
+            ) from error
+
+    def _install_asset(
+        self,
+        entry: dict[str, Any],
+        raw: dict[str, Any],
+    ) -> str:
+        asset_value = entry.get("asset")
+        if not asset_value:
+            raise LauncherError(f"Asset local introuvable pour {entry['rel']}")
+        asset_path = Path(str(asset_value))
+        try:
+            data = asset_path.read_bytes()
+        except OSError as error:
+            raise LauncherError(
+                f"Asset local indisponible pour {entry['rel']} ({asset_path}) : {error}"
+            ) from error
+        if len(data) != int(entry["size"]):
+            raise LauncherError(
+                f"Asset local {asset_path.name} : taille {len(data)} au lieu de "
+                f"{entry['size']} ; fichier préservé."
+            )
+        if hashlib.sha256(data).hexdigest() != entry["sha256"]:
+            raise LauncherError(
+                f"Asset local {asset_path.name} : SHA-256 incorrect ; fichier préservé."
+            )
+        target = Path(entry["target"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        created = False
+        try:
+            with target.open("xb") as handle:
+                created = True
+                handle.write(data)
+                handle.flush()
+                try:
+                    os.fsync(handle.fileno())
+                except OSError:
+                    pass
+        except FileExistsError:
+            return "existing"
+        except Exception:
+            if created:
+                try:
+                    target.unlink()
+                except OSError:
+                    pass
+            raise
+        _write_bundle_receipt(target, raw, str(entry["url"]))
+        return "asset"
+
+    def _stream_to_partial(
+        self,
+        entry: dict[str, Any],
+        partial: Path,
+        progress: Callable[[dict[str, Any]], None] | None,
+        *,
+        completed_base: int,
+        total_bytes: int,
+    ) -> None:
+        size = int(entry["size"])
+        url = str(entry["url"])
+        existing = partial.stat().st_size if partial.exists() else 0
+        if existing > size:
+            raise LauncherError(
+                f"Le fichier partiel {entry['rel']} dépasse la taille attendue "
+                f"({existing} > {size}) ; il est conservé."
+            )
+        if existing == size:
+            return
+        headers = {
+            "User-Agent": "BlackRiver-Launcher/1.0",
+            "Accept": "*/*",
+            "Accept-Encoding": "identity",
+        }
+        if existing > 0:
+            headers["Range"] = f"bytes={existing}-"
+        self._report(
+            progress,
+            phase="downloading",
+            current_file=entry["rel"],
+            bytes_done=min(completed_base + existing, total_bytes),
+            percent=(
+                round(min(100.0, 100.0 * (completed_base + existing) / total_bytes), 1)
+                if total_bytes > 0
+                else 0.0
+            ),
+            detail=(
+                f"{entry['rel']} — reprise à {format_bytes(existing)} / {format_bytes(size)}"
+                if existing > 0
+                else f"{entry['rel']} — téléchargement ({format_bytes(size)})…"
+            ),
+        )
+        response: Any = None
+        try:
+            try:
+                response = self._open_url(url, headers, self.timeout)
+            except urllib.error.HTTPError:
+                raise
+            status = _response_status(response)
+            if status not in (200, 206):
+                raise LauncherError(f"Réponse HTTP {status} pour {entry['rel']}.")
+            if existing > 0 and status == 200:
+                raise LauncherError(
+                    f"Le serveur n'a pas honoré la reprise pour {entry['rel']} ; le fichier "
+                    "partiel existant est conservé. Réessayez plus tard."
+                )
+            if status == 206:
+                content_range = _header_value(
+                    getattr(response, "headers", None), "Content-Range"
+                )
+                match = re.match(r"^bytes (\d+)-(\d+)/(\d+)$", content_range.strip())
+                if not match:
+                    raise LauncherError(
+                        f"Réponse de plage HTTP invalide pour {entry['rel']} ; le fichier partiel est conservé."
+                    )
+                start, end, total = (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+                if start != existing or end < start or end >= size or total != size:
+                    raise LauncherError(
+                        f"Réponse de plage HTTP incohérente pour {entry['rel']} ; le fichier partiel est conservé."
+                    )
+                mode = "ab" if existing > 0 else "wb"
+                received = existing
+            else:
+                mode = "wb"
+                received = 0
+            partial.parent.mkdir(parents=True, exist_ok=True)
+            with partial.open(mode) as output:
+                while True:
+                    self._check_cancel()
+                    chunk = response.read(self.chunk_size)
+                    if not chunk:
+                        break
+                    self._check_cancel()
+                    output.write(chunk)
+                    received += len(chunk)
+                    if received > size:
+                        output.flush()
+                        raise LauncherError(
+                            f"Le serveur a envoyé plus d'octets que prévu pour {entry['rel']} ; "
+                            "le fichier partiel est conservé."
+                        )
+                    output.flush()
+                    done = min(completed_base + received, total_bytes)
+                    percent = (100.0 * done / total_bytes) if total_bytes > 0 else 0.0
+                    self._report(
+                        progress,
+                        phase="downloading",
+                        current_file=entry["rel"],
+                        bytes_done=done,
+                        percent=round(max(0.0, min(100.0, percent)), 1),
+                        detail=(
+                            f"{entry['rel']} — {format_bytes(received)} / {format_bytes(size)}"
+                        ),
+                    )
+            if received != size:
+                raise _HalogenRetryableError(
+                    f"Téléchargement incomplet pour {entry['rel']} "
+                    f"({received} / {size} octets) ; reprise possible."
+                )
+        finally:
+            if response is not None:
+                close = getattr(response, "close", None)
+                if callable(close):
+                    try:
+                        close()
+                    except Exception:
+                        pass
+
+    def _download_network(
+        self,
+        entry: dict[str, Any],
+        raw: dict[str, Any],
+        progress: Callable[[dict[str, Any]], None] | None,
+        *,
+        completed_base: int,
+        total_bytes: int,
+    ) -> None:
+        target = Path(entry["target"])
+        size = int(entry["size"])
+        sha256 = str(entry["sha256"])
+        identity = str(entry["identity"])
+        target.parent.mkdir(parents=True, exist_ok=True)
+        partial = target.with_name(target.name + ".partial")
+        meta = target.with_name(target.name + ".partial.json")
+        if partial.exists():
+            try:
+                previous = meta.read_text(encoding="utf-8")
+            except OSError:
+                previous = ""
+            if previous != identity:
+                raise LauncherError(
+                    f"Le fichier partiel {entry['rel']} appartient à une autre révision ; "
+                    "il est conservé."
+                )
+        else:
+            _write_text_atomic(meta, identity)
+        last_error: Exception | None = None
+        for attempt in range(1, self.max_attempts + 1):
+            self._check_cancel()
+            try:
+                self._stream_to_partial(
+                    entry,
+                    partial,
+                    progress,
+                    completed_base=completed_base,
+                    total_bytes=total_bytes,
+                )
+                last_error = None
+                break
+            except _HalogenDownloadCancelled:
+                raise
+            except urllib.error.HTTPError as error:
+                try:
+                    error.close()
+                except Exception:
+                    pass
+                code = int(getattr(error, "code", 0) or 0)
+                last_error = LauncherError(
+                    f"Réponse HTTP {code} pour {entry['rel']}."
+                )
+                if code in (400, 401, 403, 404, 410, 416):
+                    break
+            except LauncherError:
+                raise
+            except _HalogenRetryableError as error:
+                last_error = error
+            except Exception as error:
+                last_error = error
+            if attempt < self.max_attempts:
+                self._report(
+                    progress,
+                    phase="reconnecting",
+                    current_file=entry["rel"],
+                    detail=(
+                        f"Reprise de {entry['rel']} après erreur "
+                        f"({getattr(last_error, 'message', None) or last_error})…"
+                    ),
+                )
+                if self._cancel.wait(min(0.2 * attempt, 0.5)):
+                    raise _HalogenDownloadCancelled()
+        if last_error is not None:
+            if isinstance(last_error, LauncherError):
+                raise last_error
+            raise LauncherError(
+                f"Téléchargement de {entry['rel']} impossible après "
+                f"{self.max_attempts} tentative(s) : {last_error}"
+            )
+        actual_size = partial.stat().st_size if partial.exists() else -1
+        if actual_size != size:
+            raise LauncherError(
+                f"Téléchargement incomplet pour {entry['rel']} "
+                f"({actual_size} / {size} octets) ; le fichier partiel est conservé."
+            )
+        self._report(
+            progress,
+            phase="verifying",
+            current_file=entry["rel"],
+            detail=f"Vérification SHA-256 de {entry['rel']}…",
+        )
+        last_report = [0.0]
+
+        def on_check(checked: int, total: int) -> None:
+            now = time.monotonic()
+            if now - last_report[0] >= 0.5:
+                last_report[0] = now
+                self._report(
+                    progress,
+                    phase="verifying",
+                    current_file=entry["rel"],
+                    detail=(
+                        f"Vérification SHA-256 de {entry['rel']} — "
+                        f"{format_bytes(checked)} / {format_bytes(total)}"
+                    ),
+                )
+
+        if self._sha256_file(partial, on_check) != sha256:
+            raise LauncherError(
+                f"SHA-256 incorrect pour {entry['rel']} ; le fichier partiel est conservé "
+                "pour inspection."
+            )
+        if target.exists():
+            raise LauncherError(
+                f"Le fichier {entry['rel']} est apparu pendant le téléchargement ; "
+                "le fichier existant et le partiel sont conservés."
+            )
+        os.replace(partial, target)
+        _write_bundle_receipt(target, raw, str(entry["url"]))
+        try:
+            meta.unlink()
+        except OSError:
+            pass
+
+    # -- exécution ----------------------------------------------------------
+    def run(self, progress: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
+        if not self.allow_download:
+            raise LauncherError(
+                "Téléchargement des poids Halogen refusé : accord explicite requis "
+                "(dialogue de confirmation dans l'interface ou --yes en CLI)."
+            )
+        files_downloaded = 0
+        files_assets = 0
+        files_reused = 0
+        files_done = 0
+        bytes_done = 0
+        errors: list[str] = []
+        error_code = ""
+        cancelled = False
+        work_entries: list[dict[str, Any]] = []
+        pending: list[dict[str, Any]] = []
+        total_bytes = 0
+        plan: dict[str, Any] | None = None
+        try:
+            plan = halogen_download_plan(self.key, self.catalog, self.model_dir)
+            self.plan = plan
+            label = str(plan.get("label") or self.key)
+            if plan["problems"]:
+                raise LauncherError(
+                    "Téléchargement refusé, fichiers existants préservés :\n  - "
+                    + "\n  - ".join(plan["problems"])
+                )
+            variant = self.catalog["variants"][self.key]
+            raw_by_rel = {
+                f"{variant.get('directory')}/{item.get('name')}": item
+                for item in variant.get("bundleFiles") or []
+                if isinstance(item, dict)
+            }
+            entries = list(plan.get("entries") or [])
+            already = [entry for entry in entries if entry["state"] == "verified"]
+            files_reused = len(already)
+            work_entries = [entry for entry in entries if entry["state"] != "verified"]
+            total_bytes = sum(int(entry["size"]) for entry in work_entries)
+            self._report(
+                progress,
+                running=True,
+                phase="preparing",
+                key=self.key,
+                label=label,
+                files_total=len(work_entries),
+                files_done=0,
+                files_downloaded=0,
+                files_assets=0,
+                files_reused=files_reused,
+                bytes_total=total_bytes,
+                bytes_done=0,
+                percent=0.0,
+                current_file="",
+                cancelled=False,
+                errors=[],
+                detail=(
+                    f"{len(work_entries)} fichier(s) à télécharger/vérifier "
+                    f"({format_bytes(total_bytes)}), {len(already)} déjà vérifié(s)."
+                    if work_entries
+                    else "Aucun fichier manquant : rien à télécharger (fichiers déjà vérifiés sur disque)."
+                ),
+            )
+
+            def check_callback(entry: dict[str, Any]):
+                last = [0.0]
+
+                def on_check(checked: int, total: int) -> None:
+                    now = time.monotonic()
+                    if now - last[0] >= 0.5:
+                        last[0] = now
+                        self._report(
+                            progress,
+                            phase="checking",
+                            current_file=entry["rel"],
+                            detail=(
+                                f"Vérification locale de {entry['rel']} — "
+                                f"{format_bytes(checked)} / {format_bytes(total)}"
+                            ),
+                        )
+
+                return on_check
+
+            # Passe 1 : réutilisation locale et vérification des fichiers existants.
+            for entry in work_entries:
+                self._check_cancel()
+                raw = raw_by_rel[entry["rel"]]
+                target = Path(entry["target"])
+                reused = False
+                if target.exists():
+                    self._verify_existing_target(
+                        target,
+                        raw,
+                        entry,
+                        progress,
+                        completed_base=bytes_done,
+                        total_bytes=total_bytes,
+                    )
+                    reused = True
+                elif entry["state"] in ("local_reuse", "local_check"):
+                    candidates: list[Path] = []
+                    if entry.get("candidate"):
+                        candidates.append(Path(entry["candidate"]))
+                    for value in entry.get("candidates") or []:
+                        candidate_path = Path(value)
+                        if candidate_path not in candidates:
+                            candidates.append(candidate_path)
+                    for candidate in candidates:
+                        self._check_cancel()
+                        self._report(
+                            progress,
+                            phase="checking",
+                            current_file=entry["rel"],
+                            detail=f"Vérification locale de {entry['rel']} depuis {candidate}…",
+                        )
+                        if not candidate.exists():
+                            continue
+                        if not _local_bundle_file_matches(
+                            candidate,
+                            raw,
+                            cancel=self._cancel,
+                            checked=self._checked_content,
+                            on_check=check_callback(entry),
+                        ):
+                            continue
+                        try:
+                            self._try_link_candidate(candidate, target)
+                        except FileExistsError:
+                            self._verify_existing_target(
+                                target,
+                                raw,
+                                entry,
+                                progress,
+                                completed_base=bytes_done,
+                                total_bytes=total_bytes,
+                            )
+                        else:
+                            _write_bundle_receipt(target, raw, str(entry["url"]))
+                        reused = True
+                        break
+                if reused:
+                    files_done += 1
+                    bytes_done += int(entry["size"])
+                    files_reused += 1
+                    self._report(
+                        progress,
+                        files_done=files_done,
+                        files_reused=files_reused,
+                        bytes_done=min(bytes_done, total_bytes),
+                        percent=(
+                            round(min(100.0, 100.0 * bytes_done / total_bytes), 1)
+                            if total_bytes > 0
+                            else 100.0
+                        ),
+                        detail=(
+                            f"{files_done}/{len(work_entries)} fichier(s) traité(s) — "
+                            f"{format_bytes(bytes_done)} / {format_bytes(total_bytes)}"
+                        ),
+                    )
+                else:
+                    pending.append(entry)
+
+            # Passe 2 : téléchargement réseau ou copie d'asset local.
+            for entry in pending:
+                self._check_cancel()
+                raw = raw_by_rel[entry["rel"]]
+                target = Path(entry["target"])
+                size = int(entry["size"])
+                if target.exists():
+                    self._verify_existing_target(
+                        target,
+                        raw,
+                        entry,
+                        progress,
+                        completed_base=bytes_done,
+                        total_bytes=total_bytes,
+                    )
+                    files_reused += 1
+                elif entry["source"] == "asset":
+                    outcome = self._install_asset(entry, raw)
+                    if outcome == "existing":
+                        self._verify_existing_target(
+                            target,
+                            raw,
+                            entry,
+                            progress,
+                            completed_base=bytes_done,
+                            total_bytes=total_bytes,
+                        )
+                        files_reused += 1
+                    else:
+                        files_assets += 1
+                else:
+                    self._download_network(
+                        entry,
+                        raw,
+                        progress,
+                        completed_base=bytes_done,
+                        total_bytes=total_bytes,
+                    )
+                    files_downloaded += 1
+                files_done += 1
+                bytes_done += size
+                self._report(
+                    progress,
+                    files_done=files_done,
+                    files_downloaded=files_downloaded,
+                    files_assets=files_assets,
+                    files_reused=files_reused,
+                    bytes_done=min(bytes_done, total_bytes),
+                    percent=(
+                        round(min(100.0, 100.0 * bytes_done / total_bytes), 1)
+                        if total_bytes > 0
+                        else 100.0
+                    ),
+                    detail=(
+                        f"{files_done}/{len(work_entries)} fichier(s) traité(s) — "
+                        f"{format_bytes(bytes_done)} / {format_bytes(total_bytes)}"
+                    ),
+                )
+        except _HalogenDownloadCancelled:
+            cancelled = True
+        except LauncherError as error:
+            error_code = "halogen_download_error"
+            errors.append(str(error))
+        except Exception as error:
+            error_code = "halogen_download_failed"
+            errors.append(str(error))
+        if self._cancel.is_set() and not errors and not cancelled:
+            cancelled = True
+        ready = False
+        missing: list[str] = []
+        problems: list[str] = []
+        try:
+            status = halogen_weight_status(
+                self.key, catalog=self.catalog, model_dir=self.model_dir
+            )
+            ready = bool(status.get("ready"))
+            missing = list(status.get("missing") or [])
+            problems = list(status.get("problems") or [])
+        except Exception:
+            pass
+        ok = bool(not cancelled and not errors)
+        result: dict[str, Any] = {
+            "ok": ok,
+            "cancelled": cancelled,
+            "error_code": error_code,
+            "errors": list(errors),
+            "key": self.key,
+            "label": str((plan or {}).get("label") or self.key),
+            "model_dir": str(self.model_dir),
+            "files_total": len(work_entries),
+            "files_done": files_done,
+            "files_downloaded": files_downloaded,
+            "files_assets": files_assets,
+            "files_reused": files_reused,
+            "bundle_files_total": len((plan or {}).get("entries") or []),
+            "bytes_total": total_bytes,
+            "bytes_done": min(bytes_done, total_bytes) if total_bytes else bytes_done,
+            "ready": ready,
+            "missing": missing,
+            "problems": problems,
+        }
+        if cancelled:
+            phase = "cancelled"
+            detail = "Téléchargement annulé — les fichiers partiels sont conservés pour reprise."
+        elif errors:
+            phase = "error"
+            detail = errors[0]
+        else:
+            phase = "done"
+            detail = (
+                f"Téléchargement terminé : {files_downloaded} fichier(s) téléchargé(s), "
+                f"{files_assets} copié(s) depuis les assets locaux, "
+                f"{files_reused} déjà vérifié(s)."
+            )
+        self._report(
+            progress,
+            running=False,
+            phase=phase,
+            detail=detail,
+            current_file="",
+            cancelled=cancelled,
+            errors=list(errors),
+            files_done=files_done,
+            files_downloaded=files_downloaded,
+            files_assets=files_assets,
+            files_reused=files_reused,
+            bytes_done=result["bytes_done"],
+            percent=(
+                100.0
+                if phase == "done"
+                else (self.snapshot().get("percent", 0.0) or 0.0)
+            ),
+            result=result,
+        )
+        return result
+
+
+def download_halogen_weights(
+    key: str,
+    cfg: dict[str, Any] | None = None,
+    catalog: dict[str, Any] | None = None,
+    *,
+    model_dir: Path | None = None,
+    allow_download: bool = False,
+    open_url: Callable[[str, dict[str, str], float], Any] | None = None,
+    progress: Callable[[dict[str, Any]], None] | None = None,
+    cancel: threading.Event | None = None,
+    chunk_size: int = HALOGEN_DOWNLOAD_CHUNK,
+    max_attempts: int = HALOGEN_DOWNLOAD_ATTEMPTS,
+) -> dict[str, Any]:
+    """Raccourci explicite : télécharge/vérifie les poids d'une variante Halogen."""
+    task = HalogenDownloadTask(
+        key,
+        cfg=cfg,
+        catalog=catalog,
+        model_dir=model_dir,
+        allow_download=allow_download,
+        open_url=open_url,
+        cancel_event=cancel,
+        chunk_size=chunk_size,
+        max_attempts=max_attempts,
+    )
+    return task.run(progress=progress)
 
 
 def local_halogen_images() -> list[str]:
@@ -780,6 +2121,9 @@ def halogen_launch_spec(
     if key not in variants:
         raise LauncherError(f"Variante Halogen inconnue : {key}")
     variant = variants[key]
+    launchable, unavailable_reason = halogen_variant_launchability(variant)
+    if not launchable:
+        raise LauncherError(f"Variante Halogen {key} non lançable : {unavailable_reason}")
     draft = halogen_draft(variant)
     model_dir = model_dir or default_halogen_model_dir()
     options = _normalise_halogen_options(cfg, overrides)
@@ -2229,9 +3573,11 @@ def list_halogen(cfg: dict[str, Any] | None = None, *, catalog: dict[str, Any] |
     rows: list[dict[str, Any]] = []
     for key, variant in catalog["variants"].items():
         draft = variant.get("draft_default") if isinstance(variant.get("draft_default"), dict) else {}
+        launchable, unavailable_reason = halogen_variant_launchability(variant)
+        downloadable, download_reason = halogen_download_support(variant)
         status = halogen_weight_status(key, catalog=catalog, model_dir=model_dir)
         image, image_error = choose_halogen_image(catalog, variant, draft if "error" not in draft else {}, local_images)
-        available = bool(status["ready"] and image)
+        available = bool(status["ready"] and image and launchable)
         rows.append({
             "key": key,
             "id": variant.get("id") or key,
@@ -2247,8 +3593,12 @@ def list_halogen(cfg: dict[str, Any] | None = None, *, catalog: dict[str, Any] |
             "image": image,
             "image_error": image_error,
             "weight_status": status,
-            "ready": bool(status["ready"]),
+            "ready": bool(status["ready"] and launchable),
             "available": available,
+            "launchable": launchable,
+            "unavailable_reason": unavailable_reason,
+            "downloadable": downloadable,
+            "download_reason": download_reason,
             "supports_vision": bool(status["vision"]) or bool(variant.get("vision")),
             "dsh_id": halogen_model_id(key),
             "dsh_name": f"Halogen · {variant.get('label') or key}",
@@ -2279,6 +3629,8 @@ def dsh_model_entries(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     reasons = dict(DSH_REASONING_EFFORTS)
     halogen_models: list[dict[str, Any]] = []
     for row in list_halogen(cfg):
+        if not row.get("launchable", True):
+            continue
         halogen_models.append({
             "id": row["dsh_id"],
             "name": row["dsh_name"],

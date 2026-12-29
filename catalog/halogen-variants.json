@@ -5098,6 +5098,74 @@
     "weightsGiB": 61.01,
     "bundle": null
    }
+  },
+  "selfsynth-halogen-loom": {
+   "id": "selfsynth-halogen-loom",
+   "label": "SelfSynth Halogen Loom · poids seuls (non lançable)",
+   "optionLabel": "Quat3rnion · DeepSeek-V4.1-Flash-1214 SelfSynth · poids seuls, programme manquant",
+   "repository": "Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom",
+   "revision": "513032609101685571c42d0013234e27f24f2fd8",
+   "directory": "presets/selfsynth-halogen-loom-513032609101",
+   "geometry": "loom",
+   "loom": true,
+   "modelId": "Quat3rnion/deepseek-v41-flash-selfsynth",
+   "nativeContext": 1048576,
+   "minimumVersion": "0.24.2",
+   "weightsGiB": 288.22,
+   "localCheckpoint": "presets/selfsynth-halogen-loom-513032609101",
+   "tokenizerDirectory": "",
+   "bundle": true,
+   "launchable": false,
+   "programMissing": true,
+   "unavailableReason": "Poids seuls (9 fichiers parameter/*.safetensors) : aucun programme Loom compatible (program/*.loom, model.json, tokenizer) n'est publié dans le dépôt ni dans textiles. Entrée non lançable, téléchargement désactivé.",
+   "bundleFiles": [
+    {
+     "name": "parameter/dense.safetensors",
+     "size": 4124819912,
+     "sha256": "569b3e70ff2d42ae3ef69fdf7a9743fdf4620bfa0dcd519866ea32fe4d4aa056"
+    },
+    {
+     "name": "parameter/engram_1.safetensors",
+     "size": 101377632448,
+     "sha256": "6a2cbdf55b787a72fd416b9f2e994a3caed7505407ddefb140cfd95acbfe3b7a"
+    },
+    {
+     "name": "parameter/engram_14.safetensors",
+     "size": 101380408144,
+     "sha256": "b5e4573eea67ebaccede62f4dd50c92b4ba7b6018b8e074007134b81b4afe222"
+    },
+    {
+     "name": "parameter/io.safetensors",
+     "size": 746239816,
+     "sha256": "0372e8592fd0046b1451dd21138fce8549a06eb83093e3db7868e47d8c6867da"
+    },
+    {
+     "name": "parameter/mtp.safetensors",
+     "size": 3016788368,
+     "sha256": "0687eb9253e52d5c6e8bc46929a8e426b2aac5e9e4d6a30144db0dcdb3cbbdda"
+    },
+    {
+     "name": "parameter/routed_selfsynth_00_09.safetensors",
+     "size": 25557205000,
+     "sha256": "7060f3beacd952cdb864e15660093252789972d9d9204c90de1f73e89ff87e02"
+    },
+    {
+     "name": "parameter/routed_selfsynth_10_19.safetensors",
+     "size": 25557205000,
+     "sha256": "5d61ff32617e65fa94408c385a6c3b73024eca74a4e562b88b19bf55bd119eee"
+    },
+    {
+     "name": "parameter/routed_selfsynth_20_29.safetensors",
+     "size": 22159818760,
+     "sha256": "7dc4176efd3eb3dcdd3a9c9dca635434c8d3d2d3c167db1a02e59f07a72e8108"
+    },
+    {
+     "name": "parameter/routed_selfsynth_30_39.safetensors",
+     "size": 25557205000,
+     "sha256": "0f875ae48ea50ed8ee2317fda01ba98843f101f7068efcad7350ef8aea6710f2"
+    }
+   ],
+   "note": "Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom, révision épinglée 513032609101685571c42d0013234e27f24f2fd8. Le dépôt publie uniquement 9 poids parameter/*.safetensors (309 477 322 448 octets, 288,22 GiB) et une documentation ; aucun program/*.loom, model.json, tokenizer ni llm_config n'est publié. Le seul programme VQ13-VQ12 documenté dans textiles n'est pas compatible. Entrée de catalogue conservée pour information : lancement et téléchargement désactivés tant qu'aucun programme SelfSynth compatible n'est publié ; aucune performance locale n'est mesurée."
   }
  }
 }
