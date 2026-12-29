@@ -60,7 +60,7 @@ It is deliberately conservative:
 
 | Capability | What the launcher does |
 | --- | --- |
-| **Halogen Flash** | Starts, stops and inspects the launcher-owned Podman container (`blackriver-launcher-halogen`, API `8741`). The catalog ships 31 model variants; the context profile, KV slots, KV8 cache, vision tower and prefill cap are selectable from the GUI or CLI. |
+| **Halogen Flash** | Starts, stops and inspects the launcher-owned Podman container (`blackriver-launcher-halogen`, API `8741`). The catalog ships 32 model variants; the context profile, KV slots, KV8 cache, vision tower and prefill cap are selectable from the GUI or CLI. The page also has **Check for update** / **Update image** buttons (and `halogen check-update` / `halogen update` CLI commands) that compare runtime tags and pull a newer image only after explicit confirmation, without stopping the active container or touching model weights. |
 | **DeepRiver Flash** | Drives the sibling server's `start.sh` / `stop.sh` with a dedicated configuration file and isolated `state/deepriver/{run,logs,cache}` directories on API `8092`. Exposes the 11 model profiles published by DeepRiver Flash Server. |
 | **NPU pool** | Always-on proxy on `8742` that starts an ephemeral worker container on `/dev/accel/accel0` per request, with optional keep-warm ASR / TTS, per-task model choices, 30 NPU presets and explicit, resumable, integrity-checked downloads. |
 | **Unified gateway** | Resident daemon on `8740`: an OpenAI-compatible `/v1` front end for Halogen and DeepRiver with on-demand loading, one heavy engine at a time, a per-model request queue, idle TTL and SSE keep-alives. |
@@ -69,6 +69,14 @@ It is deliberately conservative:
 | **Riverfield / RiverFlash** | Starts or stops the owned Freefield stack, discovers workflows, submits render jobs under the GPU lease, searches and inspects media, assembles sequences without a GPU, and opens the studio, console, ComfyUI or MCP URLs. |
 | **DeepSeek Harness (DSH)** | Starts and stops the DSH web interface on `3080`, captures the generated URL and token, opens it in the browser, and updates the checkout (`git pull --ff-only` then `pnpm install`). |
 | **Safety guards** | RAM / GTT headroom checks, KFD GPU process inspection, ownership verification, reserved-port detection, and clear confirmation prompts for destructive or long-running actions. |
+
+### Catalog notes
+
+- **New Loom variant** `deepseek-v41-flash-loom` (DeepSeek-V4.1-Flash-1214 VQ13-VQ12): 25 pinned files (16 program/tokenizer files from `peonist-ai/textiles@3d2d8d0` and 9 Hugging Face weights at revision `f0558538`), Loom 0.3.0, Halogen **0.24.2+**. Raw weights occupy 294.15 GiB on disk (two 94.4 GiB Engram tables stay disk-backed); upstream documents about 107.98 GB resident with MTP inside the stock 110 GB pool.
+- **Updated NemoChonk Loom variants** (`nemochonk-loom-4slot`, `nemochonk-loom-1slot`): pinned to the abliterated Hugging Face revision `b46a5dc6` and to the compatible `textiles` program from **open pull request #63** (commit `15cab78a`, not yet merged in `main`), 72 files, Loom 0.3.0, Halogen **0.24.2+**. Real weights total 61.01 GiB including 3.11 GiB Pixtral vision (18 text weights 57.90 GiB); upstream README size claims are inconsistent. Both presets share one directory; the 1-slot preset is kept for explicit compatibility/testing only because native Loom mode on 0.24.2+ requires at least 2 slots and refuses 1-slot chat requests with HTTP 400.
+- **Asset provenance**: the patched `model.json` for NemoChonk is shipped in `assets/halogen-assets/nemochonk-loom-b46a5dc6-model.json` and matches the catalog size/SHA-256. The launcher never downloads bundle files; a variant becomes runnable only when all `bundleFiles` are present in the model directory with matching `.verified.json` receipts.
+- **Not added**: `Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom` is weights-only (no published Loom program or `model.json`), so it is intentionally absent rather than shipped broken. **NPU**: official `docs/NPU.md` at tag `v0.27.0` lists the same 19 NPU models already covered by the local 30-preset catalog (no new official NPU model was added).
+- Local speed and quality of the new/updated community packages are not newly measured by this repository.
 
 ## Architecture
 
@@ -186,15 +194,17 @@ The desktop window is a GTK 4 / libadwaita application
 
 | Tab | Contents |
 | --- | --- |
-| **Halogen Flash** | Variant list, launch options (context, slots, KV8, vision, prefill cap), resource estimate, start / stop and logs. |
+| **Halogen Flash** | Variant list, launch options (context, slots, KV8, vision, prefill cap), resource estimate, start / stop, logs, and runtime image update buttons (check / pull with confirmation). |
 | **DeepRiver Flash** | Profile list, availability, start / stop and logs. |
 | **Modèles NPU** | NPU model catalog, local readiness, checked models, per-task choices, keep-warm settings and explicit downloads. |
 | **Riverfield** | Owned stack state, studio / console links, keep-warm TTL, render job status and workflow inventory. |
 | **Harness DSH** | DSH state and URL, start / stop / open buttons, update action and output log. |
 | **Gateway / NPU** | Gateway daemon state (LLM, NPU, MCP, GPU lease), model inventory and lease controls. |
 
-Destructive or long-running actions (stopping an engine, updating DSH) ask for
-confirmation first and show their output in the page.
+Destructive or long-running actions (stopping an engine, updating DSH, pulling a
+new Halogen runtime image) ask for confirmation first and show their output in
+the page. A Halogen image update never stops or restarts the active container
+and never modifies model weights.
 
 ## Command line
 
@@ -205,7 +215,7 @@ confirmation first and show their output in the page.
 ./brlauncher list                     list Halogen variants and DeepRiver profiles
 ./brlauncher dsh-models               print the generated DSH provider block (JSON)
 
-./brlauncher halogen   {list,status,start,stop,logs}
+./brlauncher halogen   {list,status,start,stop,logs,check-update,update}
 ./brlauncher deepriver {list,status,start,stop,logs}
 
 ./brlauncher gateway   {serve,start,stop,status,models,lease}
@@ -220,6 +230,9 @@ Common examples:
 ./brlauncher status --json
 ./brlauncher halogen start <variant> --dry-run        # plan, estimate and blockers only
 ./brlauncher halogen start <variant> --context 1m --kv8 --yes
+./brlauncher halogen check-update                     # read-only tag comparison
+./brlauncher halogen update --dry-run                 # show target image and whether a pull is needed
+./brlauncher halogen update --yes                     # explicit confirmed podman pull of the runtime image
 ./brlauncher deepriver start flash --yes
 ./brlauncher gateway start                            # resident daemon in the background
 ./brlauncher gateway status --json
@@ -252,7 +265,9 @@ non-interactive use. Most inspection commands accept `--json`.
 
 Runtime files live under `state/` and are git-ignored: PID and URL files,
 gateway and harness logs, RiverFlash job records, and the isolated DeepRiver
-`run/`, `logs/` and `cache/` directories.
+`run/`, `logs/` and `cache/` directories. Halogen runtime updates record the
+selected `imageVersion` in `state/halogen-runtime.json` and append pull/update
+events to `state/halogen-update.log`.
 
 Environment variables:
 
@@ -282,7 +297,10 @@ Environment variables:
   stop, after which the next LLM request reloads the model on demand.
 - **No implicit downloads.** NPU weights are only fetched through
   `npu download` or the corresponding confirmed GUI action. The launcher never
-  downloads LLM weights, container images or binaries on its own.
+  downloads LLM weights, container images or binaries on its own. Halogen
+  runtime updates check tags read-only; a `podman pull` runs only after GUI
+  confirmation or `--yes`, never stops/restarts the active container and never
+  touches the weights directory.
 - **DSH updates stay explicit.** The update action stops DSH first (with
   confirmation), runs `git pull --ff-only` then `pnpm install`, and leaves DSH
   stopped. User data in `~/.dsh` is outside the checkout and preserved.
@@ -299,13 +317,14 @@ brlauncher_mcp.py           MCP server (Streamable HTTP)
 brlauncher_riverflash.py    Riverfield / RiverFlash integration
 brlauncher_harness.py       DeepSeek Harness lifecycle and update
 catalog/
-  halogen-variants.json     Halogen Flash variant catalog
+  halogen-variants.json     Halogen Flash variant catalog (32 variants)
   npu-models.json           NPU model presets
 config/
   deepriver.launcher.env    dedicated DeepRiver profile (isolated state and port)
 assets/
   blackriver-launcher.svg   application icon
   badges/                   local README badges (no external image service)
+  halogen-assets/           pinned patched model.json asset for NemoChonk Loom
 packaging/
   blackriver-launcher.desktop
 tests/
@@ -320,7 +339,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 
 The unit suite covers the core, CLI, gateway, NPU, MCP and RiverFlash logic
 with fakes and mocks; it does not start containers or inference engines.
-At the time of writing it contains 66 tests and completes in about 15 seconds.
+At the time of writing it contains 72 tests and completes in about 12 seconds.
 
 GUI smoke test (requires a display; constructs every page, runs one refresh
 cycle, prints `GUI_SMOKE_OK …` and exits):

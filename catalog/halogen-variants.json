@@ -3049,115 +3049,664 @@
     "bundle": null
    }
   },
+  "deepseek-v41-flash-loom": {
+   "id": "deepseek-v41-flash-loom",
+   "label": "DeepSeek-V4.1-Flash-1214 VQ13-VQ12 · Loom",
+   "optionLabel": "Quat3rnion · DeepSeek-V4.1-Flash-1214 VQ13-VQ12 · Loom",
+   "loomSlots": 4,
+   "repository": "Quat3rnion/DeepSeek-V4.1-Flash-1214-VQ13-VQ12-Halogen-Loom",
+   "revision": "f05585386e9e04238b2984bcbb069a4b34890739",
+   "directory": "presets/deepseek-v41-flash-loom-f05585386e9e",
+   "geometry": "loom",
+   "loom": true,
+   "modelId": "Quat3rnion/deepseek-v41-flash",
+   "nativeContext": 65536,
+   "minimumVersion": "0.24.2",
+   "weightsGiB": 107.98,
+   "files": [
+    {
+     "name": "DS4-LICENSE",
+     "size": 1143,
+     "sha256": "4a8a1358f5b048627d71e4988de0bafd386f4988991929629e6cb9e29b7b9b2f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/DS4-LICENSE"
+    },
+    {
+     "name": "LOOM-KIT-LICENSE",
+     "size": 1078,
+     "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/LOOM-KIT-LICENSE"
+    },
+    {
+     "name": "README.md",
+     "size": 8135,
+     "sha256": "6bf5c65fb39fb68f35db585fdf81ace0e525b7d17bf141907526fcfb6667e5d0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/README.md"
+    },
+    {
+     "name": "ROCM-LOOM-LICENSE",
+     "size": 1077,
+     "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/ROCM-LOOM-LICENSE"
+    },
+    {
+     "name": "llm_config.json",
+     "size": 620,
+     "sha256": "8664c8b92a5d462d61af6362c129ff5ff2854a2442b78faba0a2483e99e59227",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/llm_config.json"
+    },
+    {
+     "name": "model.json",
+     "size": 3167,
+     "sha256": "6a3a66918c3377956a65e6754a1f83420f0315f8238872861593b9a5efd347b9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/model.json"
+    },
+    {
+     "name": "packing/pack_v41.py",
+     "size": 31827,
+     "sha256": "63ab551f3383e67e159d840d608f3c4efd7182ad05920d32be1556a9b61fa846",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/packing/pack_v41.py"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 129632,
+     "sha256": "729f5bc0b4e84e305c3a05a1be9339316a31681a38088f85f36af6a95ceb1f5b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/control.loom"
+    },
+    {
+     "name": "program/engram.loom",
+     "size": 14314,
+     "sha256": "274af2142c084789e44cdee5e640f831af4f24b7714db6d6ab6a0f6fb94ba217",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/engram.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 7361498,
+     "sha256": "6212b24e832b6cc27c817ec0ee19540ff35d248aaa47afa336e3463c107de71b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 32029,
+     "sha256": "5c131cc5aff6413fc00d8885d22ee4a636243552969415f83d2739747cc98a2d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 20314,
+     "sha256": "43d645b7630811db14aa58b84bc84fa344a3e322d0539e206a759837ac3911e9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 12130,
+     "sha256": "e0685d2e99d121db0dc3338970dfa366d1e9c672df91d7b64cb0bf454e90d496",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/storage.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 5847,
+     "sha256": "441d78fe4a63953fbd62c4df2f45e212a022cc76f932d590b9b61ebce6cd7d5f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/provenance.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 6367257,
+     "sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/tokenizer.json"
+    },
+    {
+     "name": "weights.loom",
+     "size": 394,
+     "sha256": "066e06a2735cf455cef56744ed107034709877a8416c7464ec78bd40bdb209a3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/weights.loom"
+    },
+    {
+     "name": "parameter/dense.safetensors",
+     "size": 4124819912,
+     "sha256": "569b3e70ff2d42ae3ef69fdf7a9743fdf4620bfa0dcd519866ea32fe4d4aa056"
+    },
+    {
+     "name": "parameter/engram_1.safetensors",
+     "size": 101377632448,
+     "sha256": "6a2cbdf55b787a72fd416b9f2e994a3caed7505407ddefb140cfd95acbfe3b7a"
+    },
+    {
+     "name": "parameter/engram_14.safetensors",
+     "size": 101380408144,
+     "sha256": "b5e4573eea67ebaccede62f4dd50c92b4ba7b6018b8e074007134b81b4afe222"
+    },
+    {
+     "name": "parameter/io.safetensors",
+     "size": 746239816,
+     "sha256": "0372e8592fd0046b1451dd21138fce8549a06eb83093e3db7868e47d8c6867da"
+    },
+    {
+     "name": "parameter/mtp.safetensors",
+     "size": 3016788368,
+     "sha256": "0687eb9253e52d5c6e8bc46929a8e426b2aac5e9e4d6a30144db0dcdb3cbbdda"
+    },
+    {
+     "name": "parameter/routed_1mad13_00_06.safetensors",
+     "size": 19376439304,
+     "sha256": "86b89874a942f02ff026e17a219d9be4886008e100c0d9563808da60ec2413b4"
+    },
+    {
+     "name": "parameter/routed_1mad13_07_13.safetensors",
+     "size": 19376439304,
+     "sha256": "dd0bf5e63bed5963216eca1259107f1a490228d4e2899c9829d14fae8b3a96fc"
+    },
+    {
+     "name": "parameter/routed_vq12_14_26.safetensors",
+     "size": 33223540744,
+     "sha256": "a515ac4c693b86c1da96b4bfaff711dda3bd2859ae105c2d4603018ef84aeabc"
+    },
+    {
+     "name": "parameter/routed_vq12_27_39.safetensors",
+     "size": 33223540744,
+     "sha256": "161c36d86afd3125436d98d39cb3a0dba113df0c8c927241ee0ad329b709abd5"
+    }
+   ],
+   "note": "DeepSeek-V4.1-Flash-1214 (VQ13-INT8 + VQ12 + DSpark) Loom 0.3.0 package pinned to prepared revision f0558538 and to textiles commit 3d2d8d0. Requires Halogen 0.24.2+. Four Loom lanes; the package chat preset manages context_capacity 65,536, prefill_capacity 2,048, max_tokens 8,192, prefix cache 2 and DSpark/MTP depth 5, with tokenizer.json at the package root (no tokenizer_config.json). Disk footprint is 315.85 GB / 294.15 GiB, including two 94.4 GiB Engram tables kept disk-backed; upstream documents about 107.98 GB resident with mtp inside stock 0.24.2's 110 GB pool. Upstream model.json pins prepared revision 097d2b45, whose LFS weight hashes are identical to f0558538. Community-published package; local speed and quality are not newly qualified.",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "DS4-LICENSE",
+     "size": 1143,
+     "sha256": "4a8a1358f5b048627d71e4988de0bafd386f4988991929629e6cb9e29b7b9b2f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/DS4-LICENSE"
+    },
+    {
+     "name": "LOOM-KIT-LICENSE",
+     "size": 1078,
+     "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/LOOM-KIT-LICENSE"
+    },
+    {
+     "name": "README.md",
+     "size": 8135,
+     "sha256": "6bf5c65fb39fb68f35db585fdf81ace0e525b7d17bf141907526fcfb6667e5d0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/README.md"
+    },
+    {
+     "name": "ROCM-LOOM-LICENSE",
+     "size": 1077,
+     "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/ROCM-LOOM-LICENSE"
+    },
+    {
+     "name": "llm_config.json",
+     "size": 620,
+     "sha256": "8664c8b92a5d462d61af6362c129ff5ff2854a2442b78faba0a2483e99e59227",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/llm_config.json"
+    },
+    {
+     "name": "model.json",
+     "size": 3167,
+     "sha256": "6a3a66918c3377956a65e6754a1f83420f0315f8238872861593b9a5efd347b9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/model.json"
+    },
+    {
+     "name": "packing/pack_v41.py",
+     "size": 31827,
+     "sha256": "63ab551f3383e67e159d840d608f3c4efd7182ad05920d32be1556a9b61fa846",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/packing/pack_v41.py"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 129632,
+     "sha256": "729f5bc0b4e84e305c3a05a1be9339316a31681a38088f85f36af6a95ceb1f5b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/control.loom"
+    },
+    {
+     "name": "program/engram.loom",
+     "size": 14314,
+     "sha256": "274af2142c084789e44cdee5e640f831af4f24b7714db6d6ab6a0f6fb94ba217",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/engram.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 7361498,
+     "sha256": "6212b24e832b6cc27c817ec0ee19540ff35d248aaa47afa336e3463c107de71b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 32029,
+     "sha256": "5c131cc5aff6413fc00d8885d22ee4a636243552969415f83d2739747cc98a2d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 20314,
+     "sha256": "43d645b7630811db14aa58b84bc84fa344a3e322d0539e206a759837ac3911e9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 12130,
+     "sha256": "e0685d2e99d121db0dc3338970dfa366d1e9c672df91d7b64cb0bf454e90d496",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/program/storage.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 5847,
+     "sha256": "441d78fe4a63953fbd62c4df2f45e212a022cc76f932d590b9b61ebce6cd7d5f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/provenance.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 6367257,
+     "sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/tokenizer.json"
+    },
+    {
+     "name": "weights.loom",
+     "size": 394,
+     "sha256": "066e06a2735cf455cef56744ed107034709877a8416c7464ec78bd40bdb209a3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/3d2d8d0fc26e7473fca7746fdbd5e692481bc023/programs/Quat3rnion/deepseek-v41-flash/weights.loom"
+    },
+    {
+     "name": "parameter/dense.safetensors",
+     "size": 4124819912,
+     "sha256": "569b3e70ff2d42ae3ef69fdf7a9743fdf4620bfa0dcd519866ea32fe4d4aa056"
+    },
+    {
+     "name": "parameter/engram_1.safetensors",
+     "size": 101377632448,
+     "sha256": "6a2cbdf55b787a72fd416b9f2e994a3caed7505407ddefb140cfd95acbfe3b7a"
+    },
+    {
+     "name": "parameter/engram_14.safetensors",
+     "size": 101380408144,
+     "sha256": "b5e4573eea67ebaccede62f4dd50c92b4ba7b6018b8e074007134b81b4afe222"
+    },
+    {
+     "name": "parameter/io.safetensors",
+     "size": 746239816,
+     "sha256": "0372e8592fd0046b1451dd21138fce8549a06eb83093e3db7868e47d8c6867da"
+    },
+    {
+     "name": "parameter/mtp.safetensors",
+     "size": 3016788368,
+     "sha256": "0687eb9253e52d5c6e8bc46929a8e426b2aac5e9e4d6a30144db0dcdb3cbbdda"
+    },
+    {
+     "name": "parameter/routed_1mad13_00_06.safetensors",
+     "size": 19376439304,
+     "sha256": "86b89874a942f02ff026e17a219d9be4886008e100c0d9563808da60ec2413b4"
+    },
+    {
+     "name": "parameter/routed_1mad13_07_13.safetensors",
+     "size": 19376439304,
+     "sha256": "dd0bf5e63bed5963216eca1259107f1a490228d4e2899c9829d14fae8b3a96fc"
+    },
+    {
+     "name": "parameter/routed_vq12_14_26.safetensors",
+     "size": 33223540744,
+     "sha256": "a515ac4c693b86c1da96b4bfaff711dda3bd2859ae105c2d4603018ef84aeabc"
+    },
+    {
+     "name": "parameter/routed_vq12_27_39.safetensors",
+     "size": 33223540744,
+     "sha256": "161c36d86afd3125436d98d39cb3a0dba113df0c8c927241ee0ad329b709abd5"
+    }
+   ],
+   "localCheckpoint": "presets/deepseek-v41-flash-loom-f05585386e9e",
+   "tokenizerDirectory": "",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Package-managed · DSpark 3-tower depth 5",
+    "minimumVersion": "0.24.2",
+    "weightsGiB": 107.98,
+    "bundle": null
+   }
+  },
   "nemochonk-loom-4slot": {
    "id": "nemochonk-loom-4slot",
    "label": "NemoChonk Nano Loom · 4 slots",
    "optionLabel": "NemoChonk Nano Loom · 4 slots · upstream default",
    "loomSlots": 4,
    "repository": "Quat3rnion/NemoChonk-Nano-95B-A7B-Preview-abliterated-Halogen-Loom",
-   "revision": "231af8a7cb61a54cea5d4d42edd8fe5a9e8dc12b",
-   "directory": "presets/nemochonk-loom-231af8a7cb61",
+   "revision": "b46a5dc6b534fd152fa47fa77ea18521a2448460",
+   "directory": "presets/nemochonk-loom-b46a5dc6b534",
    "geometry": "loom",
    "loom": true,
    "modelId": "Quat3rnion/nemochonk",
    "nativeContext": 1048576,
-   "minimumVersion": "0.23.8",
-   "weightsGiB": 66,
-   "vision": "presets/nemochonk-loom-231af8a7cb61/parameter/vision.safetensors",
+   "minimumVersion": "0.24.2",
+   "weightsGiB": 61.01,
+   "vision": "presets/nemochonk-loom-b46a5dc6b534/parameter/vision.safetensors",
    "files": [
     {
      "name": "LOOM-KIT-LICENSE",
      "size": 1078,
      "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
     },
     {
      "name": "MISTRAL-LICENSE.md",
      "size": 3010,
      "sha256": "6fe2ba6703c7530629e338d7e6cbb5e31a3bce8140872798fd75f21f2f70d38b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
     },
     {
      "name": "README.md",
-     "size": 20243,
-     "sha256": "9fab8c4af2bb5e3750ae923dcc1c2093a22790e3ef412a4af117f05b246d4f7c",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/README.md"
+     "size": 24242,
+     "sha256": "3d5c10be11ef1df2ff4bec79e6ccf4f998dc8c17670ed1631e990a9f382ec467",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/README.md"
     },
     {
      "name": "ROCM-LOOM-LICENSE",
      "size": 1077,
      "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
     },
     {
      "name": "llm_config.json",
      "size": 942,
      "sha256": "4c9609b57a868ae3bf4a175c93b4b814d33332eadebb8d2f2a494949f675b58b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/llm_config.json"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/llm_config.json"
     },
     {
      "name": "model.json",
-     "size": 7070,
-     "sha256": "9d1dbd48b41c23d593c9a47a7b9dbaf9fc42730d88d165c59d4414bb987b9d43",
-     "asset": "nemochonk-loom-231af8a7-model.json"
+     "size": 5417,
+     "sha256": "48aa967aaf91a6ad1892e895b3d4c07776c7b4110c1031959090fcaf0fc73eaf",
+     "asset": "nemochonk-loom-b46a5dc6-model.json"
     },
     {
      "name": "packing/README.md",
      "size": 3424,
      "sha256": "a0a9cbe27afa1e7f3a218e4881079b8b80034292af4c4018c6d6809c5294ac12",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/README.md"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/README.md"
     },
     {
      "name": "packing/loompack/__init__.py",
      "size": 404,
      "sha256": "64db1f57d9d5ffcf3e0e73d5b2d86533e39e0a869dd5a46f414643e371e16021",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
     },
     {
      "name": "packing/loompack/build.py",
-     "size": 11504,
-     "sha256": "6c3463020edbd330f9985ddaf346fc41ee6921eedabfda79bee017a16d0b2fb2",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
+     "size": 11062,
+     "sha256": "38ac3ea0e0fd43dd3a8a04211bc1a74860d8819e23179305a80efc04643be5d0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
     },
     {
      "name": "packing/loompack/checkpoint.py",
-     "size": 8226,
-     "sha256": "86ce58e485ce5795eee69ba2d7657d9dc2264346c75f47fcb0c818df8fe86b0d",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
+     "size": 8260,
+     "sha256": "11dba7a4661a882d8a7277b35b359f6c005693d08d6d45796e9fcd3a4e468ff0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
     },
     {
      "name": "packing/loompack/numeric.py",
-     "size": 5992,
-     "sha256": "35a1257e5b989321275ae168066337a1307ea8678459fb6cc585841394a2fe6c",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
+     "size": 8721,
+     "sha256": "e225ae5c98d30afa24d37c36157cf826eb26b3dfa9114f70c1b47141ec267742",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
     },
     {
      "name": "packing/loompack/stio.py",
      "size": 5783,
      "sha256": "2140a4d3439626e25d1965d1f8e3f23ab9660c348fbd397e7f7c7cc4b677067d",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
     },
     {
      "name": "packing/prep.py",
-     "size": 5348,
-     "sha256": "0950b1755f2694e76a2a9aa0f41d94c8024ad2a4c016babc07b18140804c17f7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/prep.py"
+     "size": 5175,
+     "sha256": "f15a63a59db15237431e728beca08f17f288ef56572810bb241383611a44cc63",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/prep.py"
     },
     {
      "name": "packing/selftest.py",
-     "size": 23384,
-     "sha256": "2ef15fe45ba6d6575fcfae7d4ac36428f9a451cf49fdeac19649ee61d9e79957",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/selftest.py"
+     "size": 24666,
+     "sha256": "c98c0d07319e9067385e951d3d5ad7fc0e3499f0ad4d206288395121055fc2aa",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/selftest.py"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 243269,
+     "sha256": "8f1e2f994ac8c0eceb8be839e8a2870759149cdace4a810b9e27501441c9fd22",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/control.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 21545766,
+     "sha256": "42fb43ad912f78cd0ef6d6e1f1f5877c4f3429e297038ce30c6bb89894228a22",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 19539,
+     "sha256": "274773e5cde3a2388e30b988c0ccd36c51f4a2ef35a06e078c7e7130dd3c3354",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 26473,
+     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 14437,
+     "sha256": "a27ad1f50a3cdc3a3c8f97a772ade9a987b75947efbb93fe230384833979f158",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/storage.loom"
+    },
+    {
+     "name": "program/vision_control.loom",
+     "size": 8688,
+     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_control.loom"
+    },
+    {
+     "name": "program/vision_encoder.loom",
+     "size": 305322,
+     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
+    },
+    {
+     "name": "program/vision_prepare.loom",
+     "size": 1798,
+     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
+    },
+    {
+     "name": "program/vision_stages.loom",
+     "size": 915,
+     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 26097,
+     "sha256": "2f6f70efb6e723629ad7b6a1c72fb05fb5e8dc3f7b01b1d0a766a8247be43b20",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/provenance.json"
+    },
+    {
+     "name": "tekken/chat_template.jinja",
+     "size": 5806,
+     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
+    },
+    {
+     "name": "tekken/tokenizer.json",
+     "size": 15406961,
+     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
+    },
+    {
+     "name": "tekken/tokenizer_config.json",
+     "size": 136,
+     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 15406926,
+     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tokenizer.json"
+    },
+    {
+     "name": "variants/check.py",
+     "size": 2716,
+     "sha256": "a4139524873517542eade40dbe897d937a94a886855688c33967486a03ca692f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/check.py"
+    },
+    {
+     "name": "variants/dflash/commit.loom",
+     "size": 28362,
+     "sha256": "dd21cb77ad1e09ad11171bfd67d97999d87c8f252a9f4bbca3c5e3980cf5db60",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/commit.loom"
+    },
+    {
+     "name": "variants/dflash/history.loom",
+     "size": 8985,
+     "sha256": "ed9a25b2f8aa2001d72a924107acc52e0b49ca1e889be971f1b5683ebd502a80",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/history.loom"
+    },
+    {
+     "name": "variants/dflash/inputs.loom",
+     "size": 7264,
+     "sha256": "6605bfebdd9b609dbcfbdf4e6f097d49f71ff5e5f85b722827defc56382bd215",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/inputs.loom"
+    },
+    {
+     "name": "variants/dflash/integration.patch",
+     "size": 154516,
+     "sha256": "a1f8afc61ea99addbcf4826e033a5fc5f53069ba583741bae3ad8c00b11999a3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/integration.patch"
+    },
+    {
+     "name": "variants/dflash/joint_route.loom",
+     "size": 30601,
+     "sha256": "d724db98b0df541b4c76e2ad61faa5e5ac4205011930aec95a1283ea99cb9f9d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/joint_route.loom"
+    },
+    {
+     "name": "variants/dflash/layer_buffers.loom.in",
+     "size": 700,
+     "sha256": "8269c54518a59aa1efad39194295561a6c32cb65311c2df05e4e580c50083aad",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_buffers.loom.in"
+    },
+    {
+     "name": "variants/dflash/layer_forward.loom.in",
+     "size": 2223,
+     "sha256": "fb747a2543d81094dbd3fbb6b1c26a2fe2ed8f8cd4281d58a28f03ad07a2fa0c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_forward.loom.in"
+    },
+    {
+     "name": "variants/dflash/layer_params.loom.in",
+     "size": 1589,
+     "sha256": "f9783e689eb8109d02736d235e83cd22fe3148e3e24502c32002ca57a3db17e3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_params.loom.in"
+    },
+    {
+     "name": "variants/dflash/prefill.loom",
+     "size": 54835,
+     "sha256": "0cb99dc561428cdf5db6e35e6d4f2d64490fa660fdea9b6e176b0bd71f65747d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/prefill.loom"
+    },
+    {
+     "name": "variants/dflash/projection.loom.in",
+     "size": 8993,
+     "sha256": "791029441601b3a0fc23ea4a4502ab9e4576e44ba819441326c36ad5d29c0583",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/projection.loom.in"
+    },
+    {
+     "name": "variants/dflash/prompt_context.loom.in",
+     "size": 3865,
+     "sha256": "cb93896695e274ba8dbf06dbec0b37b1793af2847f9a2af0907a71b2290857cc",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/prompt_context.loom.in"
+    },
+    {
+     "name": "variants/dflash/selector.loom",
+     "size": 21627,
+     "sha256": "ce60a601703408c5f7f107e548fd0d67aed21ef5ed32721a36eb2ec25fd6adef",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/selector.loom"
+    },
+    {
+     "name": "variants/dflash/shortlist.loom",
+     "size": 44289,
+     "sha256": "f0181b746b92afc3da4f17c2dc6004cf72e8ec6bab0fbcbe0874ebd342180d49",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/shortlist.loom"
+    },
+    {
+     "name": "variants/dflash/sparse_w2.loom",
+     "size": 16111,
+     "sha256": "fc83befd1651e08bb4c0b48d0f4e330e959b2093d1393829575ef2ad024ffe6e",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/sparse_w2.loom"
+    },
+    {
+     "name": "variants/dflash/transformer.loom",
+     "size": 78441,
+     "sha256": "dcac88bcc2b1ecca6fff61365df510945c626a4b4d49c9ea02693fc94862f668",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/transformer.loom"
+    },
+    {
+     "name": "variants/dflash/verify.loom",
+     "size": 7869,
+     "sha256": "4759b12af285ae0139c04a6ddecce99fd07972972fcadd1fab6e2e068aee812c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/verify.loom"
+    },
+    {
+     "name": "variants/dflash/w2_cache.loom",
+     "size": 6427,
+     "sha256": "cefbf40abb207875caa9abca013f6fdeea6f60071b27e7d2af29bc3b29f43c32",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/w2_cache.loom"
+    },
+    {
+     "name": "variants/export.py",
+     "size": 1699,
+     "sha256": "215f6a45141c8fb43ada669169c6ed721084ae407bb71206515bd789ec4e5ecd",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/export.py"
+    },
+    {
+     "name": "variants/pack_wmma.py",
+     "size": 7835,
+     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
+    },
+    {
+     "name": "variants/stridekv.py",
+     "size": 59600,
+     "sha256": "48d9c05d09f70f894edf831a31f8b04c043379235b7da501c14670cd6b2da8dd",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/stridekv.py"
+    },
+    {
+     "name": "variants/wmma_attention_src/CREDITS.md",
+     "size": 13343,
+     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
+    },
+    {
+     "name": "variants/wmma_attention_src/LICENSE",
+     "size": 1279,
+     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
+    },
+    {
+     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
+     "size": 50197,
+     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
+    },
+    {
+     "name": "weights.loom",
+     "size": 5635,
+     "sha256": "f382b08b054dd75eb71a1f545cbebdeff5de71fa45f02c8bda42d91d8c0f81de",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/weights.loom"
     },
     {
      "name": "parameter/aq.safetensors",
      "size": 2385287168,
      "sha256": "132c290041220afe5b70a4c8b495b838786964f5745efaa5a2c84fb5dc5d3612"
-    },
-    {
-     "name": "parameter/draftq.safetensors",
-     "size": 21234176,
-     "sha256": "b2647876b0b7ab0c130d73f43abb47454705e01dac0ebdf1a746473b17464da4"
     },
     {
      "name": "parameter/index.safetensors",
@@ -3166,8 +3715,8 @@
     },
     {
      "name": "parameter/io.safetensors",
-     "size": 3221232134,
-     "sha256": "c33a1c352cb5c6dc9da35dc30be4d466f14043ef1ddf351f24e557335e85ebe4"
+     "size": 1610619398,
+     "sha256": "a8b572d5be2337c08353160a7b0213de4413b0586175b75dcbf1300b02af242e"
     },
     {
      "name": "parameter/layers_00.safetensors",
@@ -3236,302 +3785,345 @@
     },
     {
      "name": "parameter/n16.safetensors",
-     "size": 6341815808,
-     "sha256": "c892cfa100b476dc0cf3e81822dcf4cad21dd4dcb54243d802b50e099d7de4fb"
+     "size": 1610245632,
+     "sha256": "a124e753717fa523839923d4f5286eca27248b5cc45ebad7c0b80b5e76d4d7d5"
     },
     {
-     "name": "parameter/q4_io.safetensors",
-     "size": 452985088,
-     "sha256": "5a95d67104882a50b082caf8151ada08450cdd7398f00d48c0cd52289249382f"
-    },
-    {
-     "name": "parameter/q4_layers_00.safetensors",
-     "size": 221685504,
-     "sha256": "bbf192444284e9dec96310980c75dbc05041d237550740b9a650d2f280111711"
-    },
-    {
-     "name": "parameter/q4_layers_06.safetensors",
-     "size": 139404544,
-     "sha256": "dcde0b9e9172b43f67509e8c579a1fd939c89a379a9e583cf34646480286660c"
-    },
-    {
-     "name": "parameter/q4_layers_12.safetensors",
-     "size": 137469440,
-     "sha256": "c7226cc4f05dee4473d03775bc1bfe7fab00eaabb5ade1c58906966a2d2ed302"
-    },
-    {
-     "name": "parameter/q4_layers_18.safetensors",
-     "size": 172140800,
-     "sha256": "6447d9439b48748a084ee5eb06f152d11bacf984e13b71ce6d6b310a1bdbbf92"
-    },
-    {
-     "name": "parameter/q4_layers_24.safetensors",
-     "size": 139404800,
-     "sha256": "e4bcbfa380824383a0cb29a75c00efc2e53585d8b1f6c08ef5d7cf3450b4e11f"
-    },
-    {
-     "name": "parameter/q4_layers_30.safetensors",
-     "size": 137469440,
-     "sha256": "8c1d9df1a3e2acfb2506d78a9991c5b7c769ef253310bb6c0c0f7926bead2c1a"
-    },
-    {
-     "name": "parameter/q4_layers_36.safetensors",
-     "size": 172140800,
-     "sha256": "670139bf5bcd444e1dd59771a4eb787363388f41ae9a2584c3449f1622c0ba77"
-    },
-    {
-     "name": "parameter/q4_layers_42.safetensors",
-     "size": 139404800,
-     "sha256": "91de99ef139a736e9f37407d3d3fc6f8e4e3bb2224a1bf967fdd9c1551ca8a02"
-    },
-    {
-     "name": "parameter/q4_layers_48.safetensors",
-     "size": 137469440,
-     "sha256": "3e916b4116e38af9a842bd25e843168ac2f37609ceeea03845b1aea83f44a5ad"
-    },
-    {
-     "name": "parameter/q4_layers_54.safetensors",
-     "size": 172140800,
-     "sha256": "5f312486821323d31651254a0af480c833dbf1a4292642a588fc163d841dbeac"
-    },
-    {
-     "name": "parameter/q4_layers_60.safetensors",
-     "size": 119774208,
-     "sha256": "dc05d173dc395716484870c7233f9a58e3462653083528e0023642263ed329d3"
-    },
-    {
-     "name": "parameter/q4_layers_66.safetensors",
-     "size": 206644480,
-     "sha256": "179cd213203f171b5365574bb98156e6bfe1f0b069af649e072857936e83a16c"
+     "name": "parameter/q4_tiny.safetensors",
+     "size": 5315328,
+     "sha256": "1c19cc1a6e20da490d15457dae212df695830363f05c1c09a50cce0a5356f24f"
     },
     {
      "name": "parameter/vision.safetensors",
      "size": 3339268096,
      "sha256": "34e86f28cc048c08b9fe419aefa10d4c42c7293bf2607f74c4edf6dcddc27e34"
-    },
-    {
-     "name": "program/control.loom",
-     "size": 201384,
-     "sha256": "111c7885d943a8b8624a525a27c676fc043124ec236e568ebc4bf72a5ff87d1b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/control.loom"
-    },
-    {
-     "name": "program/llm.loom",
-     "size": 12415993,
-     "sha256": "f0458b2208ea3d9017109a596daaf1167a4e42232921553adc15fb423ef01d2f",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/llm.loom"
-    },
-    {
-     "name": "program/prepare.loom",
-     "size": 16816,
-     "sha256": "ac0f7433a11b47ad65a2a6be65f8903a48eb6bfe5719289ff7fa4497ee198ff0",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/prepare.loom"
-    },
-    {
-     "name": "program/service.loom",
-     "size": 26473,
-     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/service.loom"
-    },
-    {
-     "name": "program/storage.loom",
-     "size": 14183,
-     "sha256": "52140ac3ad0d198f79f9cb00fafce5bac450abc247adad8d63ebb528d2e5c7dc",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/storage.loom"
-    },
-    {
-     "name": "program/vision_control.loom",
-     "size": 8688,
-     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_control.loom"
-    },
-    {
-     "name": "program/vision_encoder.loom",
-     "size": 305322,
-     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
-    },
-    {
-     "name": "program/vision_prepare.loom",
-     "size": 1798,
-     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
-    },
-    {
-     "name": "program/vision_stages.loom",
-     "size": 915,
-     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
-    },
-    {
-     "name": "provenance.json",
-     "size": 7370,
-     "sha256": "b4b11d4c7998b76adcbb0d3d693aab08a32038b6e80566eee3efc77a1fbfde2a",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/provenance.json"
-    },
-    {
-     "name": "tekken/chat_template.jinja",
-     "size": 5806,
-     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
-    },
-    {
-     "name": "tekken/tokenizer.json",
-     "size": 15406961,
-     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
-    },
-    {
-     "name": "tekken/tokenizer_config.json",
-     "size": 136,
-     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
-    },
-    {
-     "name": "tokenizer.json",
-     "size": 15406926,
-     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tokenizer.json"
-    },
-    {
-     "name": "variants/check.py",
-     "size": 2715,
-     "sha256": "f90705bd9eb8e785a36a2fe196d8dafc8979d2fad1be20fecea1bd8fce5e0e19",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/check.py"
-    },
-    {
-     "name": "variants/export.py",
-     "size": 1587,
-     "sha256": "cbb1390d9f92f509f0b3c6cf83f3c560dee67dadc8496b0efe802480f487029a",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/export.py"
-    },
-    {
-     "name": "variants/pack_wmma.py",
-     "size": 7835,
-     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
-    },
-    {
-     "name": "variants/wmma_attention_src/CREDITS.md",
-     "size": 13343,
-     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
-    },
-    {
-     "name": "variants/wmma_attention_src/LICENSE",
-     "size": 1279,
-     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
-    },
-    {
-     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
-     "size": 50197,
-     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
-    },
-    {
-     "name": "weights.loom",
-     "size": 2508,
-     "sha256": "7ccb58ee326fba25c63bed5c2d736c65f3a22ed44c002fca542234b9345dd1fe",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/weights.loom"
     }
    ],
-   "note": "NemoChonk Nano 95B-A7B Preview (abliterated) Loom 0.3.0 directory package, pinned to upstream revision 231af8a7. Requires Halogen 0.23.8+. Four lanes at 1M native context, Q8_0 KV/indexer caches, hybrid 6-gram + MTP depth 7 and Pixtral vision are managed by the package. One shared 69 GiB package download; about 93 GiB estimated resident memory including weights and vision. The earlier 960ca4a1 directory is preserved. Community-published package; local speed and quality are not newly qualified.",
+   "note": "NemoChonk Nano 95B-A7B Preview (abliterated) Loom 0.3.0 directory package. Pinned to upstream revision b46a5dc6 and to the compatible textiles program in open pull request #63 (commit 15cab78a; not yet merged in main), with model.json rewritten to point the abliterated prepared origin at b46a5dc6. Requires Halogen 0.24.2+. Bundle is 72 files: 61.01 GiB of weights including 3.11 GiB Pixtral vision (18 text weights 57.90 GiB; upstream README size claims are inconsistent). Four lanes at 1M native context, Q8_0 KV/indexer caches, W4-N16K16 dense prefill, hybrid 6-gram + MTP depth 7 and Pixtral vision are managed by the package. Shares one directory with the 1-slot preset; the earlier 231af8a7 directory is preserved. Community-published package; local speed and quality are not newly qualified.",
    "bundle": true,
    "bundleFiles": [
     {
      "name": "LOOM-KIT-LICENSE",
      "size": 1078,
      "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
     },
     {
      "name": "MISTRAL-LICENSE.md",
      "size": 3010,
      "sha256": "6fe2ba6703c7530629e338d7e6cbb5e31a3bce8140872798fd75f21f2f70d38b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
     },
     {
      "name": "README.md",
-     "size": 20243,
-     "sha256": "9fab8c4af2bb5e3750ae923dcc1c2093a22790e3ef412a4af117f05b246d4f7c",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/README.md"
+     "size": 24242,
+     "sha256": "3d5c10be11ef1df2ff4bec79e6ccf4f998dc8c17670ed1631e990a9f382ec467",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/README.md"
     },
     {
      "name": "ROCM-LOOM-LICENSE",
      "size": 1077,
      "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
     },
     {
      "name": "llm_config.json",
      "size": 942,
      "sha256": "4c9609b57a868ae3bf4a175c93b4b814d33332eadebb8d2f2a494949f675b58b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/llm_config.json"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/llm_config.json"
     },
     {
      "name": "model.json",
-     "size": 7070,
-     "sha256": "9d1dbd48b41c23d593c9a47a7b9dbaf9fc42730d88d165c59d4414bb987b9d43",
-     "asset": "nemochonk-loom-231af8a7-model.json"
+     "size": 5417,
+     "sha256": "48aa967aaf91a6ad1892e895b3d4c07776c7b4110c1031959090fcaf0fc73eaf",
+     "asset": "nemochonk-loom-b46a5dc6-model.json"
     },
     {
      "name": "packing/README.md",
      "size": 3424,
      "sha256": "a0a9cbe27afa1e7f3a218e4881079b8b80034292af4c4018c6d6809c5294ac12",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/README.md"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/README.md"
     },
     {
      "name": "packing/loompack/__init__.py",
      "size": 404,
      "sha256": "64db1f57d9d5ffcf3e0e73d5b2d86533e39e0a869dd5a46f414643e371e16021",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
     },
     {
      "name": "packing/loompack/build.py",
-     "size": 11504,
-     "sha256": "6c3463020edbd330f9985ddaf346fc41ee6921eedabfda79bee017a16d0b2fb2",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
+     "size": 11062,
+     "sha256": "38ac3ea0e0fd43dd3a8a04211bc1a74860d8819e23179305a80efc04643be5d0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
     },
     {
      "name": "packing/loompack/checkpoint.py",
-     "size": 8226,
-     "sha256": "86ce58e485ce5795eee69ba2d7657d9dc2264346c75f47fcb0c818df8fe86b0d",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
+     "size": 8260,
+     "sha256": "11dba7a4661a882d8a7277b35b359f6c005693d08d6d45796e9fcd3a4e468ff0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
     },
     {
      "name": "packing/loompack/numeric.py",
-     "size": 5992,
-     "sha256": "35a1257e5b989321275ae168066337a1307ea8678459fb6cc585841394a2fe6c",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
+     "size": 8721,
+     "sha256": "e225ae5c98d30afa24d37c36157cf826eb26b3dfa9114f70c1b47141ec267742",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
     },
     {
      "name": "packing/loompack/stio.py",
      "size": 5783,
      "sha256": "2140a4d3439626e25d1965d1f8e3f23ab9660c348fbd397e7f7c7cc4b677067d",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
     },
     {
      "name": "packing/prep.py",
-     "size": 5348,
-     "sha256": "0950b1755f2694e76a2a9aa0f41d94c8024ad2a4c016babc07b18140804c17f7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/prep.py"
+     "size": 5175,
+     "sha256": "f15a63a59db15237431e728beca08f17f288ef56572810bb241383611a44cc63",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/prep.py"
     },
     {
      "name": "packing/selftest.py",
-     "size": 23384,
-     "sha256": "2ef15fe45ba6d6575fcfae7d4ac36428f9a451cf49fdeac19649ee61d9e79957",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/selftest.py"
+     "size": 24666,
+     "sha256": "c98c0d07319e9067385e951d3d5ad7fc0e3499f0ad4d206288395121055fc2aa",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/selftest.py"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 243269,
+     "sha256": "8f1e2f994ac8c0eceb8be839e8a2870759149cdace4a810b9e27501441c9fd22",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/control.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 21545766,
+     "sha256": "42fb43ad912f78cd0ef6d6e1f1f5877c4f3429e297038ce30c6bb89894228a22",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 19539,
+     "sha256": "274773e5cde3a2388e30b988c0ccd36c51f4a2ef35a06e078c7e7130dd3c3354",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 26473,
+     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 14437,
+     "sha256": "a27ad1f50a3cdc3a3c8f97a772ade9a987b75947efbb93fe230384833979f158",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/storage.loom"
+    },
+    {
+     "name": "program/vision_control.loom",
+     "size": 8688,
+     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_control.loom"
+    },
+    {
+     "name": "program/vision_encoder.loom",
+     "size": 305322,
+     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
+    },
+    {
+     "name": "program/vision_prepare.loom",
+     "size": 1798,
+     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
+    },
+    {
+     "name": "program/vision_stages.loom",
+     "size": 915,
+     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 26097,
+     "sha256": "2f6f70efb6e723629ad7b6a1c72fb05fb5e8dc3f7b01b1d0a766a8247be43b20",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/provenance.json"
+    },
+    {
+     "name": "tekken/chat_template.jinja",
+     "size": 5806,
+     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
+    },
+    {
+     "name": "tekken/tokenizer.json",
+     "size": 15406961,
+     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
+    },
+    {
+     "name": "tekken/tokenizer_config.json",
+     "size": 136,
+     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 15406926,
+     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tokenizer.json"
+    },
+    {
+     "name": "variants/check.py",
+     "size": 2716,
+     "sha256": "a4139524873517542eade40dbe897d937a94a886855688c33967486a03ca692f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/check.py"
+    },
+    {
+     "name": "variants/dflash/commit.loom",
+     "size": 28362,
+     "sha256": "dd21cb77ad1e09ad11171bfd67d97999d87c8f252a9f4bbca3c5e3980cf5db60",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/commit.loom"
+    },
+    {
+     "name": "variants/dflash/history.loom",
+     "size": 8985,
+     "sha256": "ed9a25b2f8aa2001d72a924107acc52e0b49ca1e889be971f1b5683ebd502a80",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/history.loom"
+    },
+    {
+     "name": "variants/dflash/inputs.loom",
+     "size": 7264,
+     "sha256": "6605bfebdd9b609dbcfbdf4e6f097d49f71ff5e5f85b722827defc56382bd215",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/inputs.loom"
+    },
+    {
+     "name": "variants/dflash/integration.patch",
+     "size": 154516,
+     "sha256": "a1f8afc61ea99addbcf4826e033a5fc5f53069ba583741bae3ad8c00b11999a3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/integration.patch"
+    },
+    {
+     "name": "variants/dflash/joint_route.loom",
+     "size": 30601,
+     "sha256": "d724db98b0df541b4c76e2ad61faa5e5ac4205011930aec95a1283ea99cb9f9d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/joint_route.loom"
+    },
+    {
+     "name": "variants/dflash/layer_buffers.loom.in",
+     "size": 700,
+     "sha256": "8269c54518a59aa1efad39194295561a6c32cb65311c2df05e4e580c50083aad",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_buffers.loom.in"
+    },
+    {
+     "name": "variants/dflash/layer_forward.loom.in",
+     "size": 2223,
+     "sha256": "fb747a2543d81094dbd3fbb6b1c26a2fe2ed8f8cd4281d58a28f03ad07a2fa0c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_forward.loom.in"
+    },
+    {
+     "name": "variants/dflash/layer_params.loom.in",
+     "size": 1589,
+     "sha256": "f9783e689eb8109d02736d235e83cd22fe3148e3e24502c32002ca57a3db17e3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_params.loom.in"
+    },
+    {
+     "name": "variants/dflash/prefill.loom",
+     "size": 54835,
+     "sha256": "0cb99dc561428cdf5db6e35e6d4f2d64490fa660fdea9b6e176b0bd71f65747d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/prefill.loom"
+    },
+    {
+     "name": "variants/dflash/projection.loom.in",
+     "size": 8993,
+     "sha256": "791029441601b3a0fc23ea4a4502ab9e4576e44ba819441326c36ad5d29c0583",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/projection.loom.in"
+    },
+    {
+     "name": "variants/dflash/prompt_context.loom.in",
+     "size": 3865,
+     "sha256": "cb93896695e274ba8dbf06dbec0b37b1793af2847f9a2af0907a71b2290857cc",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/prompt_context.loom.in"
+    },
+    {
+     "name": "variants/dflash/selector.loom",
+     "size": 21627,
+     "sha256": "ce60a601703408c5f7f107e548fd0d67aed21ef5ed32721a36eb2ec25fd6adef",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/selector.loom"
+    },
+    {
+     "name": "variants/dflash/shortlist.loom",
+     "size": 44289,
+     "sha256": "f0181b746b92afc3da4f17c2dc6004cf72e8ec6bab0fbcbe0874ebd342180d49",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/shortlist.loom"
+    },
+    {
+     "name": "variants/dflash/sparse_w2.loom",
+     "size": 16111,
+     "sha256": "fc83befd1651e08bb4c0b48d0f4e330e959b2093d1393829575ef2ad024ffe6e",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/sparse_w2.loom"
+    },
+    {
+     "name": "variants/dflash/transformer.loom",
+     "size": 78441,
+     "sha256": "dcac88bcc2b1ecca6fff61365df510945c626a4b4d49c9ea02693fc94862f668",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/transformer.loom"
+    },
+    {
+     "name": "variants/dflash/verify.loom",
+     "size": 7869,
+     "sha256": "4759b12af285ae0139c04a6ddecce99fd07972972fcadd1fab6e2e068aee812c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/verify.loom"
+    },
+    {
+     "name": "variants/dflash/w2_cache.loom",
+     "size": 6427,
+     "sha256": "cefbf40abb207875caa9abca013f6fdeea6f60071b27e7d2af29bc3b29f43c32",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/w2_cache.loom"
+    },
+    {
+     "name": "variants/export.py",
+     "size": 1699,
+     "sha256": "215f6a45141c8fb43ada669169c6ed721084ae407bb71206515bd789ec4e5ecd",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/export.py"
+    },
+    {
+     "name": "variants/pack_wmma.py",
+     "size": 7835,
+     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
+    },
+    {
+     "name": "variants/stridekv.py",
+     "size": 59600,
+     "sha256": "48d9c05d09f70f894edf831a31f8b04c043379235b7da501c14670cd6b2da8dd",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/stridekv.py"
+    },
+    {
+     "name": "variants/wmma_attention_src/CREDITS.md",
+     "size": 13343,
+     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
+    },
+    {
+     "name": "variants/wmma_attention_src/LICENSE",
+     "size": 1279,
+     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
+    },
+    {
+     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
+     "size": 50197,
+     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
+    },
+    {
+     "name": "weights.loom",
+     "size": 5635,
+     "sha256": "f382b08b054dd75eb71a1f545cbebdeff5de71fa45f02c8bda42d91d8c0f81de",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/weights.loom"
     },
     {
      "name": "parameter/aq.safetensors",
      "size": 2385287168,
      "sha256": "132c290041220afe5b70a4c8b495b838786964f5745efaa5a2c84fb5dc5d3612"
-    },
-    {
-     "name": "parameter/draftq.safetensors",
-     "size": 21234176,
-     "sha256": "b2647876b0b7ab0c130d73f43abb47454705e01dac0ebdf1a746473b17464da4"
     },
     {
      "name": "parameter/index.safetensors",
@@ -3540,8 +4132,8 @@
     },
     {
      "name": "parameter/io.safetensors",
-     "size": 3221232134,
-     "sha256": "c33a1c352cb5c6dc9da35dc30be4d466f14043ef1ddf351f24e557335e85ebe4"
+     "size": 1610619398,
+     "sha256": "a8b572d5be2337c08353160a7b0213de4413b0586175b75dcbf1300b02af242e"
     },
     {
      "name": "parameter/layers_00.safetensors",
@@ -3610,207 +4202,21 @@
     },
     {
      "name": "parameter/n16.safetensors",
-     "size": 6341815808,
-     "sha256": "c892cfa100b476dc0cf3e81822dcf4cad21dd4dcb54243d802b50e099d7de4fb"
+     "size": 1610245632,
+     "sha256": "a124e753717fa523839923d4f5286eca27248b5cc45ebad7c0b80b5e76d4d7d5"
     },
     {
-     "name": "parameter/q4_io.safetensors",
-     "size": 452985088,
-     "sha256": "5a95d67104882a50b082caf8151ada08450cdd7398f00d48c0cd52289249382f"
-    },
-    {
-     "name": "parameter/q4_layers_00.safetensors",
-     "size": 221685504,
-     "sha256": "bbf192444284e9dec96310980c75dbc05041d237550740b9a650d2f280111711"
-    },
-    {
-     "name": "parameter/q4_layers_06.safetensors",
-     "size": 139404544,
-     "sha256": "dcde0b9e9172b43f67509e8c579a1fd939c89a379a9e583cf34646480286660c"
-    },
-    {
-     "name": "parameter/q4_layers_12.safetensors",
-     "size": 137469440,
-     "sha256": "c7226cc4f05dee4473d03775bc1bfe7fab00eaabb5ade1c58906966a2d2ed302"
-    },
-    {
-     "name": "parameter/q4_layers_18.safetensors",
-     "size": 172140800,
-     "sha256": "6447d9439b48748a084ee5eb06f152d11bacf984e13b71ce6d6b310a1bdbbf92"
-    },
-    {
-     "name": "parameter/q4_layers_24.safetensors",
-     "size": 139404800,
-     "sha256": "e4bcbfa380824383a0cb29a75c00efc2e53585d8b1f6c08ef5d7cf3450b4e11f"
-    },
-    {
-     "name": "parameter/q4_layers_30.safetensors",
-     "size": 137469440,
-     "sha256": "8c1d9df1a3e2acfb2506d78a9991c5b7c769ef253310bb6c0c0f7926bead2c1a"
-    },
-    {
-     "name": "parameter/q4_layers_36.safetensors",
-     "size": 172140800,
-     "sha256": "670139bf5bcd444e1dd59771a4eb787363388f41ae9a2584c3449f1622c0ba77"
-    },
-    {
-     "name": "parameter/q4_layers_42.safetensors",
-     "size": 139404800,
-     "sha256": "91de99ef139a736e9f37407d3d3fc6f8e4e3bb2224a1bf967fdd9c1551ca8a02"
-    },
-    {
-     "name": "parameter/q4_layers_48.safetensors",
-     "size": 137469440,
-     "sha256": "3e916b4116e38af9a842bd25e843168ac2f37609ceeea03845b1aea83f44a5ad"
-    },
-    {
-     "name": "parameter/q4_layers_54.safetensors",
-     "size": 172140800,
-     "sha256": "5f312486821323d31651254a0af480c833dbf1a4292642a588fc163d841dbeac"
-    },
-    {
-     "name": "parameter/q4_layers_60.safetensors",
-     "size": 119774208,
-     "sha256": "dc05d173dc395716484870c7233f9a58e3462653083528e0023642263ed329d3"
-    },
-    {
-     "name": "parameter/q4_layers_66.safetensors",
-     "size": 206644480,
-     "sha256": "179cd213203f171b5365574bb98156e6bfe1f0b069af649e072857936e83a16c"
+     "name": "parameter/q4_tiny.safetensors",
+     "size": 5315328,
+     "sha256": "1c19cc1a6e20da490d15457dae212df695830363f05c1c09a50cce0a5356f24f"
     },
     {
      "name": "parameter/vision.safetensors",
      "size": 3339268096,
      "sha256": "34e86f28cc048c08b9fe419aefa10d4c42c7293bf2607f74c4edf6dcddc27e34"
-    },
-    {
-     "name": "program/control.loom",
-     "size": 201384,
-     "sha256": "111c7885d943a8b8624a525a27c676fc043124ec236e568ebc4bf72a5ff87d1b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/control.loom"
-    },
-    {
-     "name": "program/llm.loom",
-     "size": 12415993,
-     "sha256": "f0458b2208ea3d9017109a596daaf1167a4e42232921553adc15fb423ef01d2f",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/llm.loom"
-    },
-    {
-     "name": "program/prepare.loom",
-     "size": 16816,
-     "sha256": "ac0f7433a11b47ad65a2a6be65f8903a48eb6bfe5719289ff7fa4497ee198ff0",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/prepare.loom"
-    },
-    {
-     "name": "program/service.loom",
-     "size": 26473,
-     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/service.loom"
-    },
-    {
-     "name": "program/storage.loom",
-     "size": 14183,
-     "sha256": "52140ac3ad0d198f79f9cb00fafce5bac450abc247adad8d63ebb528d2e5c7dc",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/storage.loom"
-    },
-    {
-     "name": "program/vision_control.loom",
-     "size": 8688,
-     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_control.loom"
-    },
-    {
-     "name": "program/vision_encoder.loom",
-     "size": 305322,
-     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
-    },
-    {
-     "name": "program/vision_prepare.loom",
-     "size": 1798,
-     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
-    },
-    {
-     "name": "program/vision_stages.loom",
-     "size": 915,
-     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
-    },
-    {
-     "name": "provenance.json",
-     "size": 7370,
-     "sha256": "b4b11d4c7998b76adcbb0d3d693aab08a32038b6e80566eee3efc77a1fbfde2a",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/provenance.json"
-    },
-    {
-     "name": "tekken/chat_template.jinja",
-     "size": 5806,
-     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
-    },
-    {
-     "name": "tekken/tokenizer.json",
-     "size": 15406961,
-     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
-    },
-    {
-     "name": "tekken/tokenizer_config.json",
-     "size": 136,
-     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
-    },
-    {
-     "name": "tokenizer.json",
-     "size": 15406926,
-     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tokenizer.json"
-    },
-    {
-     "name": "variants/check.py",
-     "size": 2715,
-     "sha256": "f90705bd9eb8e785a36a2fe196d8dafc8979d2fad1be20fecea1bd8fce5e0e19",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/check.py"
-    },
-    {
-     "name": "variants/export.py",
-     "size": 1587,
-     "sha256": "cbb1390d9f92f509f0b3c6cf83f3c560dee67dadc8496b0efe802480f487029a",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/export.py"
-    },
-    {
-     "name": "variants/pack_wmma.py",
-     "size": 7835,
-     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
-    },
-    {
-     "name": "variants/wmma_attention_src/CREDITS.md",
-     "size": 13343,
-     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
-    },
-    {
-     "name": "variants/wmma_attention_src/LICENSE",
-     "size": 1279,
-     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
-    },
-    {
-     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
-     "size": 50197,
-     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
-    },
-    {
-     "name": "weights.loom",
-     "size": 2508,
-     "sha256": "7ccb58ee326fba25c63bed5c2d736c65f3a22ed44c002fca542234b9345dd1fe",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/weights.loom"
     }
    ],
-   "localCheckpoint": "presets/nemochonk-loom-231af8a7cb61",
+   "localCheckpoint": "presets/nemochonk-loom-b46a5dc6b534",
    "tokenizerDirectory": "",
    "draft_default": {
     "choice": "default",
@@ -3823,8 +4229,8 @@
     "overlay": "",
     "environment": {},
     "label": "Package-managed · hybrid 6-gram + MTP depth 7",
-    "minimumVersion": "0.23.8",
-    "weightsGiB": 66,
+    "minimumVersion": "0.24.2",
+    "weightsGiB": 61.01,
     "bundle": null
    }
   },
@@ -3834,109 +4240,338 @@
    "optionLabel": "NemoChonk Nano Loom · 1 slot · saves about 18 GiB",
    "loomSlots": 1,
    "repository": "Quat3rnion/NemoChonk-Nano-95B-A7B-Preview-abliterated-Halogen-Loom",
-   "revision": "231af8a7cb61a54cea5d4d42edd8fe5a9e8dc12b",
-   "directory": "presets/nemochonk-loom-231af8a7cb61",
+   "revision": "b46a5dc6b534fd152fa47fa77ea18521a2448460",
+   "directory": "presets/nemochonk-loom-b46a5dc6b534",
    "geometry": "loom",
    "loom": true,
    "modelId": "Quat3rnion/nemochonk",
    "nativeContext": 1048576,
-   "minimumVersion": "0.23.8",
-   "weightsGiB": 66,
-   "vision": "presets/nemochonk-loom-231af8a7cb61/parameter/vision.safetensors",
+   "minimumVersion": "0.24.2",
+   "weightsGiB": 61.01,
+   "vision": "presets/nemochonk-loom-b46a5dc6b534/parameter/vision.safetensors",
    "files": [
     {
      "name": "LOOM-KIT-LICENSE",
      "size": 1078,
      "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
     },
     {
      "name": "MISTRAL-LICENSE.md",
      "size": 3010,
      "sha256": "6fe2ba6703c7530629e338d7e6cbb5e31a3bce8140872798fd75f21f2f70d38b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
     },
     {
      "name": "README.md",
-     "size": 20243,
-     "sha256": "9fab8c4af2bb5e3750ae923dcc1c2093a22790e3ef412a4af117f05b246d4f7c",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/README.md"
+     "size": 24242,
+     "sha256": "3d5c10be11ef1df2ff4bec79e6ccf4f998dc8c17670ed1631e990a9f382ec467",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/README.md"
     },
     {
      "name": "ROCM-LOOM-LICENSE",
      "size": 1077,
      "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
     },
     {
      "name": "llm_config.json",
      "size": 942,
      "sha256": "4c9609b57a868ae3bf4a175c93b4b814d33332eadebb8d2f2a494949f675b58b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/llm_config.json"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/llm_config.json"
     },
     {
      "name": "model.json",
-     "size": 7070,
-     "sha256": "9d1dbd48b41c23d593c9a47a7b9dbaf9fc42730d88d165c59d4414bb987b9d43",
-     "asset": "nemochonk-loom-231af8a7-model.json"
+     "size": 5417,
+     "sha256": "48aa967aaf91a6ad1892e895b3d4c07776c7b4110c1031959090fcaf0fc73eaf",
+     "asset": "nemochonk-loom-b46a5dc6-model.json"
     },
     {
      "name": "packing/README.md",
      "size": 3424,
      "sha256": "a0a9cbe27afa1e7f3a218e4881079b8b80034292af4c4018c6d6809c5294ac12",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/README.md"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/README.md"
     },
     {
      "name": "packing/loompack/__init__.py",
      "size": 404,
      "sha256": "64db1f57d9d5ffcf3e0e73d5b2d86533e39e0a869dd5a46f414643e371e16021",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
     },
     {
      "name": "packing/loompack/build.py",
-     "size": 11504,
-     "sha256": "6c3463020edbd330f9985ddaf346fc41ee6921eedabfda79bee017a16d0b2fb2",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
+     "size": 11062,
+     "sha256": "38ac3ea0e0fd43dd3a8a04211bc1a74860d8819e23179305a80efc04643be5d0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
     },
     {
      "name": "packing/loompack/checkpoint.py",
-     "size": 8226,
-     "sha256": "86ce58e485ce5795eee69ba2d7657d9dc2264346c75f47fcb0c818df8fe86b0d",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
+     "size": 8260,
+     "sha256": "11dba7a4661a882d8a7277b35b359f6c005693d08d6d45796e9fcd3a4e468ff0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
     },
     {
      "name": "packing/loompack/numeric.py",
-     "size": 5992,
-     "sha256": "35a1257e5b989321275ae168066337a1307ea8678459fb6cc585841394a2fe6c",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
+     "size": 8721,
+     "sha256": "e225ae5c98d30afa24d37c36157cf826eb26b3dfa9114f70c1b47141ec267742",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
     },
     {
      "name": "packing/loompack/stio.py",
      "size": 5783,
      "sha256": "2140a4d3439626e25d1965d1f8e3f23ab9660c348fbd397e7f7c7cc4b677067d",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
     },
     {
      "name": "packing/prep.py",
-     "size": 5348,
-     "sha256": "0950b1755f2694e76a2a9aa0f41d94c8024ad2a4c016babc07b18140804c17f7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/prep.py"
+     "size": 5175,
+     "sha256": "f15a63a59db15237431e728beca08f17f288ef56572810bb241383611a44cc63",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/prep.py"
     },
     {
      "name": "packing/selftest.py",
-     "size": 23384,
-     "sha256": "2ef15fe45ba6d6575fcfae7d4ac36428f9a451cf49fdeac19649ee61d9e79957",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/selftest.py"
+     "size": 24666,
+     "sha256": "c98c0d07319e9067385e951d3d5ad7fc0e3499f0ad4d206288395121055fc2aa",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/selftest.py"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 243269,
+     "sha256": "8f1e2f994ac8c0eceb8be839e8a2870759149cdace4a810b9e27501441c9fd22",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/control.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 21545766,
+     "sha256": "42fb43ad912f78cd0ef6d6e1f1f5877c4f3429e297038ce30c6bb89894228a22",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 19539,
+     "sha256": "274773e5cde3a2388e30b988c0ccd36c51f4a2ef35a06e078c7e7130dd3c3354",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 26473,
+     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 14437,
+     "sha256": "a27ad1f50a3cdc3a3c8f97a772ade9a987b75947efbb93fe230384833979f158",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/storage.loom"
+    },
+    {
+     "name": "program/vision_control.loom",
+     "size": 8688,
+     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_control.loom"
+    },
+    {
+     "name": "program/vision_encoder.loom",
+     "size": 305322,
+     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
+    },
+    {
+     "name": "program/vision_prepare.loom",
+     "size": 1798,
+     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
+    },
+    {
+     "name": "program/vision_stages.loom",
+     "size": 915,
+     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 26097,
+     "sha256": "2f6f70efb6e723629ad7b6a1c72fb05fb5e8dc3f7b01b1d0a766a8247be43b20",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/provenance.json"
+    },
+    {
+     "name": "tekken/chat_template.jinja",
+     "size": 5806,
+     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
+    },
+    {
+     "name": "tekken/tokenizer.json",
+     "size": 15406961,
+     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
+    },
+    {
+     "name": "tekken/tokenizer_config.json",
+     "size": 136,
+     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 15406926,
+     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tokenizer.json"
+    },
+    {
+     "name": "variants/check.py",
+     "size": 2716,
+     "sha256": "a4139524873517542eade40dbe897d937a94a886855688c33967486a03ca692f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/check.py"
+    },
+    {
+     "name": "variants/dflash/commit.loom",
+     "size": 28362,
+     "sha256": "dd21cb77ad1e09ad11171bfd67d97999d87c8f252a9f4bbca3c5e3980cf5db60",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/commit.loom"
+    },
+    {
+     "name": "variants/dflash/history.loom",
+     "size": 8985,
+     "sha256": "ed9a25b2f8aa2001d72a924107acc52e0b49ca1e889be971f1b5683ebd502a80",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/history.loom"
+    },
+    {
+     "name": "variants/dflash/inputs.loom",
+     "size": 7264,
+     "sha256": "6605bfebdd9b609dbcfbdf4e6f097d49f71ff5e5f85b722827defc56382bd215",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/inputs.loom"
+    },
+    {
+     "name": "variants/dflash/integration.patch",
+     "size": 154516,
+     "sha256": "a1f8afc61ea99addbcf4826e033a5fc5f53069ba583741bae3ad8c00b11999a3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/integration.patch"
+    },
+    {
+     "name": "variants/dflash/joint_route.loom",
+     "size": 30601,
+     "sha256": "d724db98b0df541b4c76e2ad61faa5e5ac4205011930aec95a1283ea99cb9f9d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/joint_route.loom"
+    },
+    {
+     "name": "variants/dflash/layer_buffers.loom.in",
+     "size": 700,
+     "sha256": "8269c54518a59aa1efad39194295561a6c32cb65311c2df05e4e580c50083aad",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_buffers.loom.in"
+    },
+    {
+     "name": "variants/dflash/layer_forward.loom.in",
+     "size": 2223,
+     "sha256": "fb747a2543d81094dbd3fbb6b1c26a2fe2ed8f8cd4281d58a28f03ad07a2fa0c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_forward.loom.in"
+    },
+    {
+     "name": "variants/dflash/layer_params.loom.in",
+     "size": 1589,
+     "sha256": "f9783e689eb8109d02736d235e83cd22fe3148e3e24502c32002ca57a3db17e3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_params.loom.in"
+    },
+    {
+     "name": "variants/dflash/prefill.loom",
+     "size": 54835,
+     "sha256": "0cb99dc561428cdf5db6e35e6d4f2d64490fa660fdea9b6e176b0bd71f65747d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/prefill.loom"
+    },
+    {
+     "name": "variants/dflash/projection.loom.in",
+     "size": 8993,
+     "sha256": "791029441601b3a0fc23ea4a4502ab9e4576e44ba819441326c36ad5d29c0583",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/projection.loom.in"
+    },
+    {
+     "name": "variants/dflash/prompt_context.loom.in",
+     "size": 3865,
+     "sha256": "cb93896695e274ba8dbf06dbec0b37b1793af2847f9a2af0907a71b2290857cc",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/prompt_context.loom.in"
+    },
+    {
+     "name": "variants/dflash/selector.loom",
+     "size": 21627,
+     "sha256": "ce60a601703408c5f7f107e548fd0d67aed21ef5ed32721a36eb2ec25fd6adef",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/selector.loom"
+    },
+    {
+     "name": "variants/dflash/shortlist.loom",
+     "size": 44289,
+     "sha256": "f0181b746b92afc3da4f17c2dc6004cf72e8ec6bab0fbcbe0874ebd342180d49",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/shortlist.loom"
+    },
+    {
+     "name": "variants/dflash/sparse_w2.loom",
+     "size": 16111,
+     "sha256": "fc83befd1651e08bb4c0b48d0f4e330e959b2093d1393829575ef2ad024ffe6e",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/sparse_w2.loom"
+    },
+    {
+     "name": "variants/dflash/transformer.loom",
+     "size": 78441,
+     "sha256": "dcac88bcc2b1ecca6fff61365df510945c626a4b4d49c9ea02693fc94862f668",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/transformer.loom"
+    },
+    {
+     "name": "variants/dflash/verify.loom",
+     "size": 7869,
+     "sha256": "4759b12af285ae0139c04a6ddecce99fd07972972fcadd1fab6e2e068aee812c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/verify.loom"
+    },
+    {
+     "name": "variants/dflash/w2_cache.loom",
+     "size": 6427,
+     "sha256": "cefbf40abb207875caa9abca013f6fdeea6f60071b27e7d2af29bc3b29f43c32",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/w2_cache.loom"
+    },
+    {
+     "name": "variants/export.py",
+     "size": 1699,
+     "sha256": "215f6a45141c8fb43ada669169c6ed721084ae407bb71206515bd789ec4e5ecd",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/export.py"
+    },
+    {
+     "name": "variants/pack_wmma.py",
+     "size": 7835,
+     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
+    },
+    {
+     "name": "variants/stridekv.py",
+     "size": 59600,
+     "sha256": "48d9c05d09f70f894edf831a31f8b04c043379235b7da501c14670cd6b2da8dd",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/stridekv.py"
+    },
+    {
+     "name": "variants/wmma_attention_src/CREDITS.md",
+     "size": 13343,
+     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
+    },
+    {
+     "name": "variants/wmma_attention_src/LICENSE",
+     "size": 1279,
+     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
+    },
+    {
+     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
+     "size": 50197,
+     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
+    },
+    {
+     "name": "weights.loom",
+     "size": 5635,
+     "sha256": "f382b08b054dd75eb71a1f545cbebdeff5de71fa45f02c8bda42d91d8c0f81de",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/weights.loom"
     },
     {
      "name": "parameter/aq.safetensors",
      "size": 2385287168,
      "sha256": "132c290041220afe5b70a4c8b495b838786964f5745efaa5a2c84fb5dc5d3612"
-    },
-    {
-     "name": "parameter/draftq.safetensors",
-     "size": 21234176,
-     "sha256": "b2647876b0b7ab0c130d73f43abb47454705e01dac0ebdf1a746473b17464da4"
     },
     {
      "name": "parameter/index.safetensors",
@@ -3945,8 +4580,8 @@
     },
     {
      "name": "parameter/io.safetensors",
-     "size": 3221232134,
-     "sha256": "c33a1c352cb5c6dc9da35dc30be4d466f14043ef1ddf351f24e557335e85ebe4"
+     "size": 1610619398,
+     "sha256": "a8b572d5be2337c08353160a7b0213de4413b0586175b75dcbf1300b02af242e"
     },
     {
      "name": "parameter/layers_00.safetensors",
@@ -4015,302 +4650,345 @@
     },
     {
      "name": "parameter/n16.safetensors",
-     "size": 6341815808,
-     "sha256": "c892cfa100b476dc0cf3e81822dcf4cad21dd4dcb54243d802b50e099d7de4fb"
+     "size": 1610245632,
+     "sha256": "a124e753717fa523839923d4f5286eca27248b5cc45ebad7c0b80b5e76d4d7d5"
     },
     {
-     "name": "parameter/q4_io.safetensors",
-     "size": 452985088,
-     "sha256": "5a95d67104882a50b082caf8151ada08450cdd7398f00d48c0cd52289249382f"
-    },
-    {
-     "name": "parameter/q4_layers_00.safetensors",
-     "size": 221685504,
-     "sha256": "bbf192444284e9dec96310980c75dbc05041d237550740b9a650d2f280111711"
-    },
-    {
-     "name": "parameter/q4_layers_06.safetensors",
-     "size": 139404544,
-     "sha256": "dcde0b9e9172b43f67509e8c579a1fd939c89a379a9e583cf34646480286660c"
-    },
-    {
-     "name": "parameter/q4_layers_12.safetensors",
-     "size": 137469440,
-     "sha256": "c7226cc4f05dee4473d03775bc1bfe7fab00eaabb5ade1c58906966a2d2ed302"
-    },
-    {
-     "name": "parameter/q4_layers_18.safetensors",
-     "size": 172140800,
-     "sha256": "6447d9439b48748a084ee5eb06f152d11bacf984e13b71ce6d6b310a1bdbbf92"
-    },
-    {
-     "name": "parameter/q4_layers_24.safetensors",
-     "size": 139404800,
-     "sha256": "e4bcbfa380824383a0cb29a75c00efc2e53585d8b1f6c08ef5d7cf3450b4e11f"
-    },
-    {
-     "name": "parameter/q4_layers_30.safetensors",
-     "size": 137469440,
-     "sha256": "8c1d9df1a3e2acfb2506d78a9991c5b7c769ef253310bb6c0c0f7926bead2c1a"
-    },
-    {
-     "name": "parameter/q4_layers_36.safetensors",
-     "size": 172140800,
-     "sha256": "670139bf5bcd444e1dd59771a4eb787363388f41ae9a2584c3449f1622c0ba77"
-    },
-    {
-     "name": "parameter/q4_layers_42.safetensors",
-     "size": 139404800,
-     "sha256": "91de99ef139a736e9f37407d3d3fc6f8e4e3bb2224a1bf967fdd9c1551ca8a02"
-    },
-    {
-     "name": "parameter/q4_layers_48.safetensors",
-     "size": 137469440,
-     "sha256": "3e916b4116e38af9a842bd25e843168ac2f37609ceeea03845b1aea83f44a5ad"
-    },
-    {
-     "name": "parameter/q4_layers_54.safetensors",
-     "size": 172140800,
-     "sha256": "5f312486821323d31651254a0af480c833dbf1a4292642a588fc163d841dbeac"
-    },
-    {
-     "name": "parameter/q4_layers_60.safetensors",
-     "size": 119774208,
-     "sha256": "dc05d173dc395716484870c7233f9a58e3462653083528e0023642263ed329d3"
-    },
-    {
-     "name": "parameter/q4_layers_66.safetensors",
-     "size": 206644480,
-     "sha256": "179cd213203f171b5365574bb98156e6bfe1f0b069af649e072857936e83a16c"
+     "name": "parameter/q4_tiny.safetensors",
+     "size": 5315328,
+     "sha256": "1c19cc1a6e20da490d15457dae212df695830363f05c1c09a50cce0a5356f24f"
     },
     {
      "name": "parameter/vision.safetensors",
      "size": 3339268096,
      "sha256": "34e86f28cc048c08b9fe419aefa10d4c42c7293bf2607f74c4edf6dcddc27e34"
-    },
-    {
-     "name": "program/control.loom",
-     "size": 201384,
-     "sha256": "111c7885d943a8b8624a525a27c676fc043124ec236e568ebc4bf72a5ff87d1b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/control.loom"
-    },
-    {
-     "name": "program/llm.loom",
-     "size": 12415993,
-     "sha256": "f0458b2208ea3d9017109a596daaf1167a4e42232921553adc15fb423ef01d2f",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/llm.loom"
-    },
-    {
-     "name": "program/prepare.loom",
-     "size": 16816,
-     "sha256": "ac0f7433a11b47ad65a2a6be65f8903a48eb6bfe5719289ff7fa4497ee198ff0",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/prepare.loom"
-    },
-    {
-     "name": "program/service.loom",
-     "size": 26473,
-     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/service.loom"
-    },
-    {
-     "name": "program/storage.loom",
-     "size": 14183,
-     "sha256": "52140ac3ad0d198f79f9cb00fafce5bac450abc247adad8d63ebb528d2e5c7dc",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/storage.loom"
-    },
-    {
-     "name": "program/vision_control.loom",
-     "size": 8688,
-     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_control.loom"
-    },
-    {
-     "name": "program/vision_encoder.loom",
-     "size": 305322,
-     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
-    },
-    {
-     "name": "program/vision_prepare.loom",
-     "size": 1798,
-     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
-    },
-    {
-     "name": "program/vision_stages.loom",
-     "size": 915,
-     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
-    },
-    {
-     "name": "provenance.json",
-     "size": 7370,
-     "sha256": "b4b11d4c7998b76adcbb0d3d693aab08a32038b6e80566eee3efc77a1fbfde2a",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/provenance.json"
-    },
-    {
-     "name": "tekken/chat_template.jinja",
-     "size": 5806,
-     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
-    },
-    {
-     "name": "tekken/tokenizer.json",
-     "size": 15406961,
-     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
-    },
-    {
-     "name": "tekken/tokenizer_config.json",
-     "size": 136,
-     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
-    },
-    {
-     "name": "tokenizer.json",
-     "size": 15406926,
-     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tokenizer.json"
-    },
-    {
-     "name": "variants/check.py",
-     "size": 2715,
-     "sha256": "f90705bd9eb8e785a36a2fe196d8dafc8979d2fad1be20fecea1bd8fce5e0e19",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/check.py"
-    },
-    {
-     "name": "variants/export.py",
-     "size": 1587,
-     "sha256": "cbb1390d9f92f509f0b3c6cf83f3c560dee67dadc8496b0efe802480f487029a",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/export.py"
-    },
-    {
-     "name": "variants/pack_wmma.py",
-     "size": 7835,
-     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
-    },
-    {
-     "name": "variants/wmma_attention_src/CREDITS.md",
-     "size": 13343,
-     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
-    },
-    {
-     "name": "variants/wmma_attention_src/LICENSE",
-     "size": 1279,
-     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
-    },
-    {
-     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
-     "size": 50197,
-     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
-    },
-    {
-     "name": "weights.loom",
-     "size": 2508,
-     "sha256": "7ccb58ee326fba25c63bed5c2d736c65f3a22ed44c002fca542234b9345dd1fe",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/weights.loom"
     }
    ],
-   "note": "NemoChonk Nano 95B-A7B Preview (abliterated) Loom 0.3.0 directory package (revision 231af8a7) with one lane instead of four to save memory. Requires Halogen 0.23.8+. Shares every downloaded file with the 4-slot preset; the earlier 960ca4a1 directory is preserved; 1M native context, Q8_0 KV/indexer caches, hybrid 6-gram + MTP depth 7 and Pixtral vision stay package-managed. About 75 GiB estimated resident memory. The 1-slot concurrency setting is not benchmarked upstream.",
+   "note": "NemoChonk Nano 95B-A7B Preview (abliterated) Loom 0.3.0 directory package with one lane instead of four to save memory. Pinned to upstream revision b46a5dc6 and to the compatible textiles program in open pull request #63 (commit 15cab78a; not yet merged in main), with model.json rewritten to point the abliterated prepared origin at b46a5dc6. Requires Halogen 0.24.2+. Bundle is 72 files: 61.01 GiB of weights including 3.11 GiB Pixtral vision (18 text weights 57.90 GiB; upstream README size claims are inconsistent). Shares every downloaded file with the 4-slot preset. Under Halogen 0.24.2+ native Loom mode, HALOGEN_KV_SLOTS=1 is below the upstream minimum of 2 slots and chat requests are refused (HTTP 400), so this preset is kept only for explicit compatibility/testing. 1M native context, Q8_0 KV/indexer caches, hybrid 6-gram + MTP depth 7 and Pixtral vision stay package-managed; 1-slot concurrency is not benchmarked upstream.",
    "bundle": true,
    "bundleFiles": [
     {
      "name": "LOOM-KIT-LICENSE",
      "size": 1078,
      "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/LOOM-KIT-LICENSE"
     },
     {
      "name": "MISTRAL-LICENSE.md",
      "size": 3010,
      "sha256": "6fe2ba6703c7530629e338d7e6cbb5e31a3bce8140872798fd75f21f2f70d38b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/MISTRAL-LICENSE.md"
     },
     {
      "name": "README.md",
-     "size": 20243,
-     "sha256": "9fab8c4af2bb5e3750ae923dcc1c2093a22790e3ef412a4af117f05b246d4f7c",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/README.md"
+     "size": 24242,
+     "sha256": "3d5c10be11ef1df2ff4bec79e6ccf4f998dc8c17670ed1631e990a9f382ec467",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/README.md"
     },
     {
      "name": "ROCM-LOOM-LICENSE",
      "size": 1077,
      "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/ROCM-LOOM-LICENSE"
     },
     {
      "name": "llm_config.json",
      "size": 942,
      "sha256": "4c9609b57a868ae3bf4a175c93b4b814d33332eadebb8d2f2a494949f675b58b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/llm_config.json"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/llm_config.json"
     },
     {
      "name": "model.json",
-     "size": 7070,
-     "sha256": "9d1dbd48b41c23d593c9a47a7b9dbaf9fc42730d88d165c59d4414bb987b9d43",
-     "asset": "nemochonk-loom-231af8a7-model.json"
+     "size": 5417,
+     "sha256": "48aa967aaf91a6ad1892e895b3d4c07776c7b4110c1031959090fcaf0fc73eaf",
+     "asset": "nemochonk-loom-b46a5dc6-model.json"
     },
     {
      "name": "packing/README.md",
      "size": 3424,
      "sha256": "a0a9cbe27afa1e7f3a218e4881079b8b80034292af4c4018c6d6809c5294ac12",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/README.md"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/README.md"
     },
     {
      "name": "packing/loompack/__init__.py",
      "size": 404,
      "sha256": "64db1f57d9d5ffcf3e0e73d5b2d86533e39e0a869dd5a46f414643e371e16021",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/__init__.py"
     },
     {
      "name": "packing/loompack/build.py",
-     "size": 11504,
-     "sha256": "6c3463020edbd330f9985ddaf346fc41ee6921eedabfda79bee017a16d0b2fb2",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
+     "size": 11062,
+     "sha256": "38ac3ea0e0fd43dd3a8a04211bc1a74860d8819e23179305a80efc04643be5d0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/build.py"
     },
     {
      "name": "packing/loompack/checkpoint.py",
-     "size": 8226,
-     "sha256": "86ce58e485ce5795eee69ba2d7657d9dc2264346c75f47fcb0c818df8fe86b0d",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
+     "size": 8260,
+     "sha256": "11dba7a4661a882d8a7277b35b359f6c005693d08d6d45796e9fcd3a4e468ff0",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/checkpoint.py"
     },
     {
      "name": "packing/loompack/numeric.py",
-     "size": 5992,
-     "sha256": "35a1257e5b989321275ae168066337a1307ea8678459fb6cc585841394a2fe6c",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
+     "size": 8721,
+     "sha256": "e225ae5c98d30afa24d37c36157cf826eb26b3dfa9114f70c1b47141ec267742",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/numeric.py"
     },
     {
      "name": "packing/loompack/stio.py",
      "size": 5783,
      "sha256": "2140a4d3439626e25d1965d1f8e3f23ab9660c348fbd397e7f7c7cc4b677067d",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/loompack/stio.py"
     },
     {
      "name": "packing/prep.py",
-     "size": 5348,
-     "sha256": "0950b1755f2694e76a2a9aa0f41d94c8024ad2a4c016babc07b18140804c17f7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/prep.py"
+     "size": 5175,
+     "sha256": "f15a63a59db15237431e728beca08f17f288ef56572810bb241383611a44cc63",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/prep.py"
     },
     {
      "name": "packing/selftest.py",
-     "size": 23384,
-     "sha256": "2ef15fe45ba6d6575fcfae7d4ac36428f9a451cf49fdeac19649ee61d9e79957",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/packing/selftest.py"
+     "size": 24666,
+     "sha256": "c98c0d07319e9067385e951d3d5ad7fc0e3499f0ad4d206288395121055fc2aa",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/packing/selftest.py"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 243269,
+     "sha256": "8f1e2f994ac8c0eceb8be839e8a2870759149cdace4a810b9e27501441c9fd22",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/control.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 21545766,
+     "sha256": "42fb43ad912f78cd0ef6d6e1f1f5877c4f3429e297038ce30c6bb89894228a22",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 19539,
+     "sha256": "274773e5cde3a2388e30b988c0ccd36c51f4a2ef35a06e078c7e7130dd3c3354",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 26473,
+     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 14437,
+     "sha256": "a27ad1f50a3cdc3a3c8f97a772ade9a987b75947efbb93fe230384833979f158",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/storage.loom"
+    },
+    {
+     "name": "program/vision_control.loom",
+     "size": 8688,
+     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_control.loom"
+    },
+    {
+     "name": "program/vision_encoder.loom",
+     "size": 305322,
+     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
+    },
+    {
+     "name": "program/vision_prepare.loom",
+     "size": 1798,
+     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
+    },
+    {
+     "name": "program/vision_stages.loom",
+     "size": 915,
+     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 26097,
+     "sha256": "2f6f70efb6e723629ad7b6a1c72fb05fb5e8dc3f7b01b1d0a766a8247be43b20",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/provenance.json"
+    },
+    {
+     "name": "tekken/chat_template.jinja",
+     "size": 5806,
+     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
+    },
+    {
+     "name": "tekken/tokenizer.json",
+     "size": 15406961,
+     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
+    },
+    {
+     "name": "tekken/tokenizer_config.json",
+     "size": 136,
+     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 15406926,
+     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/tokenizer.json"
+    },
+    {
+     "name": "variants/check.py",
+     "size": 2716,
+     "sha256": "a4139524873517542eade40dbe897d937a94a886855688c33967486a03ca692f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/check.py"
+    },
+    {
+     "name": "variants/dflash/commit.loom",
+     "size": 28362,
+     "sha256": "dd21cb77ad1e09ad11171bfd67d97999d87c8f252a9f4bbca3c5e3980cf5db60",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/commit.loom"
+    },
+    {
+     "name": "variants/dflash/history.loom",
+     "size": 8985,
+     "sha256": "ed9a25b2f8aa2001d72a924107acc52e0b49ca1e889be971f1b5683ebd502a80",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/history.loom"
+    },
+    {
+     "name": "variants/dflash/inputs.loom",
+     "size": 7264,
+     "sha256": "6605bfebdd9b609dbcfbdf4e6f097d49f71ff5e5f85b722827defc56382bd215",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/inputs.loom"
+    },
+    {
+     "name": "variants/dflash/integration.patch",
+     "size": 154516,
+     "sha256": "a1f8afc61ea99addbcf4826e033a5fc5f53069ba583741bae3ad8c00b11999a3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/integration.patch"
+    },
+    {
+     "name": "variants/dflash/joint_route.loom",
+     "size": 30601,
+     "sha256": "d724db98b0df541b4c76e2ad61faa5e5ac4205011930aec95a1283ea99cb9f9d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/joint_route.loom"
+    },
+    {
+     "name": "variants/dflash/layer_buffers.loom.in",
+     "size": 700,
+     "sha256": "8269c54518a59aa1efad39194295561a6c32cb65311c2df05e4e580c50083aad",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_buffers.loom.in"
+    },
+    {
+     "name": "variants/dflash/layer_forward.loom.in",
+     "size": 2223,
+     "sha256": "fb747a2543d81094dbd3fbb6b1c26a2fe2ed8f8cd4281d58a28f03ad07a2fa0c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_forward.loom.in"
+    },
+    {
+     "name": "variants/dflash/layer_params.loom.in",
+     "size": 1589,
+     "sha256": "f9783e689eb8109d02736d235e83cd22fe3148e3e24502c32002ca57a3db17e3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/layer_params.loom.in"
+    },
+    {
+     "name": "variants/dflash/prefill.loom",
+     "size": 54835,
+     "sha256": "0cb99dc561428cdf5db6e35e6d4f2d64490fa660fdea9b6e176b0bd71f65747d",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/prefill.loom"
+    },
+    {
+     "name": "variants/dflash/projection.loom.in",
+     "size": 8993,
+     "sha256": "791029441601b3a0fc23ea4a4502ab9e4576e44ba819441326c36ad5d29c0583",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/projection.loom.in"
+    },
+    {
+     "name": "variants/dflash/prompt_context.loom.in",
+     "size": 3865,
+     "sha256": "cb93896695e274ba8dbf06dbec0b37b1793af2847f9a2af0907a71b2290857cc",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/prompt_context.loom.in"
+    },
+    {
+     "name": "variants/dflash/selector.loom",
+     "size": 21627,
+     "sha256": "ce60a601703408c5f7f107e548fd0d67aed21ef5ed32721a36eb2ec25fd6adef",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/selector.loom"
+    },
+    {
+     "name": "variants/dflash/shortlist.loom",
+     "size": 44289,
+     "sha256": "f0181b746b92afc3da4f17c2dc6004cf72e8ec6bab0fbcbe0874ebd342180d49",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/shortlist.loom"
+    },
+    {
+     "name": "variants/dflash/sparse_w2.loom",
+     "size": 16111,
+     "sha256": "fc83befd1651e08bb4c0b48d0f4e330e959b2093d1393829575ef2ad024ffe6e",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/sparse_w2.loom"
+    },
+    {
+     "name": "variants/dflash/transformer.loom",
+     "size": 78441,
+     "sha256": "dcac88bcc2b1ecca6fff61365df510945c626a4b4d49c9ea02693fc94862f668",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/transformer.loom"
+    },
+    {
+     "name": "variants/dflash/verify.loom",
+     "size": 7869,
+     "sha256": "4759b12af285ae0139c04a6ddecce99fd07972972fcadd1fab6e2e068aee812c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/verify.loom"
+    },
+    {
+     "name": "variants/dflash/w2_cache.loom",
+     "size": 6427,
+     "sha256": "cefbf40abb207875caa9abca013f6fdeea6f60071b27e7d2af29bc3b29f43c32",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/dflash/w2_cache.loom"
+    },
+    {
+     "name": "variants/export.py",
+     "size": 1699,
+     "sha256": "215f6a45141c8fb43ada669169c6ed721084ae407bb71206515bd789ec4e5ecd",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/export.py"
+    },
+    {
+     "name": "variants/pack_wmma.py",
+     "size": 7835,
+     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
+    },
+    {
+     "name": "variants/stridekv.py",
+     "size": 59600,
+     "sha256": "48d9c05d09f70f894edf831a31f8b04c043379235b7da501c14670cd6b2da8dd",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/stridekv.py"
+    },
+    {
+     "name": "variants/wmma_attention_src/CREDITS.md",
+     "size": 13343,
+     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
+    },
+    {
+     "name": "variants/wmma_attention_src/LICENSE",
+     "size": 1279,
+     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
+    },
+    {
+     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
+     "size": 50197,
+     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
+    },
+    {
+     "name": "weights.loom",
+     "size": 5635,
+     "sha256": "f382b08b054dd75eb71a1f545cbebdeff5de71fa45f02c8bda42d91d8c0f81de",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/15cab78af51b40c09f8ea83d69d24c9db6053f4d/programs/Quat3rnion/nemochonk/weights.loom"
     },
     {
      "name": "parameter/aq.safetensors",
      "size": 2385287168,
      "sha256": "132c290041220afe5b70a4c8b495b838786964f5745efaa5a2c84fb5dc5d3612"
-    },
-    {
-     "name": "parameter/draftq.safetensors",
-     "size": 21234176,
-     "sha256": "b2647876b0b7ab0c130d73f43abb47454705e01dac0ebdf1a746473b17464da4"
     },
     {
      "name": "parameter/index.safetensors",
@@ -4319,8 +4997,8 @@
     },
     {
      "name": "parameter/io.safetensors",
-     "size": 3221232134,
-     "sha256": "c33a1c352cb5c6dc9da35dc30be4d466f14043ef1ddf351f24e557335e85ebe4"
+     "size": 1610619398,
+     "sha256": "a8b572d5be2337c08353160a7b0213de4413b0586175b75dcbf1300b02af242e"
     },
     {
      "name": "parameter/layers_00.safetensors",
@@ -4389,207 +5067,21 @@
     },
     {
      "name": "parameter/n16.safetensors",
-     "size": 6341815808,
-     "sha256": "c892cfa100b476dc0cf3e81822dcf4cad21dd4dcb54243d802b50e099d7de4fb"
+     "size": 1610245632,
+     "sha256": "a124e753717fa523839923d4f5286eca27248b5cc45ebad7c0b80b5e76d4d7d5"
     },
     {
-     "name": "parameter/q4_io.safetensors",
-     "size": 452985088,
-     "sha256": "5a95d67104882a50b082caf8151ada08450cdd7398f00d48c0cd52289249382f"
-    },
-    {
-     "name": "parameter/q4_layers_00.safetensors",
-     "size": 221685504,
-     "sha256": "bbf192444284e9dec96310980c75dbc05041d237550740b9a650d2f280111711"
-    },
-    {
-     "name": "parameter/q4_layers_06.safetensors",
-     "size": 139404544,
-     "sha256": "dcde0b9e9172b43f67509e8c579a1fd939c89a379a9e583cf34646480286660c"
-    },
-    {
-     "name": "parameter/q4_layers_12.safetensors",
-     "size": 137469440,
-     "sha256": "c7226cc4f05dee4473d03775bc1bfe7fab00eaabb5ade1c58906966a2d2ed302"
-    },
-    {
-     "name": "parameter/q4_layers_18.safetensors",
-     "size": 172140800,
-     "sha256": "6447d9439b48748a084ee5eb06f152d11bacf984e13b71ce6d6b310a1bdbbf92"
-    },
-    {
-     "name": "parameter/q4_layers_24.safetensors",
-     "size": 139404800,
-     "sha256": "e4bcbfa380824383a0cb29a75c00efc2e53585d8b1f6c08ef5d7cf3450b4e11f"
-    },
-    {
-     "name": "parameter/q4_layers_30.safetensors",
-     "size": 137469440,
-     "sha256": "8c1d9df1a3e2acfb2506d78a9991c5b7c769ef253310bb6c0c0f7926bead2c1a"
-    },
-    {
-     "name": "parameter/q4_layers_36.safetensors",
-     "size": 172140800,
-     "sha256": "670139bf5bcd444e1dd59771a4eb787363388f41ae9a2584c3449f1622c0ba77"
-    },
-    {
-     "name": "parameter/q4_layers_42.safetensors",
-     "size": 139404800,
-     "sha256": "91de99ef139a736e9f37407d3d3fc6f8e4e3bb2224a1bf967fdd9c1551ca8a02"
-    },
-    {
-     "name": "parameter/q4_layers_48.safetensors",
-     "size": 137469440,
-     "sha256": "3e916b4116e38af9a842bd25e843168ac2f37609ceeea03845b1aea83f44a5ad"
-    },
-    {
-     "name": "parameter/q4_layers_54.safetensors",
-     "size": 172140800,
-     "sha256": "5f312486821323d31651254a0af480c833dbf1a4292642a588fc163d841dbeac"
-    },
-    {
-     "name": "parameter/q4_layers_60.safetensors",
-     "size": 119774208,
-     "sha256": "dc05d173dc395716484870c7233f9a58e3462653083528e0023642263ed329d3"
-    },
-    {
-     "name": "parameter/q4_layers_66.safetensors",
-     "size": 206644480,
-     "sha256": "179cd213203f171b5365574bb98156e6bfe1f0b069af649e072857936e83a16c"
+     "name": "parameter/q4_tiny.safetensors",
+     "size": 5315328,
+     "sha256": "1c19cc1a6e20da490d15457dae212df695830363f05c1c09a50cce0a5356f24f"
     },
     {
      "name": "parameter/vision.safetensors",
      "size": 3339268096,
      "sha256": "34e86f28cc048c08b9fe419aefa10d4c42c7293bf2607f74c4edf6dcddc27e34"
-    },
-    {
-     "name": "program/control.loom",
-     "size": 201384,
-     "sha256": "111c7885d943a8b8624a525a27c676fc043124ec236e568ebc4bf72a5ff87d1b",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/control.loom"
-    },
-    {
-     "name": "program/llm.loom",
-     "size": 12415993,
-     "sha256": "f0458b2208ea3d9017109a596daaf1167a4e42232921553adc15fb423ef01d2f",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/llm.loom"
-    },
-    {
-     "name": "program/prepare.loom",
-     "size": 16816,
-     "sha256": "ac0f7433a11b47ad65a2a6be65f8903a48eb6bfe5719289ff7fa4497ee198ff0",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/prepare.loom"
-    },
-    {
-     "name": "program/service.loom",
-     "size": 26473,
-     "sha256": "c4ce95ba0775317e8723cbb5aad545c6d073fa336d09f5ea28b2336222d01ca7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/service.loom"
-    },
-    {
-     "name": "program/storage.loom",
-     "size": 14183,
-     "sha256": "52140ac3ad0d198f79f9cb00fafce5bac450abc247adad8d63ebb528d2e5c7dc",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/storage.loom"
-    },
-    {
-     "name": "program/vision_control.loom",
-     "size": 8688,
-     "sha256": "4432f3cb7b548782328a1c0008402bf64c513fb14f43518a5ee5d7cbd808ed57",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_control.loom"
-    },
-    {
-     "name": "program/vision_encoder.loom",
-     "size": 305322,
-     "sha256": "03099dfe4e3b22f2bc56115b060ed81e735629c2dc23857d1c27e797924a5ee9",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_encoder.loom"
-    },
-    {
-     "name": "program/vision_prepare.loom",
-     "size": 1798,
-     "sha256": "d798ddd14e31451a085ff8b5255ee6b67b6daffc82b864eeae11655a8fd6e6c7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_prepare.loom"
-    },
-    {
-     "name": "program/vision_stages.loom",
-     "size": 915,
-     "sha256": "11e36253eedbcab02506bd0c3fa48125f133a27f012e860309c845e4b91d0d74",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/program/vision_stages.loom"
-    },
-    {
-     "name": "provenance.json",
-     "size": 7370,
-     "sha256": "b4b11d4c7998b76adcbb0d3d693aab08a32038b6e80566eee3efc77a1fbfde2a",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/provenance.json"
-    },
-    {
-     "name": "tekken/chat_template.jinja",
-     "size": 5806,
-     "sha256": "85a05b75ad914cb784f8a1da1dcae584cff481de15407a5328e6d2f89c6401b7",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/chat_template.jinja"
-    },
-    {
-     "name": "tekken/tokenizer.json",
-     "size": 15406961,
-     "sha256": "b09ed274a64f64764946673a3335627f7a2a01969399417aca2c367094d63e44",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer.json"
-    },
-    {
-     "name": "tekken/tokenizer_config.json",
-     "size": 136,
-     "sha256": "4d1d310372092f0a7e68b1e90ccfc8bb0f1f761a72e3937b48c3489484e11d29",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tekken/tokenizer_config.json"
-    },
-    {
-     "name": "tokenizer.json",
-     "size": 15406926,
-     "sha256": "d75c5486db458a77abe5cac4a077146175407e1a931b51d4bb67ab72a07e3446",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/tokenizer.json"
-    },
-    {
-     "name": "variants/check.py",
-     "size": 2715,
-     "sha256": "f90705bd9eb8e785a36a2fe196d8dafc8979d2fad1be20fecea1bd8fce5e0e19",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/check.py"
-    },
-    {
-     "name": "variants/export.py",
-     "size": 1587,
-     "sha256": "cbb1390d9f92f509f0b3c6cf83f3c560dee67dadc8496b0efe802480f487029a",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/export.py"
-    },
-    {
-     "name": "variants/pack_wmma.py",
-     "size": 7835,
-     "sha256": "b0e840d79190a9270831db982e22de0daedfc00401794ff813a2082bbea4af54",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/pack_wmma.py"
-    },
-    {
-     "name": "variants/wmma_attention_src/CREDITS.md",
-     "size": 13343,
-     "sha256": "1d64569411c42b9507154ccc321956891160f4aa97e9291b8e4d913c842b82e6",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/CREDITS.md"
-    },
-    {
-     "name": "variants/wmma_attention_src/LICENSE",
-     "size": 1279,
-     "sha256": "aec3611852967cdb583db42764b85d14cceba36dc43cdc3a9c5d6630fca359d9",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/LICENSE"
-    },
-    {
-     "name": "variants/wmma_attention_src/dsa64_wmma.loom",
-     "size": 50197,
-     "sha256": "9937b045f4ea8288166a2f449f96679b519556cdbb44c7b52bfbe3f8f059218f",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/variants/wmma_attention_src/dsa64_wmma.loom"
-    },
-    {
-     "name": "weights.loom",
-     "size": 2508,
-     "sha256": "7ccb58ee326fba25c63bed5c2d736c65f3a22ed44c002fca542234b9345dd1fe",
-     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/2328931e56b2f01962130a25086c4ec0d780d91e/programs/Quat3rnion/nemochonk/weights.loom"
     }
    ],
-   "localCheckpoint": "presets/nemochonk-loom-231af8a7cb61",
+   "localCheckpoint": "presets/nemochonk-loom-b46a5dc6b534",
    "tokenizerDirectory": "",
    "draft_default": {
     "choice": "default",
@@ -4602,8 +5094,8 @@
     "overlay": "",
     "environment": {},
     "label": "Package-managed · hybrid 6-gram + MTP depth 7",
-    "minimumVersion": "0.23.8",
-    "weightsGiB": 66,
+    "minimumVersion": "0.24.2",
+    "weightsGiB": 61.01,
     "bundle": null
    }
   }

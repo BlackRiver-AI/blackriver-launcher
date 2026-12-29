@@ -62,7 +62,7 @@ Il est volontairement prudent :
 
 | Capacité | Rôle du launcher |
 | --- | --- |
-| **Halogen Flash** | Démarre, arrête et inspecte le conteneur Podman possédé (`blackriver-launcher-halogen`, API `8741`). Le catalogue fournit 31 variantes ; le profil de contexte, les slots KV, le cache KV8, la tour vision et le plafond de prefill se règlent depuis la GUI ou la CLI. |
+| **Halogen Flash** | Démarre, arrête et inspecte le conteneur Podman possédé (`blackriver-launcher-halogen`, API `8741`). Le catalogue fournit 32 variantes ; le profil de contexte, les slots KV, le cache KV8, la tour vision et le plafond de prefill se règlent depuis la GUI ou la CLI. La page propose aussi les boutons **Vérifier la mise à jour** / **Mettre à jour l'image** (et les commandes CLI `halogen check-update` / `halogen update`) qui comparent les tags du runtime et ne téléchargent une image plus récente qu'après confirmation explicite, sans arrêter le conteneur actif ni toucher aux poids. |
 | **DeepRiver Flash** | Pilote `start.sh` / `stop.sh` du dépôt serveur voisin avec une configuration dédiée et des répertoires isolés `state/deepriver/{run,logs,cache}` sur l'API `8092`. Expose les 11 profils publiés par DeepRiver Flash Server. |
 | **Pool NPU** | Proxy permanent sur `8742` qui démarre un conteneur worker éphémère sur `/dev/accel/accel0` à chaque requête, avec keep-warm ASR / TTS optionnel, choix de modèle par tâche, 30 préréglages NPU et téléchargements explicites, reprenables et vérifiés par empreinte. |
 | **Passerelle unifiée** | Daemon résident sur `8740` : façade `/v1` compatible OpenAI pour Halogen et DeepRiver, avec chargement à la demande, un seul moteur lourd à la fois, file d'attente par modèle, TTL d'inactivité et keep-alives SSE. |
@@ -71,6 +71,14 @@ Il est volontairement prudent :
 | **Riverfield / RiverFlash** | Démarre ou arrête la stack Freefield possédée, découvre les workflows, soumet des rendus sous bail GPU, recherche et inspecte des médias, assemble des séquences sans GPU, et ouvre le studio, la console, ComfyUI ou le MCP. |
 | **DeepSeek Harness (DSH)** | Démarre et arrête l'interface web DSH sur `3080`, capture l'URL et le jeton générés, l'ouvre dans le navigateur et met le dépôt à jour (`git pull --ff-only` puis `pnpm install`). |
 | **Garde-fous** | Contrôle des marges RAM / GTT, inspection des processus GPU via KFD, vérification de propriété, détection des ports réservés et confirmations claires avant toute action destructive ou longue. |
+
+### Notes sur le catalogue
+
+- **Nouvelle variante Loom** `deepseek-v41-flash-loom` (DeepSeek-V4.1-Flash-1214 VQ13-VQ12) : 25 fichiers épinglés (16 fichiers programme/tokenizer de `peonist-ai/textiles@3d2d8d0` et 9 poids Hugging Face à la révision `f0558538`), Loom 0.3.0, Halogen **0.24.2+**. Les poids bruts occupent 294,15 GiB sur disque (deux tables Engram de 94,4 GiB restent « disk-backed ») ; l'amont documente environ 107,98 GB résidents avec MTP dans le pool standard de 110 GB.
+- **Variantes NemoChonk Loom mises à jour** (`nemochonk-loom-4slot`, `nemochonk-loom-1slot`) : épinglées sur la révision Hugging Face abliterated `b46a5dc6` et sur le programme `textiles` compatible de la **pull request ouverte #63** (commit `15cab78a`, pas encore fusionnée dans `main`), 72 fichiers, Loom 0.3.0, Halogen **0.24.2+**. Les poids réels totalisent 61,01 GiB dont 3,11 GiB de vision Pixtral (18 poids texte : 57,90 GiB) ; les tailles annoncées par le README amont sont contradictoires. Les deux presets partagent un seul dossier ; le preset 1 slot n'est conservé que pour compatibilité/tests explicites car le mode Loom natif 0.24.2+ exige au moins 2 slots et refuse les requêtes chat à 1 slot (HTTP 400).
+- **Provenance de l'asset** : le `model.json` patché de NemoChonk est fourni dans `assets/halogen-assets/nemochonk-loom-b46a5dc6-model.json` et correspond à la taille/SHA-256 du catalogue. Le launcher ne télécharge jamais les fichiers d'un bundle ; une variante n'est lançable que si tous les `bundleFiles` sont présents dans le répertoire des modèles avec les reçus `.verified.json` correspondants.
+- **Non ajouté** : `Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom` ne contient que des poids (aucun programme Loom ni `model.json` publié) ; il est volontairement absent plutôt que livré cassé. **NPU** : le fichier officiel `docs/NPU.md` au tag `v0.27.0` liste les mêmes 19 modèles NPU déjà couverts par le catalogue local de 30 préréglages (aucun nouveau modèle NPU officiel ajouté).
+- La vitesse et la qualité locales des nouveaux paquets communautaires ne sont pas nouvellement mesurées par ce dépôt.
 
 ## Architecture
 
@@ -189,15 +197,18 @@ dont l'interface est en français :
 
 | Onglet | Contenu |
 | --- | --- |
-| **Halogen Flash** | Liste des variantes, options de lancement (contexte, slots, KV8, vision, plafond de prefill), estimation des ressources, démarrage / arrêt et journaux. |
+| **Halogen Flash** | Liste des variantes, options de lancement (contexte, slots, KV8, vision, plafond de prefill), estimation des ressources, démarrage / arrêt, journaux et boutons de mise à jour de l'image runtime (vérifier / télécharger avec confirmation). |
 | **DeepRiver Flash** | Liste des profils, disponibilité, démarrage / arrêt et journaux. |
 | **Modèles NPU** | Catalogue NPU, préparation locale, modèles cochés, choix par tâche, keep-warm et téléchargements explicites. |
 | **Riverfield** | État de la stack possédée, liens studio / console, TTL keep-warm, état des rendus et inventaire des workflows. |
 | **Harness DSH** | État et URL de DSH, boutons démarrer / arrêter / ouvrir, action de mise à jour et journal de sortie. |
 | **Gateway / NPU** | État du daemon (LLM, NPU, MCP, bail GPU), inventaire des modèles et commandes du bail. |
 
-Les actions destructives ou longues (arrêt d'un moteur, mise à jour de DSH)
-demandent d'abord une confirmation et affichent leur sortie dans la page.
+Les actions destructives ou longues (arrêt d'un moteur, mise à jour de DSH,
+téléchargement d'une nouvelle image runtime Halogen) demandent d'abord une
+confirmation et affichent leur sortie dans la page. Une mise à jour d'image
+Halogen n'arrête ni ne redémarre le conteneur actif et ne modifie jamais les
+poids des modèles.
 
 ## Ligne de commande
 
@@ -208,7 +219,7 @@ demandent d'abord une confirmation et affichent leur sortie dans la page.
 ./brlauncher list                     lister les variantes Halogen et les profils DeepRiver
 ./brlauncher dsh-models               afficher le bloc providers DSH généré (JSON)
 
-./brlauncher halogen   {list,status,start,stop,logs}
+./brlauncher halogen   {list,status,start,stop,logs,check-update,update}
 ./brlauncher deepriver {list,status,start,stop,logs}
 
 ./brlauncher gateway   {serve,start,stop,status,models,lease}
@@ -223,6 +234,9 @@ Exemples courants :
 ./brlauncher status --json
 ./brlauncher halogen start <variante> --dry-run       # plan, estimation et blocages seulement
 ./brlauncher halogen start <variante> --context 1m --kv8 --yes
+./brlauncher halogen check-update                     # comparaison des tags, lecture seule
+./brlauncher halogen update --dry-run                 # afficher l'image cible et si un pull est requis
+./brlauncher halogen update --yes                     # podman pull explicite et confirmé de l'image runtime
 ./brlauncher deepriver start flash --yes
 ./brlauncher gateway start                            # daemon résident en arrière-plan
 ./brlauncher gateway status --json
@@ -257,7 +271,10 @@ défaut intégrées. Ses sections :
 
 Les fichiers d'exécution vivent sous `state/`, ignoré par git : fichiers PID et
 URL, journaux de la passerelle et du harness, enregistrements de jobs
-RiverFlash et répertoires isolés DeepRiver `run/`, `logs/` et `cache/`.
+RiverFlash et répertoires isolés DeepRiver `run/`, `logs/` et `cache/`. Les
+mises à jour du runtime Halogen enregistrent l'`imageVersion` choisie dans
+`state/halogen-runtime.json` et ajoutent les événements de pull/mise à jour à
+`state/halogen-update.log`.
 
 Variables d'environnement :
 
@@ -288,6 +305,9 @@ Variables d'environnement :
 - **Aucun téléchargement implicite.** Les poids NPU ne sont récupérés que via
   `npu download` ou l'action confirmée correspondante dans la GUI. Le launcher
   ne télécharge jamais seul de poids LLM, d'image de conteneur ou de binaire.
+  La mise à jour du runtime Halogen vérifie les tags en lecture seule ; un
+  `podman pull` n'a lieu qu'après confirmation GUI ou `--yes`, sans jamais
+  arrêter/redémarrer le conteneur actif ni toucher au répertoire des poids.
 - **Mises à jour DSH explicites.** L'action de mise à jour arrête d'abord DSH
   (avec confirmation), exécute `git pull --ff-only` puis `pnpm install`, et
   laisse DSH arrêté. Les données utilisateur de `~/.dsh` sont hors du dépôt et
@@ -305,13 +325,14 @@ brlauncher_mcp.py           serveur MCP (Streamable HTTP)
 brlauncher_riverflash.py    intégration Riverfield / RiverFlash
 brlauncher_harness.py       cycle de vie et mise à jour de DeepSeek Harness
 catalog/
-  halogen-variants.json     catalogue des variantes Halogen Flash
+  halogen-variants.json     catalogue des variantes Halogen Flash (32 variantes)
   npu-models.json           préréglages des modèles NPU
 config/
   deepriver.launcher.env    profil DeepRiver dédié (état et port isolés)
 assets/
   blackriver-launcher.svg   icône de l'application
   badges/                   badges locaux du README (aucun service d'images externe)
+  halogen-assets/           asset model.json patché épinglé pour NemoChonk Loom
 packaging/
   blackriver-launcher.desktop
 tests/
@@ -326,8 +347,8 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 
 La suite unitaire couvre le cœur, la CLI, la passerelle, le NPU, le MCP et
 RiverFlash avec des doubles et des mocks ; elle ne démarre ni conteneur ni
-moteur d'inférence. Au moment de la rédaction, elle compte 66 tests et s'exécute
-en une quinzaine de secondes.
+moteur d'inférence. Au moment de la rédaction, elle compte 72 tests et s'exécute
+en une douzaine de secondes.
 
 Test de fumée de la GUI (nécessite un affichage ; construit toutes les pages,
 exécute un cycle de rafraîchissement, affiche `GUI_SMOKE_OK …` puis quitte) :

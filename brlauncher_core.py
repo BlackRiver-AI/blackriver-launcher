@@ -41,6 +41,11 @@ VARIANT_LABEL_KEY = "ai.blackriver.launcher.variant"
 INSTANCE_LABEL_KEY = "ai.blackriver.launcher.instance"
 
 HALOGEN_INTERNAL_API_PORT = 8731
+HALOGEN_IMAGE_REPO = "ghcr.io/peonist-ai/halogen-flash-server"
+HALOGEN_TAGS_API = "https://api.github.com/repos/peonist-ai/halogen-flash-server/tags?per_page=30"
+HALOGEN_QWEN4_VISION_VERSION = "0.22.2"
+HALOGEN_RUNTIME_STATE = "halogen-runtime.json"
+HALOGEN_UPDATE_LOG = "halogen-update.log"
 HALOGEN_CONTEXT_PROFILES: dict[str, dict[str, int]] = {
     "native": {"context": 262144, "max_tok": 32768, "yarn": 0},
     "1m": {"context": 1048576, "max_tok": 8192, "yarn": 4},
@@ -508,10 +513,11 @@ def halogen_weight_status(key: str, catalog: dict[str, Any] | None = None, model
             missing.append(draft_path)
 
     vision = False
-    if variant.get("bundle") and variant.get("vision"):
-        rel = variant.get("vision")
-        file_entry = next((f for f in variant.get("bundleFiles") or [] if variant.get("directory", "") + "/" + f.get("name", "") == rel), None)
-        vision = _verified_bundle_file(model_dir / rel, file_entry)
+    if variant.get("bundle"):
+        if variant.get("vision"):
+            rel = variant.get("vision")
+            file_entry = next((f for f in variant.get("bundleFiles") or [] if variant.get("directory", "") + "/" + f.get("name", "") == rel), None)
+            vision = _verified_bundle_file(model_dir / rel, file_entry)
     elif plan.get("vision"):
         vision = bool(_file_bytes(model_dir / plan["vision"]))
 
@@ -1155,6 +1161,295 @@ def _http_ok(url: str, timeout: float = 1.0) -> bool:
             return 200 <= response.status < 300
     except Exception:
         return False
+
+
+# ---------------------------------------------------------------------------
+# Halogen : mise à jour de l'image runtime (jamais le conteneur ni les poids)
+# ---------------------------------------------------------------------------
+
+def _halogen_image_repo(catalog: dict[str, Any] | None = None) -> str:
+    repo = ""
+    if isinstance(catalog, dict):
+        repo = str(catalog.get("image_repo") or "").strip()
+    return (repo or HALOGEN_IMAGE_REPO).rstrip("/")
+
+
+def _strip_v_prefix(value: Any) -> str:
+    text = str(value or "").strip()
+    if text[:1].lower() == "v":
+        text = text[1:]
+    return text
+
+
+def halogen_image_for(version: str | None, catalog: dict[str, Any] | None = None) -> str:
+    tag = _strip_v_prefix(version)
+    if not tag:
+        return ""
+    return f"{_halogen_image_repo(catalog)}:{tag}"
+
+
+def halogen_runtime_state() -> dict[str, Any]:
+    state = read_state(HALOGEN_RUNTIME_STATE)
+    return state if isinstance(state, dict) else {}
+
+
+def halogen_current_version(
+    catalog: dict[str, Any] | None = None,
+    local_images: list[str] | None = None,
+) -> str:
+    """Version Halogen courante : état enregistré, sinon tag local semver le plus haut."""
+    catalog = catalog or load_catalog()
+    stored = _strip_v_prefix(halogen_runtime_state().get("imageVersion"))
+    if semver_parts(stored):
+        return stored
+    if local_images is None:
+        local_images = local_halogen_images()
+    prefix = _halogen_image_repo(catalog) + ":"
+    versions: list[str] = []
+    for ref in local_images:
+        if not str(ref).startswith(prefix):
+            continue
+        tag = str(ref)[len(prefix):]
+        if semver_parts(tag):
+            versions.append(tag)
+    if not versions:
+        return ""
+    return max(versions, key=lambda value: semver_parts(value) or (0, 0, 0))
+
+
+def halogen_latest_version(timeout: float = 15.0) -> str:
+    tags = _http_json(HALOGEN_TAGS_API, timeout=max(1.0, float(timeout)))
+    if not isinstance(tags, list):
+        raise LauncherError("service de tags Halogen injoignable ou réponse invalide")
+    versions: list[str] = []
+    for item in tags:
+        if not isinstance(item, dict):
+            continue
+        name = _strip_v_prefix(item.get("name"))
+        if semver_parts(name):
+            versions.append(name)
+    if not versions:
+        raise LauncherError("le service de tags Halogen n'a renvoyé aucun tag semver")
+    return max(versions, key=lambda value: semver_parts(value) or (0, 0, 0))
+
+
+def halogen_check_update(
+    cfg: dict[str, Any] | None = None,
+    catalog: dict[str, Any] | None = None,
+    *,
+    local_images: list[str] | None = None,
+    timeout: float = 15.0,
+) -> dict[str, Any]:
+    """Compare la version Halogen locale/état à la dernière image publiée.
+
+    Lecture seule : aucun pull, aucune écriture d'état. Le résultat suit la
+    sémantique Workspace (`checkUpdate`), sans version embarquée dans le launcher.
+    """
+    _ = cfg
+    catalog = catalog or load_catalog()
+    local = list(local_images) if local_images is not None else local_halogen_images()
+    current_version = halogen_current_version(catalog, local)
+    current_image = halogen_image_for(current_version, catalog)
+    image_installed = bool(current_image and current_image in local)
+    latest_version = current_version
+    warning = ""
+    try:
+        latest_version = halogen_latest_version(timeout=timeout)
+    except LauncherError as error:
+        warning = f"Update check failed: {error}"
+    latest_image_installed: bool | None = None
+    # Rattrapage Workspace : une image 0.22.2 locale reste retenue si le service
+    # de tags est en retard ou indisponible.
+    if compare_semver(latest_version, HALOGEN_QWEN4_VISION_VERSION) < 0:
+        fallback_image = halogen_image_for(HALOGEN_QWEN4_VISION_VERSION, catalog)
+        if fallback_image in local:
+            latest_version = HALOGEN_QWEN4_VISION_VERSION
+            latest_image_installed = True
+    update_available = compare_semver(latest_version, current_version) > 0
+    latest_image = halogen_image_for(latest_version, catalog)
+    if latest_image_installed is None:
+        latest_image_installed = (latest_image in local) if update_available else image_installed
+    result: dict[str, Any] = {
+        "currentVersion": current_version,
+        "latestVersion": latest_version,
+        "updateAvailable": bool(update_available),
+        "currentImage": current_image,
+        "latestImage": latest_image,
+        "imageInstalled": bool(image_installed),
+        "latestImageInstalled": bool(latest_image_installed),
+        "modelDir": str(default_halogen_model_dir()),
+        "modelPreserved": True,
+        "statePath": str(state_dir() / HALOGEN_RUNTIME_STATE),
+        "logPath": str(state_dir() / HALOGEN_UPDATE_LOG),
+    }
+    if warning:
+        result["warning"] = warning
+    return result
+
+
+def halogen_update_plan(
+    check: dict[str, Any],
+    catalog: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Traduit un résultat de `halogen_check_update` en action concrète."""
+    catalog = catalog or load_catalog()
+    if check.get("warning") and not check.get("updateAvailable"):
+        return {
+            "status": "check-failed",
+            "targetVersion": "",
+            "targetImage": "",
+            "needsPull": False,
+            "message": str(check.get("warning") or ""),
+        }
+    if not check.get("updateAvailable") and check.get("imageInstalled"):
+        return {
+            "status": "current",
+            "targetVersion": str(check.get("currentVersion") or ""),
+            "targetImage": str(check.get("currentImage") or ""),
+            "needsPull": False,
+            "message": "",
+        }
+    target_version = (
+        str(check.get("latestVersion") or "")
+        if check.get("updateAvailable")
+        else str(check.get("currentVersion") or "")
+    )
+    target_image = halogen_image_for(target_version, catalog) if target_version else ""
+    return {
+        "status": "update" if target_version and target_image else "check-failed",
+        "targetVersion": target_version,
+        "targetImage": target_image,
+        "needsPull": not bool(check.get("latestImageInstalled")),
+        "message": "" if target_version and target_image else str(check.get("warning") or "aucune version Halogen cible déterminée"),
+    }
+
+
+def _halogen_update_log(event: str, payload: dict[str, Any] | None = None) -> None:
+    record: dict[str, Any] = {
+        "at": _now_iso(),
+        "ts": int(time.time() * 1000),
+        "event": event,
+    }
+    if payload:
+        record.update(payload)
+    try:
+        directory = state_dir()
+        directory.mkdir(parents=True, exist_ok=True)
+        with (directory / HALOGEN_UPDATE_LOG).open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+    except Exception:
+        pass
+
+
+def halogen_perform_update(
+    cfg: dict[str, Any] | None = None,
+    catalog: dict[str, Any] | None = None,
+    *,
+    allow_pull: bool = False,
+    local_images: list[str] | None = None,
+    timeout: float = 15.0,
+    pull_timeout: float | None = 1800.0,
+) -> dict[str, Any]:
+    """Télécharge (sur accord explicite) et enregistre l'image Halogen cible.
+
+    Le conteneur actif n'est jamais arrêté ni redémarré et les poids ne sont
+    jamais touchés. Sans `allow_pull=True`, un pull nécessaire est refusé.
+    """
+    catalog = catalog or load_catalog()
+    check = halogen_check_update(
+        cfg, catalog, local_images=local_images, timeout=timeout
+    )
+    log_path = str(state_dir() / HALOGEN_UPDATE_LOG)
+    plan = halogen_update_plan(check, catalog)
+    if plan["status"] == "check-failed":
+        _halogen_update_log(
+            "check-failed",
+            {"warning": plan["message"], "currentVersion": check.get("currentVersion")},
+        )
+        return {**check, "status": "check-failed", "warning": plan["message"]}
+    if plan["status"] == "current":
+        _halogen_update_log("current", {"version": check.get("currentVersion")})
+        return {
+            **check,
+            "status": "current",
+            "pulled": False,
+            "logPath": log_path,
+        }
+
+    target_version = plan["targetVersion"]
+    target_image = plan["targetImage"]
+    pulled = False
+    if plan["needsPull"]:
+        if not allow_pull:
+            raise LauncherError(
+                f"Téléchargement de l'image Halogen requis : {target_image}. "
+                "Relancez avec --yes (CLI) ou confirmez dans l'interface ; "
+                "aucun pull n'est effectué sans accord explicite."
+            )
+        _halogen_update_log(
+            "pull-start",
+            {
+                "image": target_image,
+                "fromVersion": check.get("currentVersion"),
+                "toVersion": target_version,
+            },
+        )
+        pull = run_cmd(["podman", "pull", target_image], timeout=pull_timeout)
+        output = (pull.get("stdout") or "") + ("\n" if pull.get("stdout") and pull.get("stderr") else "") + (pull.get("stderr") or "")
+        detail = _tail(output, 600)
+        if pull.get("code") != 0:
+            _halogen_update_log(
+                "pull-failed",
+                {
+                    "image": target_image,
+                    "code": pull.get("code"),
+                    "timedOut": bool(pull.get("timed_out")),
+                    "detail": detail,
+                },
+            )
+            raise LauncherError(
+                f"échec du téléchargement de l'image {target_image} : "
+                f"{detail or 'podman pull a échoué'}"
+            )
+        pulled = True
+        _halogen_update_log("pull-done", {"image": target_image})
+
+    now_ms = int(time.time() * 1000)
+    previous_state = halogen_runtime_state()
+    state = {
+        **previous_state,
+        "imageVersion": target_version,
+        "previousVersion": str(check.get("currentVersion") or ""),
+        "lastUpdateAt": now_ms,
+        "updatedAt": now_ms,
+    }
+    write_state(HALOGEN_RUNTIME_STATE, state)
+    _halogen_update_log(
+        "updated",
+        {
+            "image": target_image,
+            "previousVersion": state["previousVersion"],
+            "version": target_version,
+            "pulled": pulled,
+        },
+    )
+    return {
+        "status": "updated",
+        "previousVersion": state["previousVersion"],
+        "currentVersion": target_version,
+        "latestVersion": target_version,
+        "updateAvailable": False,
+        "currentImage": target_image,
+        "latestImage": target_image,
+        "imageInstalled": True,
+        "latestImageInstalled": True,
+        "modelDir": str(default_halogen_model_dir()),
+        "modelPreserved": True,
+        "statePath": str(state_dir() / HALOGEN_RUNTIME_STATE),
+        "logPath": log_path,
+        "pulled": pulled,
+        "state": state,
+    }
 
 
 def _inspect_summary(info: dict[str, Any] | None) -> dict[str, Any]:

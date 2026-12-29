@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import base64
+import contextlib
 import copy
 import hashlib
+import importlib.machinery
+import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -77,14 +81,14 @@ class CatalogAndSpecTests(unittest.TestCase):
         self.cfg = copy.deepcopy(core.default_config())
         self.catalog = core.load_catalog()
 
-    def test_catalog_has_31_variants_plan_and_drafts(self) -> None:
+    def test_catalog_has_32_variants_plan_and_drafts(self) -> None:
         self.assertIn("variants", self.catalog)
         self.assertIn("flash_plan", self.catalog)
         self.assertIn("image_repo", self.catalog)
-        self.assertEqual(len(self.catalog["variants"]), 31)
+        self.assertEqual(len(self.catalog["variants"]), 32)
         self.assertTrue(any(v.get("draft_default") for v in self.catalog["variants"].values()))
         rows = core.list_halogen(self.cfg, catalog=self.catalog)
-        self.assertEqual(len(rows), 31)
+        self.assertEqual(len(rows), 32)
         ids = [r["dsh_id"] for r in rows]
         self.assertEqual(len(ids), len(set(ids)))
         self.assertTrue(all(i.startswith("halogen-") for i in ids))
@@ -157,8 +161,13 @@ class CatalogAndSpecTests(unittest.TestCase):
         self.assertTrue(any(str(a).startswith("HALOGEN_VISION_TOWER=/models/") for a in spec_v["args"]))
 
     def test_loom_and_inkling_branches(self) -> None:
-        loom = core.halogen_launch_spec("nemochonk-loom-1slot", self.cfg, catalog=self.catalog)
+        repo = self.catalog["image_repo"]
+        local_images = [f"{repo}:0.23.12", f"{repo}:0.24.2"]
+        loom = core.halogen_launch_spec(
+            "nemochonk-loom-1slot", self.cfg, catalog=self.catalog, local_images=local_images
+        )
         self.assertTrue(loom["args"], loom["image_error"])
+        self.assertEqual(loom["image"], f"{repo}:0.24.2")
         largs = loom["args"]
         self.assertIn("--unsetenv", largs)
         self.assertEqual(largs.count("--unsetenv"), 2)
@@ -169,9 +178,17 @@ class CatalogAndSpecTests(unittest.TestCase):
         self.assertIn("HALOGEN_MAX_TOKENS_CAP=65536", largs)
         with self.assertRaises(core.LauncherError) as ctx:
             core.halogen_launch_spec(
-                "nemochonk-loom-1slot", self.cfg, overrides={"kv8": True}, catalog=self.catalog
+                "nemochonk-loom-1slot", self.cfg, overrides={"kv8": True}, catalog=self.catalog,
+                local_images=local_images,
             )
         self.assertIn("Loom", str(ctx.exception))
+        # 0.23.12 ne satisfait plus le minimum 0.24.2 exigé par les presets Loom mis à jour.
+        old_only = core.halogen_launch_spec(
+            "nemochonk-loom-1slot", self.cfg, catalog=self.catalog,
+            local_images=[f"{repo}:0.23.12"],
+        )
+        self.assertIsNone(old_only["image"])
+        self.assertIn("0.24.2", old_only["image_error"])
 
         inkling = core.halogen_launch_spec(
             "inkling-2-mini-preview", self.cfg, catalog=self.catalog
@@ -184,11 +201,459 @@ class CatalogAndSpecTests(unittest.TestCase):
         self.assertIn("HALOGEN_KV_SLOTS=1", iargs)
         self.assertIn("HALOGEN_MAX_TOKENS_CAP=1048576", iargs)
 
+    def test_new_loom_variants_bundle_contract(self) -> None:
+        variants = self.catalog["variants"]
+        self.assertEqual(len(variants), 32)
+        # --- DeepSeek-V4.1-Flash-1214 VQ13-VQ12 (nouvelle variante) ---
+        vq = variants["deepseek-v41-flash-loom"]
+        self.assertEqual(vq["directory"], "presets/deepseek-v41-flash-loom-f05585386e9e")
+        self.assertEqual(vq["repository"], "Quat3rnion/DeepSeek-V4.1-Flash-1214-VQ13-VQ12-Halogen-Loom")
+        self.assertEqual(vq["revision"], "f05585386e9e04238b2984bcbb069a4b34890739")
+        self.assertEqual(vq["modelId"], "Quat3rnion/deepseek-v41-flash")
+        self.assertEqual(vq["minimumVersion"], "0.24.2")
+        self.assertEqual(vq["loomSlots"], 4)
+        self.assertEqual(vq["nativeContext"], 65536)
+        self.assertEqual(vq["weightsGiB"], 107.98)
+        self.assertTrue(vq["loom"] and vq["bundle"])
+        self.assertEqual(vq["localCheckpoint"], vq["directory"])
+        self.assertEqual(vq["tokenizerDirectory"], "")
+        self.assertNotIn("vision", vq)
+        self.assertEqual(vq["draft_default"]["minimumVersion"], "0.24.2")
+        self.assertEqual(vq["draft_default"]["weightsGiB"], 107.98)
+        self.assertEqual(vq["files"], vq["bundleFiles"])
+        self.assertEqual(len(vq["bundleFiles"]), 25)
+        urls = [f for f in vq["bundleFiles"] if "url" in f]
+        hf = [f for f in vq["bundleFiles"] if "url" not in f and "asset" not in f]
+        self.assertEqual((len(urls), len(hf)), (16, 9))
+        self.assertFalse([f for f in vq["bundleFiles"] if "asset" in f])
+        vq_commit = "3d2d8d0fc26e7473fca7746fdbd5e692481bc023"
+        vq_prefix = (
+            f"https://raw.githubusercontent.com/peonist-ai/textiles/{vq_commit}"
+            "/programs/Quat3rnion/deepseek-v41-flash/"
+        )
+        self.assertTrue(all(f["url"].startswith(vq_prefix) for f in urls))
+        self.assertTrue(any(f["name"] == "model.json" and "url" in f for f in urls))
+        self.assertTrue(any(f["name"] == "program/llm.loom" and "url" in f for f in urls))
+        self.assertEqual(sum(f["size"] for f in hf), 315845848784)
+        self.assertEqual(
+            {f["name"] for f in hf},
+            {
+                "parameter/dense.safetensors",
+                "parameter/engram_1.safetensors",
+                "parameter/engram_14.safetensors",
+                "parameter/io.safetensors",
+                "parameter/mtp.safetensors",
+                "parameter/routed_1mad13_00_06.safetensors",
+                "parameter/routed_1mad13_07_13.safetensors",
+                "parameter/routed_vq12_14_26.safetensors",
+                "parameter/routed_vq12_27_39.safetensors",
+            },
+        )
+        for entry in vq["bundleFiles"]:
+            self.assertRegex(entry["sha256"], r"^[0-9a-f]{64}$")
+            self.assertGreater(entry["size"], 0)
+
+        # --- NemoChonk mise à jour (b46a5dc6 + programme PR #63) ---
+        nemo_variants = []
+        for slot in (4, 1):
+            v = variants[f"nemochonk-loom-{slot}slot"]
+            self.assertEqual(v["loomSlots"], slot)
+            self.assertEqual(
+                v["repository"],
+                "Quat3rnion/NemoChonk-Nano-95B-A7B-Preview-abliterated-Halogen-Loom",
+            )
+            self.assertEqual(v["revision"], "b46a5dc6b534fd152fa47fa77ea18521a2448460")
+            self.assertEqual(v["directory"], "presets/nemochonk-loom-b46a5dc6b534")
+            self.assertEqual(v["minimumVersion"], "0.24.2")
+            self.assertEqual(v["weightsGiB"], 61.01)
+            self.assertEqual(v["draft_default"]["minimumVersion"], "0.24.2")
+            self.assertEqual(v["draft_default"]["weightsGiB"], 61.01)
+            self.assertEqual(
+                v["vision"],
+                "presets/nemochonk-loom-b46a5dc6b534/parameter/vision.safetensors",
+            )
+            self.assertTrue(v["loom"] and v["bundle"])
+            self.assertEqual(v["localCheckpoint"], v["directory"])
+            self.assertEqual(v["files"], v["bundleFiles"])
+            self.assertEqual(len(v["bundleFiles"]), 72)
+            urls = [f for f in v["bundleFiles"] if "url" in f]
+            assets = [f for f in v["bundleFiles"] if "asset" in f]
+            hf = [
+                f for f in v["bundleFiles"]
+                if "url" not in f and "asset" not in f
+            ]
+            self.assertEqual((len(urls), len(assets), len(hf)), (52, 1, 19))
+            nemo_commit = "15cab78af51b40c09f8ea83d69d24c9db6053f4d"
+            nemo_prefix = (
+                f"https://raw.githubusercontent.com/peonist-ai/textiles/{nemo_commit}"
+                "/programs/Quat3rnion/nemochonk/"
+            )
+            self.assertTrue(all(f["url"].startswith(nemo_prefix) for f in urls))
+            self.assertFalse(any(f["name"] == "model.json" for f in urls))
+            self.assertTrue(any(f["name"] == "program/llm.loom" for f in urls))
+            self.assertTrue(any(f["name"] == "weights.loom" for f in urls))
+            asset = assets[0]
+            self.assertEqual(asset["name"], "model.json")
+            self.assertEqual(asset["asset"], "nemochonk-loom-b46a5dc6-model.json")
+            asset_path = ROOT / "assets" / "halogen-assets" / asset["asset"]
+            self.assertTrue(asset_path.is_file(), asset_path)
+            asset_bytes = asset_path.read_bytes()
+            self.assertEqual(asset["size"], len(asset_bytes))
+            self.assertEqual(asset["sha256"], hashlib.sha256(asset_bytes).hexdigest())
+            model = json.loads(asset_bytes)
+            self.assertEqual(model["model"]["name"], "NemoChonk Nano 95B-A7B Preview (abliterated)")
+            self.assertEqual(model["origins"]["prepared"]["repository"], v["repository"])
+            self.assertEqual(model["origins"]["prepared"]["revision"], v["revision"])
+            self.assertEqual(
+                model["origins"]["checkpoint"]["repository"],
+                "Quat3rnion/NemoChonk-Nano-95B-A7B-Preview-abliterated",
+            )
+            self.assertEqual(
+                model["origins"]["checkpoint"]["revision"],
+                "945f590642a107e70afecc58303282876cf4a112",
+            )
+            self.assertEqual(
+                model["origins"]["prepared_abliterated"]["revision"], v["revision"]
+            )
+            self.assertEqual(
+                model["variants"]["native"]["services"]["chat"]["parameters"]["model"]["origin"],
+                "@prepared/",
+            )
+            self.assertEqual(model["presets"]["chat"]["execution"]["rows"], 8)
+            hf_names = {f["name"] for f in hf}
+            self.assertEqual(len(hf_names), 19)
+            self.assertIn("parameter/q4_tiny.safetensors", hf_names)
+            self.assertIn("parameter/vision.safetensors", hf_names)
+            self.assertFalse(
+                any(
+                    name.endswith("draftq.safetensors") or name.startswith("parameter/q4_layers_")
+                    for name in hf_names
+                )
+            )
+            self.assertEqual(sum(f["size"] for f in hf), 65511073470)
+            vision = next(f for f in hf if f["name"] == "parameter/vision.safetensors")
+            self.assertTrue(vision["sha256"].startswith("34e86f28"))
+            for entry in v["bundleFiles"]:
+                self.assertRegex(entry["sha256"], r"^[0-9a-f]{64}$")
+                self.assertGreater(entry["size"], 0)
+            nemo_variants.append(v)
+        self.assertEqual(nemo_variants[0]["directory"], nemo_variants[1]["directory"])
+        self.assertEqual(nemo_variants[0]["bundleFiles"], nemo_variants[1]["bundleFiles"])
+
+    def test_new_loom_launch_specs_and_text_only_vq13(self) -> None:
+        repo = self.catalog["image_repo"]
+        local_images = [f"{repo}:0.24.2"]
+        with tempfile.TemporaryDirectory(prefix="brlauncher-loom-spec-") as tmp:
+            model_dir = Path(tmp)
+            vq = core.halogen_launch_spec(
+                "deepseek-v41-flash-loom",
+                self.cfg,
+                catalog=self.catalog,
+                model_dir=model_dir,
+                local_images=local_images,
+            )
+            self.assertEqual(vq["image"], f"{repo}:0.24.2")
+            self.assertTrue(vq["args"], vq["image_error"])
+            self.assertIn("HALOGEN_LOOM_PRESET=chat", vq["args"])
+            self.assertIn("HALOGEN_LOOM_MODE=native", vq["args"])
+            self.assertIn("HALOGEN_KV_SLOTS=4", vq["args"])
+            self.assertIn("HALOGEN_MAX_TOKENS_DEFAULT=8192", vq["args"])
+            self.assertIn("HALOGEN_MAX_TOKENS_CAP=65536", vq["args"])
+            self.assertIn(
+                "HALOGEN_CHECKPOINT=/models/presets/deepseek-v41-flash-loom-f05585386e9e",
+                vq["args"],
+            )
+            self.assertFalse(any(str(a).startswith("HALOGEN_TOKENIZER=") for a in vq["args"]))
+            self.assertEqual(vq["estimate"]["weights_gib"], 107.98)
+            self.assertEqual(vq["estimate"]["slots"], 4)
+            self.assertFalse(vq["vision"])
+            self.assertFalse(vq["status"]["vision"])
+
+            nemo = core.halogen_launch_spec(
+                "nemochonk-loom-4slot",
+                self.cfg,
+                catalog=self.catalog,
+                model_dir=model_dir,
+                local_images=local_images,
+            )
+            self.assertEqual(nemo["image"], f"{repo}:0.24.2")
+            self.assertIn("HALOGEN_KV_SLOTS=4", nemo["args"])
+            self.assertEqual(nemo["estimate"]["weights_gib"], 61.01)
+            self.assertFalse(nemo["status"]["vision"])
+            one = core.halogen_launch_spec(
+                "nemochonk-loom-1slot",
+                self.cfg,
+                catalog=self.catalog,
+                model_dir=model_dir,
+                local_images=local_images,
+            )
+            self.assertIn("HALOGEN_KV_SLOTS=1", one["args"])
+
     def test_johnlocke_v2_estimate(self) -> None:
         spec = core.halogen_launch_spec(
             "johnlocke-huihui-qwen3.8-flash-next-abliterated-v2", self.cfg, catalog=self.catalog
         )
         self.assertAlmostEqual(spec["estimate"]["total_gib"], 98.63, delta=0.05)
+
+
+class HalogenUpdateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cfg = copy.deepcopy(core.default_config())
+        self.catalog = core.load_catalog()
+        self.repo = self.catalog["image_repo"]
+        self._tmp = tempfile.TemporaryDirectory(prefix="brlauncher-halogen-update-")
+        self.tmp = Path(self._tmp.name)
+        self.addCleanup(self._tmp.cleanup)
+        self.state_patch = mock.patch.object(core, "state_dir", return_value=self.tmp)
+        self.state_patch.start()
+        self.addCleanup(self.state_patch.stop)
+        self.tags = [
+            {"name": "v0.27.0"},
+            {"name": "v0.26.0"},
+            {"name": "v0.24.2"},
+            {"name": "v0.23.12"},
+            {"name": "not-a-version"},
+        ]
+
+    @staticmethod
+    def _pull_ok(calls: list[Any]):
+        def fake_run(cmd: list[str], **kwargs: Any) -> dict[str, Any]:
+            calls.append((cmd, kwargs))
+            return {"code": 0, "stdout": "Pulled", "stderr": "", "timed_out": False}
+
+        return fake_run
+
+    def test_check_update_version_state_network_failure_and_fallback(self) -> None:
+        local = [f"{self.repo}:0.23.12", f"{self.repo}:0.24.2"]
+        with mock.patch.object(core, "_http_json", return_value=self.tags) as http:
+            check = core.halogen_check_update(self.cfg, self.catalog, local_images=local)
+            http.assert_called_once_with(core.HALOGEN_TAGS_API, timeout=15.0)
+        self.assertEqual(check["currentVersion"], "0.24.2")
+        self.assertEqual(check["latestVersion"], "0.27.0")
+        self.assertTrue(check["updateAvailable"])
+        self.assertEqual(check["currentImage"], f"{self.repo}:0.24.2")
+        self.assertEqual(check["latestImage"], f"{self.repo}:0.27.0")
+        self.assertTrue(check["imageInstalled"])
+        self.assertFalse(check["latestImageInstalled"])
+        self.assertTrue(check["modelPreserved"])
+        self.assertEqual(check["modelDir"], str(core.default_halogen_model_dir()))
+        self.assertEqual(check["statePath"], str(self.tmp / "halogen-runtime.json"))
+        self.assertNotIn("warning", check)
+
+        # L'état enregistré (imageVersion) est prioritaire sur le tag local le plus haut.
+        core.write_state("halogen-runtime.json", {"imageVersion": "v0.26.0"})
+        with mock.patch.object(core, "_http_json", return_value=self.tags):
+            from_state = core.halogen_check_update(self.cfg, self.catalog, local_images=local)
+        self.assertEqual(from_state["currentVersion"], "0.26.0")
+        self.assertEqual(from_state["currentImage"], f"{self.repo}:0.26.0")
+        self.assertTrue(from_state["updateAvailable"])
+        self.assertFalse(from_state["imageInstalled"])
+
+        # Échec réseau : avertissement, aucune mise à jour inventée.
+        with mock.patch.object(core, "_http_json", return_value=None):
+            failed = core.halogen_check_update(self.cfg, self.catalog, local_images=local)
+        self.assertEqual(failed["currentVersion"], "0.26.0")
+        self.assertEqual(failed["latestVersion"], "0.26.0")
+        self.assertFalse(failed["updateAvailable"])
+        self.assertIn("Update check failed", failed["warning"])
+
+        # Rattrapage Workspace : 0.22.2 locale prioritaire si le service annonce moins.
+        core.write_state("halogen-runtime.json", {"imageVersion": "0.20.4"})
+        with mock.patch.object(core, "_http_json", return_value=[{"name": "v0.22.0"}]):
+            fallback = core.halogen_check_update(
+                self.cfg, self.catalog, local_images=[f"{self.repo}:0.22.2"]
+            )
+        self.assertEqual(fallback["currentVersion"], "0.20.4")
+        self.assertEqual(fallback["latestVersion"], "0.22.2")
+        self.assertTrue(fallback["updateAvailable"])
+        self.assertTrue(fallback["latestImageInstalled"])
+
+    def test_perform_update_requires_explicit_pull_and_preserves_container(self) -> None:
+        local = [f"{self.repo}:0.23.12"]
+        calls: list[Any] = []
+        with mock.patch.object(core, "_http_json", return_value=self.tags):
+            with mock.patch.object(core, "run_cmd", side_effect=self._pull_ok(calls)):
+                with self.assertRaises(core.LauncherError) as ctx:
+                    core.halogen_perform_update(
+                        self.cfg, self.catalog, allow_pull=False, local_images=local
+                    )
+                self.assertIn("pull", str(ctx.exception))
+                self.assertEqual(calls, [])
+                self.assertFalse((self.tmp / "halogen-runtime.json").exists())
+                with mock.patch.object(
+                    core, "stop_halogen", side_effect=AssertionError("stop interdit")
+                ), mock.patch.object(
+                    core, "start_halogen", side_effect=AssertionError("start interdit")
+                ):
+                    result = core.halogen_perform_update(
+                        self.cfg, self.catalog, allow_pull=True, local_images=local
+                    )
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0][0], ["podman", "pull", f"{self.repo}:0.27.0"])
+        self.assertEqual(result["status"], "updated")
+        self.assertEqual(result["previousVersion"], "0.23.12")
+        self.assertEqual(result["currentVersion"], "0.27.0")
+        self.assertEqual(result["currentImage"], f"{self.repo}:0.27.0")
+        self.assertTrue(result["pulled"])
+        self.assertTrue(result["modelPreserved"])
+        state = json.loads((self.tmp / "halogen-runtime.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["imageVersion"], "0.27.0")
+        self.assertEqual(state["previousVersion"], "0.23.12")
+        self.assertIsInstance(state["lastUpdateAt"], int)
+        self.assertEqual(state["updatedAt"], state["lastUpdateAt"])
+        events = [
+            json.loads(line)["event"]
+            for line in (self.tmp / "halogen-update.log").read_text(encoding="utf-8").splitlines()
+        ]
+        self.assertEqual(events, ["pull-start", "pull-done", "updated"])
+
+        # Image cible déjà locale avec état ancien : simple enregistrement, aucun pull.
+        core.write_state("halogen-runtime.json", {"imageVersion": "0.24.2"})
+        calls2: list[Any] = []
+        local_with_target = [f"{self.repo}:0.24.2", f"{self.repo}:0.27.0"]
+        with mock.patch.object(core, "_http_json", return_value=self.tags), mock.patch.object(
+            core, "run_cmd", side_effect=self._pull_ok(calls2)
+        ):
+            result2 = core.halogen_perform_update(
+                self.cfg, self.catalog, allow_pull=False, local_images=local_with_target
+            )
+        self.assertEqual(result2["status"], "updated")
+        self.assertFalse(result2["pulled"])
+        self.assertEqual(calls2, [])
+        self.assertEqual(result2["previousVersion"], "0.24.2")
+        self.assertEqual(result2["currentVersion"], "0.27.0")
+
+        # Déjà à jour avec image locale : statut current, aucun pull.
+        with mock.patch.object(core, "_http_json", return_value=self.tags), mock.patch.object(
+            core, "run_cmd", side_effect=AssertionError("aucun pull attendu")
+        ):
+            current = core.halogen_perform_update(
+                self.cfg, self.catalog, allow_pull=False,
+                local_images=[f"{self.repo}:0.27.0"],
+            )
+        self.assertEqual(current["status"], "current")
+        self.assertFalse(current["pulled"])
+
+    def test_perform_update_reinstalls_missing_image_and_handles_failures(self) -> None:
+        core.write_state("halogen-runtime.json", {"imageVersion": "0.27.0"})
+        calls: list[Any] = []
+        with mock.patch.object(core, "_http_json", return_value=self.tags), mock.patch.object(
+            core, "run_cmd", side_effect=self._pull_ok(calls)
+        ):
+            result = core.halogen_perform_update(
+                self.cfg, self.catalog, allow_pull=True, local_images=[]
+            )
+        self.assertEqual(result["status"], "updated")
+        self.assertTrue(result["pulled"])
+        self.assertEqual(calls[0][0], ["podman", "pull", f"{self.repo}:0.27.0"])
+        self.assertEqual(result["previousVersion"], "0.27.0")
+        self.assertEqual(result["currentVersion"], "0.27.0")
+
+        # Échec de pull : état précédent intact et journal pull-failed.
+        core.write_state("halogen-runtime.json", {"imageVersion": "0.23.12"})
+
+        def fail_run(cmd: list[str], **kwargs: Any) -> dict[str, Any]:
+            return {"code": 125, "stdout": "", "stderr": "manifest unknown", "timed_out": False}
+
+        with mock.patch.object(core, "_http_json", return_value=self.tags), mock.patch.object(
+            core, "run_cmd", side_effect=fail_run
+        ):
+            with self.assertRaises(core.LauncherError) as ctx:
+                core.halogen_perform_update(
+                    self.cfg, self.catalog, allow_pull=True,
+                    local_images=[f"{self.repo}:0.23.12"],
+                )
+        self.assertIn("manifest unknown", str(ctx.exception))
+        state = json.loads((self.tmp / "halogen-runtime.json").read_text(encoding="utf-8"))
+        self.assertEqual(state["imageVersion"], "0.23.12")
+        events = [
+            json.loads(line)["event"]
+            for line in (self.tmp / "halogen-update.log").read_text(encoding="utf-8").splitlines()
+        ]
+        self.assertIn("pull-failed", events)
+
+        # Échec de vérification : statut check-failed, aucun pull.
+        with mock.patch.object(core, "_http_json", return_value=None), mock.patch.object(
+            core, "run_cmd", side_effect=AssertionError("aucun pull attendu")
+        ):
+            failed = core.halogen_perform_update(
+                self.cfg, self.catalog, allow_pull=True,
+                local_images=[f"{self.repo}:0.23.12"],
+            )
+        self.assertEqual(failed["status"], "check-failed")
+        self.assertIn("Update check failed", failed["warning"])
+
+    def test_cli_check_update_dry_run_confirmation_and_yes(self) -> None:
+        loader = importlib.machinery.SourceFileLoader(
+            "brlauncher_cli_update_test", str(ROOT / "brlauncher")
+        )
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        cli = importlib.util.module_from_spec(spec)
+        loader.exec_module(cli)
+        check = {
+            "currentVersion": "0.23.12",
+            "latestVersion": "0.27.0",
+            "updateAvailable": True,
+            "currentImage": f"{self.repo}:0.23.12",
+            "latestImage": f"{self.repo}:0.27.0",
+            "imageInstalled": True,
+            "latestImageInstalled": False,
+            "modelDir": "/tmp/models",
+            "modelPreserved": True,
+            "statePath": str(self.tmp / "halogen-runtime.json"),
+        }
+        out = io.StringIO()
+        with mock.patch.object(
+            core, "halogen_check_update", return_value=check
+        ), contextlib.redirect_stdout(out):
+            rc = cli.main(["halogen", "check-update", "--json"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(json.loads(out.getvalue()), check)
+
+        out = io.StringIO()
+        with mock.patch.object(
+            core, "halogen_check_update", return_value=check
+        ), mock.patch.object(
+            core, "halogen_perform_update", side_effect=AssertionError("dry-run ne doit rien exécuter")
+        ), contextlib.redirect_stdout(out):
+            rc = cli.main(["halogen", "update", "--dry-run", "--json"])
+        self.assertEqual(rc, 0)
+        payload = json.loads(out.getvalue())
+        self.assertTrue(payload["dryRun"])
+        self.assertEqual(payload["plan"]["status"], "update")
+        self.assertTrue(payload["plan"]["needsPull"])
+
+        err = io.StringIO()
+        with mock.patch.object(
+            core, "halogen_check_update", return_value=check
+        ), mock.patch.object(
+            core, "halogen_perform_update", side_effect=AssertionError("ne doit pas être appelé")
+        ), mock.patch("sys.stdin.isatty", return_value=False), contextlib.redirect_stderr(err):
+            rc = cli.main(["halogen", "update"])
+        self.assertEqual(rc, 1)
+        self.assertIn("confirmation requise", err.getvalue())
+
+        performed = {
+            "status": "updated",
+            "currentVersion": "0.27.0",
+            "currentImage": f"{self.repo}:0.27.0",
+            "previousVersion": "0.23.12",
+            "pulled": True,
+            "modelDir": "/tmp/models",
+            "statePath": check["statePath"],
+            "logPath": str(self.tmp / "halogen-update.log"),
+        }
+        out = io.StringIO()
+        with mock.patch.object(
+            core, "halogen_check_update", return_value=check
+        ), mock.patch.object(
+            core, "halogen_perform_update", return_value=performed
+        ) as perform, contextlib.redirect_stdout(out):
+            rc = cli.main(["halogen", "update", "--yes", "--json"])
+        self.assertEqual(rc, 0)
+        perform.assert_called_once()
+        self.assertTrue(perform.call_args.kwargs.get("allow_pull"))
+        self.assertEqual(json.loads(out.getvalue())["status"], "updated")
 
 
 class GuardAndOwnershipTests(unittest.TestCase):
@@ -441,7 +906,7 @@ class DeepRiverAndDshTests(unittest.TestCase):
         )
         hal = generated["blackriver-launcher-halogen"]
         dr = generated["blackriver-launcher-deepriver"]
-        self.assertEqual(len(hal["models"]), 31)
+        self.assertEqual(len(hal["models"]), 32)
         self.assertEqual(len(dr["models"]), 11)
         self.assertEqual(hal["api"], "openai-completions")
         self.assertEqual(hal["baseURL"], "http://127.0.0.1:8740/v1")
@@ -468,6 +933,8 @@ class DeepRiverAndDshTests(unittest.TestCase):
                 self.assertEqual(model["maxTokens"], 32768)
                 self.assertIn(model["contextWindow"], (262144, 1048576))
         # Les profils DeepRiver 256K conservent leur fenêtre réelle.
+        vq_model = next(m for m in hal["models"] if m["id"] == "halogen-deepseek-v41-flash-loom")
+        self.assertEqual(vq_model["input"], ["text"])
         by_id = {m["id"]: m for m in dr["models"]}
         self.assertEqual(by_id["DeepRiver-V4.1-Flash"]["contextWindow"], 1048576)
         self.assertEqual(by_id["DeepRiver-V4.1-Flash-Native — 256K"]["contextWindow"], 262144)
@@ -912,7 +1379,8 @@ class CliTests(unittest.TestCase):
             self.assertNotIn("GUI_SMOKE_REFRESH_ERROR", proc.stdout)
             smoke = lines[0]
             self.assertTrue(smoke.startswith("GUI_SMOKE_OK"), smoke)
-            self.assertIn("hal_rows=31", smoke)
+            self.assertIn("hal_rows=32", smoke)
+            self.assertIn("hal_update_btns=2", smoke)
             self.assertIn("npu_rows=30", smoke)
             self.assertIn("rf_apps=2", smoke)
             self.assertIn("rf_ready=1", smoke)

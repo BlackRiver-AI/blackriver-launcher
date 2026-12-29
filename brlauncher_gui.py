@@ -88,6 +88,7 @@ class LauncherApp(Adw.Application):
         self._hal_query = ""
         self._hal_input_error: str | None = None
         self._hal_spec: dict[str, Any] | None = None
+        self.hal_update_info: dict[str, Any] | None = None
         self._plan_timeout_id = 0
         self._option_timeout_id = 0
         self._timer_id = 0
@@ -435,6 +436,31 @@ class LauncherApp(Adw.Application):
         self.hal_stop_btn.connect("clicked", self._on_hal_stop_clicked)
         right.append(action_box)
         right.append(self.hal_op_label)
+
+        update_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.hal_update_check_btn = Gtk.Button(label="Vérifier la mise à jour")
+        self.hal_update_check_btn.set_tooltip_text(
+            "Comparer l'image Halogen locale aux tags publiés (lecture seule, aucun téléchargement)"
+        )
+        self.hal_update_check_btn.connect("clicked", self._on_hal_check_update_clicked)
+        self.hal_update_apply_btn = Gtk.Button(label="Mettre à jour l'image")
+        self.hal_update_apply_btn.add_css_class("suggested-action")
+        self.hal_update_apply_btn.set_tooltip_text(
+            "Télécharger l'image runtime Halogen après confirmation ; le conteneur actif et les poids ne sont jamais modifiés"
+        )
+        self.hal_update_apply_btn.connect("clicked", self._on_hal_update_clicked)
+        update_row.append(self.hal_update_check_btn)
+        update_row.append(self.hal_update_apply_btn)
+        right.append(update_row)
+        self.hal_update_label = Gtk.Label(
+            label="Image Halogen : vérifiez les mises à jour ; les poids ne sont jamais modifiés.",
+            xalign=0,
+        )
+        self.hal_update_label.set_wrap(True)
+        self.hal_update_label.set_selectable(True)
+        self.hal_update_label.add_css_class("caption")
+        self.hal_update_label.add_css_class("dim-label")
+        right.append(self.hal_update_label)
 
         self.hal_logs_expander = Gtk.Expander(label="Journaux du conteneur Halogen possédé")
         logs_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
@@ -3083,6 +3109,7 @@ class LauncherApp(Adw.Application):
             print(
                 "GUI_SMOKE_OK hal_rows=%d dr_rows=%d hal_blockers=%d dr_blockers=%d"
                 " npu_rows=%d npu_ready=%d npu_selected=%d rf_apps=%d rf_ready=%d rf_freefield=%d"
+                " hal_update_btns=%d"
                 % (
                     len(self.hal_rows),
                     len(self.dr_rows),
@@ -3094,6 +3121,8 @@ class LauncherApp(Adw.Application):
                     int(rf_summary.get("total") or 0),
                     int(rf_summary.get("ready") or 0),
                     int(bool(((self.riverflash_status or {}).get("freefield") or {}).get("running"))),
+                    int(hasattr(self, "hal_update_check_btn"))
+                    + int(hasattr(self, "hal_update_apply_btn")),
                 ),
                 flush=True,
             )
@@ -3120,6 +3149,8 @@ class LauncherApp(Adw.Application):
             for btn in (
                 self.hal_start_btn,
                 self.hal_stop_btn,
+                self.hal_update_check_btn,
+                self.hal_update_apply_btn,
                 self.dr_start_btn,
                 self.dr_stop_btn,
                 self.gw_start_btn,
@@ -3127,6 +3158,8 @@ class LauncherApp(Adw.Application):
             ):
                 btn.set_sensitive(False)
         else:
+            self.hal_update_check_btn.set_sensitive(True)
+            self.hal_update_apply_btn.set_sensitive(True)
             self._update_halogen_detail()
             self._update_deepriver_detail()
             self._update_services_detail()
@@ -3297,6 +3330,179 @@ class LauncherApp(Adw.Application):
             self._toast("Halogen arrêté")
 
         self._run_worker(work, done, self.hal_op_label)
+
+    # ------------------------------------------------------------------
+    # Mise à jour de l'image Halogen (runtime uniquement)
+    # ------------------------------------------------------------------
+
+    def _format_halogen_update_check(self, check: dict[str, Any]) -> tuple[str, str | None]:
+        current = check.get("currentVersion") or "aucune"
+        latest = check.get("latestVersion") or "inconnue"
+        warning = str(check.get("warning") or "")
+        if warning and not check.get("updateAvailable"):
+            return f"Vérification impossible : {warning}. Poids préservés.", "error"
+        if check.get("updateAvailable"):
+            installed = (
+                "déjà présente localement"
+                if check.get("latestImageInstalled")
+                else "à télécharger après confirmation"
+            )
+            return (
+                f"Mise à jour disponible : version {current} → {latest} "
+                f"({check.get('latestImage') or 'image'} ; {installed}). "
+                f"Le conteneur actif n'est pas redémarré ; poids préservés dans {check.get('modelDir')}.",
+                None,
+            )
+        if check.get("imageInstalled"):
+            return (
+                f"Image à jour : version {current} ({check.get('currentImage')}). "
+                "Aucun téléchargement nécessaire ; poids préservés.",
+                "success",
+            )
+        return (
+            f"Image locale absente pour la version {current or 'inconnue'} : "
+            "la mise à jour réinstallera cette version après confirmation.",
+            "warning",
+        )
+
+    def _reload_halogen_rows(self) -> None:
+        try:
+            self.local_images = core.local_halogen_images()
+        except Exception:
+            pass
+        self.hal_rows = core.list_halogen(
+            self.cfg, catalog=self.catalog, local_images=self.local_images
+        )
+        self._hal_rows_by_key = {row["key"]: row for row in self.hal_rows}
+        was_loading = self._loading
+        self._loading = True
+        try:
+            self._populate_halogen_list()
+            selected_row = None
+            for row, key in self._hal_row_keys.items():
+                if key == self.selected_hal_key:
+                    selected_row = row
+                    break
+            if selected_row is None and self.hal_rows:
+                self.selected_hal_key = self.hal_rows[0]["key"]
+                for row, key in self._hal_row_keys.items():
+                    if key == self.selected_hal_key:
+                        selected_row = row
+                        break
+            if selected_row is not None:
+                self.hal_listbox.select_row(selected_row)
+        finally:
+            self._loading = was_loading
+        self._update_halogen_detail()
+
+    def _on_hal_check_update_clicked(self, *_args: Any) -> None:
+        if self._busy:
+            return
+        self._set_busy(True)
+        self._set_status(self.hal_update_label, "Vérification des tags de l'image Halogen…", None)
+        cfg_snapshot = copy.deepcopy(self.cfg)
+        catalog = copy.deepcopy(self.catalog)
+
+        def work() -> Any:
+            return core.halogen_check_update(cfg_snapshot, catalog)
+
+        def done(result: Any) -> None:
+            self.hal_update_info = result
+            text, kind = self._format_halogen_update_check(result)
+            self._set_status(self.hal_update_label, text, kind)
+            self._toast("Vérification Halogen terminée")
+
+        self._run_worker(work, done, self.hal_update_label)
+
+    def _on_hal_update_clicked(self, *_args: Any) -> None:
+        if self._busy:
+            return
+        self._set_busy(True)
+        self._set_status(self.hal_update_label, "Vérification de la version Halogen…", None)
+        cfg_snapshot = copy.deepcopy(self.cfg)
+        catalog = copy.deepcopy(self.catalog)
+
+        def work() -> Any:
+            return core.halogen_check_update(cfg_snapshot, catalog)
+
+        def done(result: Any) -> None:
+            self.hal_update_info = result
+            plan = core.halogen_update_plan(result, catalog)
+            if plan["status"] == "check-failed":
+                text, kind = self._format_halogen_update_check(result)
+                self._set_status(self.hal_update_label, text, kind or "error")
+                self._toast("Vérification Halogen échouée")
+                return
+            if plan["status"] == "current":
+                text, kind = self._format_halogen_update_check(result)
+                self._set_status(self.hal_update_label, text, kind)
+                self._toast("Image Halogen déjà à jour")
+                return
+            if plan["needsPull"]:
+                body = (
+                    f"Version enregistrée : {result.get('currentVersion') or 'aucune'} → {plan['targetVersion']}.\n"
+                    f"Image à télécharger : {plan['targetImage']} (podman pull).\n"
+                    "Le conteneur Halogen actif n'est ni arrêté ni redémarré.\n"
+                    f"Les poids dans {result.get('modelDir')} ne sont jamais modifiés ni téléchargés."
+                )
+                self._confirm(
+                    "Mettre à jour l'image Halogen ?",
+                    body,
+                    "Télécharger et enregistrer",
+                    lambda: self._do_hal_update(allow_pull=True),
+                )
+                return
+            self._do_hal_update(allow_pull=False)
+
+        self._run_worker(work, done, self.hal_update_label)
+
+    def _do_hal_update(self, *, allow_pull: bool) -> None:
+        if self._busy:
+            return
+        self._set_busy(True)
+        self._set_status(
+            self.hal_update_label,
+            (
+                "Mise à jour de l'image Halogen (téléchargement du runtime uniquement)…"
+                if allow_pull
+                else "Enregistrement de l'image Halogen locale…"
+            ),
+            None,
+        )
+        cfg_snapshot = copy.deepcopy(self.cfg)
+        catalog = copy.deepcopy(self.catalog)
+
+        def work() -> Any:
+            return core.halogen_perform_update(
+                cfg_snapshot, catalog, allow_pull=allow_pull
+            )
+
+        def done(result: Any) -> None:
+            self.hal_update_info = result
+            status = result.get("status")
+            if status == "updated":
+                pulled = "téléchargée" if result.get("pulled") else "déjà présente"
+                self._set_status(
+                    self.hal_update_label,
+                    (
+                        f"Image Halogen {result.get('currentVersion')} enregistrée "
+                        f"({result.get('currentImage')}, {pulled}). "
+                        "Le conteneur actif n'a pas été redémarré ; poids préservés."
+                    ),
+                    "success",
+                )
+                self._toast("Image Halogen mise à jour")
+                self._reload_halogen_rows()
+            elif status == "current":
+                text, kind = self._format_halogen_update_check(result)
+                self._set_status(self.hal_update_label, text, kind)
+                self._toast("Image Halogen déjà à jour")
+            else:
+                text, _kind = self._format_halogen_update_check(result)
+                self._set_status(self.hal_update_label, text, "error")
+                self._toast("Mise à jour Halogen échouée")
+
+        self._run_worker(work, done, self.hal_update_label)
 
     # ------------------------------------------------------------------
     # Opérations DeepRiver

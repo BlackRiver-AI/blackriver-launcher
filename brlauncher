@@ -166,7 +166,7 @@ def cmd_list(args: argparse.Namespace) -> int:
         }
         _print_json(payload)
         return 0
-    print("=== Halogen Flash (31 variantes) ===")
+    print(f"=== Halogen Flash ({len(core.load_catalog()['variants'])} variantes) ===")
     for row in core.list_halogen(cfg):
         mark = "PRÊT" if row["available"] else "  - "
         ws = row["weight_status"]
@@ -319,6 +319,107 @@ def cmd_halogen_logs(args: argparse.Namespace) -> int:
     cfg = core.load_config()
     print(core.halogen_logs(cfg, lines=args.lines))
     return 0
+
+
+def cmd_halogen_check_update(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    catalog = core.load_catalog()
+    check = core.halogen_check_update(cfg, catalog)
+    if args.json:
+        _print_json(check)
+    else:
+        current = check.get("currentVersion") or "aucune"
+        latest = check.get("latestVersion") or "inconnue"
+        print(f"Halogen Flash : version courante {current} | dernière version {latest}")
+        print(
+            f"  image courante : {check.get('currentImage') or '—'}"
+            f" ({'présente' if check.get('imageInstalled') else 'absente'})"
+        )
+        if check.get("updateAvailable"):
+            print(
+                f"  mise à jour disponible : {check.get('latestImage')}"
+                f" ({'déjà présente' if check.get('latestImageInstalled') else 'à télécharger'})"
+            )
+        else:
+            print("  aucune mise à jour disponible.")
+        if check.get("warning"):
+            print(f"  avertissement : {check['warning']}", file=sys.stderr)
+        print(f"  poids préservés : {check.get('modelDir')} (jamais modifiés)")
+    if check.get("warning") and not check.get("updateAvailable"):
+        return 1
+    return 0
+
+
+def cmd_halogen_update(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    catalog = core.load_catalog()
+    check = core.halogen_check_update(cfg, catalog)
+    plan = core.halogen_update_plan(check, catalog)
+    if args.dry_run:
+        if args.json:
+            _print_json({**check, "plan": plan, "dryRun": True})
+        else:
+            if plan["status"] == "check-failed":
+                print(f"Vérification impossible : {plan['message']}", file=sys.stderr)
+            elif plan["status"] == "current":
+                print(
+                    f"Halogen Flash déjà à jour (version {check.get('currentVersion') or 'inconnue'}, "
+                    f"image {check.get('currentImage') or '—'})."
+                )
+            else:
+                action = (
+                    "pull requis (confirmation/--yes nécessaire)"
+                    if plan["needsPull"]
+                    else "image cible déjà présente (simple enregistrement)"
+                )
+                print(
+                    f"Mise à jour prévue : {check.get('currentVersion') or 'aucune'} → "
+                    f"{plan['targetVersion']} · {plan['targetImage']} · {action}."
+                )
+            print(
+                f"Poids préservés : {check.get('modelDir')} ; conteneur actif jamais arrêté ni redémarré."
+            )
+        return 1 if plan["status"] == "check-failed" else 0
+
+    allow_pull = False
+    if plan["status"] == "update" and plan["needsPull"]:
+        _confirm(
+            (
+                f"Télécharger l'image Halogen {plan['targetImage']} ?\n"
+                f"Version enregistrée : {check.get('currentVersion') or 'aucune'} → {plan['targetVersion']}.\n"
+                f"Le conteneur Halogen actif n'est ni arrêté ni redémarré ; les poids dans "
+                f"{check.get('modelDir')} sont préservés."
+            ),
+            assume_yes=args.yes,
+        )
+        allow_pull = True
+    result = core.halogen_perform_update(cfg, catalog, allow_pull=allow_pull)
+    if args.json:
+        _print_json(result)
+    else:
+        status = result.get("status")
+        if status == "updated":
+            pulled = "téléchargée" if result.get("pulled") else "déjà présente"
+            print(
+                f"Image Halogen enregistrée : {result.get('currentImage')} "
+                f"(version {result.get('currentVersion')}, précédente {result.get('previousVersion') or 'aucune'})."
+            )
+            print(
+                f"  image {pulled} ; conteneur actif non redémarré ; poids préservés : {result.get('modelDir')}"
+            )
+            print(f"  état : {result.get('statePath')} ; journal : {result.get('logPath')}")
+        elif status == "current":
+            print(
+                f"Halogen Flash déjà à jour (version {result.get('currentVersion') or 'inconnue'}, "
+                f"image {result.get('currentImage') or '—'})."
+            )
+            print(f"  poids préservés : {result.get('modelDir')} ; journal : {result.get('logPath')}")
+        else:
+            print(
+                f"Vérification impossible : {result.get('warning') or 'service de tags injoignable'}",
+                file=sys.stderr,
+            )
+    return 1 if result.get("status") == "check-failed" else 0
 
 
 def cmd_deepriver_list(args: argparse.Namespace) -> int:
@@ -1412,6 +1513,20 @@ def build_parser() -> argparse.ArgumentParser:
     h_logs = hsub.add_parser("logs", help="journaux du conteneur Halogen possédé")
     h_logs.add_argument("--lines", type=int, default=200)
     h_logs.set_defaults(func=cmd_halogen_logs)
+
+    h_check = hsub.add_parser(
+        "check-update", help="vérifier les tags d'image Halogen (sans rien télécharger)"
+    )
+    h_check.add_argument("--json", action="store_true")
+    h_check.set_defaults(func=cmd_halogen_check_update)
+
+    h_update = hsub.add_parser(
+        "update", help="télécharger/enregistrer l'image Halogen (conteneur et poids intacts)"
+    )
+    h_update.add_argument("--yes", "-y", action="store_true", help="autoriser le pull sans confirmation")
+    h_update.add_argument("--dry-run", action="store_true", help="afficher le plan sans pull ni écriture")
+    h_update.add_argument("--json", action="store_true")
+    h_update.set_defaults(func=cmd_halogen_update)
 
     dr = sub.add_parser("deepriver", help="gérer DeepRiver Flash Server (API 8092)")
     dsub = dr.add_subparsers(dest="deepriver_command", required=True)
