@@ -6,7 +6,10 @@ n'interfère donc pas avec les moteurs Halogen / DeepRiver / Riverfield. Le laun
 gère comme un service simple :
 
 - démarrage : process `node` direct (équivalent de `pnpm dsh web`, sans l'avertissement
-  d'engine pnpm), détaché de la session GUI, journal dans ``state/harness.log`` ;
+  d'engine pnpm), détaché de la session GUI, journal dans ``state/harness.log`` ; le
+  PATH de l'enfant est préfixé des répertoires node/pnpm résolus par le launcher, car
+  une session de bureau n'a pas nvm dans son PATH alors que DSH lance lui-même pnpm
+  (installateur de plugins web) ;
 - arrêt : SIGTERM puis SIGKILL, uniquement sur une instance possédée (PID file) ;
 - détection : une instance déjà en écoute sur le port (même externe) n'est jamais
   doublée ni arrêtée sans consentement explicite ;
@@ -221,6 +224,38 @@ class HarnessManager:
             f"ou lancez le launcher depuis un environnement où `{name}` est disponible."
         )
 
+    def _child_env(self, resolved: list[str]) -> dict[str, str]:
+        """Environnement du process DSH : PATH augmenté des répertoires d'exécutables.
+
+        Une interface lancée depuis le bureau hérite d'un PATH sans nvm ; or DSH lance
+        lui-même ``pnpm`` (installateur de plugins web), qui échoue alors en
+        « spawn pnpm ENOENT ». Les répertoires des exécutables que le launcher sait
+        résoudre sont donc préfixés au PATH de l'enfant (PATH hérité conservé ensuite),
+        pour que tout programme lancé par DSH se résolve comme dans un shell
+        interactif. ``pnpm`` réellement absent n'est pas bloquant : DSH démarre quand
+        même, seul l'installateur de plugins restera inopérant.
+        """
+        env = os.environ.copy()
+        extra: list[str] = []
+        for executable in list(resolved):
+            try:
+                directory = str(Path(executable).resolve().parent)
+            except OSError:
+                continue
+            if directory and directory not in extra:
+                extra.append(directory)
+        try:
+            pnpm = self._resolve_executable("pnpm")
+        except HarnessError:
+            pnpm = None
+        if pnpm:
+            directory = str(Path(pnpm).resolve().parent)
+            if directory and directory not in extra:
+                extra.append(directory)
+        inherited = env.get("PATH", "")
+        env["PATH"] = os.pathsep.join(part for part in extra + [inherited] if part)
+        return env
+
     # ------------------------------------------------------------------
     # Statut
     # ------------------------------------------------------------------
@@ -290,6 +325,7 @@ class HarnessManager:
             raise HarnessError(f"Répertoire DSH introuvable : {self.dir}")
 
         node = self._resolve_executable("node")
+        child_env = self._child_env([node])
         self.state_dir.mkdir(parents=True, exist_ok=True)
         self._quiet_unlink(self.url_file)  # session précédente éventuelle
         offset = self._file_size()
@@ -303,6 +339,7 @@ class HarnessManager:
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 start_new_session=True,
+                env=child_env,
             )
         self.pid_file.write_text(str(proc.pid), encoding="utf-8")
 

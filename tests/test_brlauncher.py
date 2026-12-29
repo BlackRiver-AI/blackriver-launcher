@@ -27,6 +27,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import brlauncher_core as core  # noqa: E402
+import brlauncher_harness as harness_mod  # noqa: E402
 
 
 class _FakeLeaseSupervisor:
@@ -103,7 +104,13 @@ class CatalogAndSpecTests(unittest.TestCase):
 
     def test_qwen4_fp8g_spec_args_and_estimate(self) -> None:
         key = "qwen4-35b-a3b-ht4-abliterated-fp8g"
-        spec = core.halogen_launch_spec(key, self.cfg, catalog=self.catalog)
+        # Image fixée pour que le test ne dépende pas des tags réellement installés.
+        spec = core.halogen_launch_spec(
+            key,
+            self.cfg,
+            catalog=self.catalog,
+            local_images=[f"{self.catalog['image_repo']}:0.23.12"],
+        )
         self.assertTrue(spec["args"], spec["image_error"])
         args = spec["args"]
         self.assertEqual(spec["model_id"], f"halogen-{key}")
@@ -1385,6 +1392,63 @@ class CliTests(unittest.TestCase):
             self.assertIn("rf_apps=2", smoke)
             self.assertIn("rf_ready=1", smoke)
             self.assertIn("rf_freefield=0", smoke)
+
+
+class HarnessEnvTests(unittest.TestCase):
+    def _manager(self, root: Path) -> harness_mod.HarnessManager:
+        cfg = copy.deepcopy(core.default_config())
+        cfg["harness"]["dir"] = str(root / "dsh")
+        with mock.patch.object(core, "launcher_dir", return_value=root):
+            return harness_mod.HarnessManager(cfg)
+
+    def test_child_env_prefixes_resolved_directories_and_preserves_path(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="brlauncher-harness-env-") as tmp:
+            root = Path(tmp)
+            node_bin = root / "nvm" / "node" / "bin"
+            pnpm_bin = root / "pnpm" / "bin"
+            node_bin.mkdir(parents=True)
+            pnpm_bin.mkdir(parents=True)
+            node = node_bin / "node"
+            pnpm = pnpm_bin / "pnpm"
+            node.write_text("#!/bin/sh\n", encoding="utf-8")
+            pnpm.write_text("#!/bin/sh\n", encoding="utf-8")
+            manager = self._manager(root)
+            with mock.patch.dict(
+                os.environ, {"PATH": "/usr/bin:/bin", "CUSTOM": "keep"}, clear=False
+            ), mock.patch.object(manager, "_resolve_executable", return_value=str(pnpm)):
+                env = manager._child_env([str(node)])
+            self.assertEqual(
+                env["PATH"],
+                f"{node_bin.resolve()}{os.pathsep}{pnpm_bin.resolve()}{os.pathsep}/usr/bin:/bin",
+            )
+            self.assertEqual(env["CUSTOM"], "keep")
+
+            # pnpm dans le même répertoire que node : pas de doublon dans le PATH.
+            node_and_pnpm = node_bin / "pnpm"
+            node_and_pnpm.write_text("#!/bin/sh\n", encoding="utf-8")
+            with mock.patch.dict(os.environ, {"PATH": "/usr/bin"}, clear=False), mock.patch.object(
+                manager, "_resolve_executable", return_value=str(node_and_pnpm)
+            ):
+                env = manager._child_env([str(node)])
+            self.assertEqual(env["PATH"], f"{node_bin.resolve()}{os.pathsep}/usr/bin")
+
+    def test_child_env_tolerates_missing_pnpm(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="brlauncher-harness-env-") as tmp:
+            root = Path(tmp)
+            node_bin = root / "bin"
+            node_bin.mkdir()
+            node = node_bin / "node"
+            node.write_text("#!/bin/sh\n", encoding="utf-8")
+            manager = self._manager(root)
+            with mock.patch.dict(os.environ, {"PATH": "/usr/bin"}, clear=False), mock.patch.object(
+                manager,
+                "_resolve_executable",
+                side_effect=harness_mod.HarnessError("absent"),
+            ):
+                env = manager._child_env([str(node)])
+            self.assertEqual(
+                env["PATH"], f"{node_bin.resolve()}{os.pathsep}/usr/bin"
+            )
 
 
 class GatewayTests(unittest.TestCase):
