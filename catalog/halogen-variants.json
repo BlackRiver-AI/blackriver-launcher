@@ -5101,28 +5101,119 @@
   },
   "selfsynth-halogen-loom": {
    "id": "selfsynth-halogen-loom",
-   "label": "SelfSynth Halogen Loom · poids seuls (non lançable)",
-   "optionLabel": "Quat3rnion · DeepSeek-V4.1-Flash-1214 SelfSynth · poids seuls, programme manquant",
+   "label": "DeepSeek-V4.1-Flash-1214 SelfSynth · Loom",
+   "optionLabel": "Quat3rnion · DeepSeek-V4.1-Flash-1214 SelfSynth · Loom",
+   "loomSlots": 4,
    "repository": "Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom",
-   "revision": "513032609101685571c42d0013234e27f24f2fd8",
-   "directory": "presets/selfsynth-halogen-loom-513032609101",
+   "revision": "a5dd142ff2147f9f6be6c46712a6d1ba30030b89",
+   "directory": "presets/selfsynth-halogen-loom-a5dd142ff214",
    "geometry": "loom",
    "loom": true,
-   "modelId": "Quat3rnion/deepseek-v41-flash-selfsynth",
-   "nativeContext": 1048576,
-   "minimumVersion": "0.24.2",
-   "weightsGiB": 288.22,
-   "localCheckpoint": "presets/selfsynth-halogen-loom-513032609101",
-   "tokenizerDirectory": "",
-   "bundle": true,
-   "launchable": false,
-   "programMissing": true,
-   "unavailableReason": "Poids seuls (9 fichiers parameter/*.safetensors) : aucun programme Loom compatible (program/*.loom, model.json, tokenizer) n'est publié dans le dépôt ni dans textiles. Entrée non lançable, téléchargement désactivé.",
-   "bundleFiles": [
+   "modelId": "Quat3rnion/deepseek-v41-flash",
+   "nativeContext": 65536,
+   "minimumVersion": "0.26.0",
+   "weightsGiB": 106.08,
+   "files": [
+    {
+     "name": "DS4-LICENSE",
+     "size": 1143,
+     "sha256": "4a8a1358f5b048627d71e4988de0bafd386f4988991929629e6cb9e29b7b9b2f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/DS4-LICENSE"
+    },
+    {
+     "name": "LOOM-KIT-LICENSE",
+     "size": 1078,
+     "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/LOOM-KIT-LICENSE"
+    },
+    {
+     "name": "README.md",
+     "size": 6770,
+     "sha256": "a36309e26f7489a34f44912629398318ad80113339827897f8167d1bb28a4a3c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/README.md"
+    },
+    {
+     "name": "ROCM-LOOM-LICENSE",
+     "size": 1077,
+     "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/ROCM-LOOM-LICENSE"
+    },
+    {
+     "name": "llm_config.json",
+     "size": 620,
+     "sha256": "8664c8b92a5d462d61af6362c129ff5ff2854a2442b78faba0a2483e99e59227",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/llm_config.json"
+    },
+    {
+     "name": "model.json",
+     "size": 3205,
+     "sha256": "6935dd6fa5bcdfc5dd8c8d16b3983bf432e3bb76a3bf52f0dbf6138e0d1ab0a1",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/model.json"
+    },
+    {
+     "name": "packing/pack_v41.py",
+     "size": 31827,
+     "sha256": "63ab551f3383e67e159d840d608f3c4efd7182ad05920d32be1556a9b61fa846",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/packing/pack_v41.py"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 125694,
+     "sha256": "3b4d34db4370737cab11c8e3ff3052a493f37339ab77215b190932bcb93f6a6e",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/control.loom"
+    },
+    {
+     "name": "program/engram.loom",
+     "size": 14314,
+     "sha256": "274af2142c084789e44cdee5e640f831af4f24b7714db6d6ab6a0f6fb94ba217",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/engram.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 9682096,
+     "sha256": "f53b92f5eab652c4ee70cbd22a7360756754eb2de0feb5f82d4a1ed530ced988",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 26092,
+     "sha256": "0d40e4f17acf9b8635752a5e7cf449bcb061f270df21cd3e7e0e08296058bceb",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 20314,
+     "sha256": "43d645b7630811db14aa58b84bc84fa344a3e322d0539e206a759837ac3911e9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 12130,
+     "sha256": "e0685d2e99d121db0dc3338970dfa366d1e9c672df91d7b64cb0bf454e90d496",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/storage.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 6797,
+     "sha256": "6f2b4fb11a9edf444b6c8ed919fdcd17013490d4adad474d796a9cca13290b3e",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/provenance.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 6367257,
+     "sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/tokenizer.json"
+    },
+    {
+     "name": "weights.loom",
+     "size": 394,
+     "sha256": "066e06a2735cf455cef56744ed107034709877a8416c7464ec78bd40bdb209a3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/weights.loom"
+    },
     {
      "name": "parameter/dense.safetensors",
-     "size": 4124819912,
-     "sha256": "569b3e70ff2d42ae3ef69fdf7a9743fdf4620bfa0dcd519866ea32fe4d4aa056"
+     "size": 3954707656,
+     "sha256": "b0790034969402d3f88c7f7db64ded731247198184f2206b53c0aba3e03bfb2f"
     },
     {
      "name": "parameter/engram_1.safetensors",
@@ -5140,9 +5231,9 @@
      "sha256": "0372e8592fd0046b1451dd21138fce8549a06eb83093e3db7868e47d8c6867da"
     },
     {
-     "name": "parameter/mtp.safetensors",
-     "size": 3016788368,
-     "sha256": "0687eb9253e52d5c6e8bc46929a8e426b2aac5e9e4d6a30144db0dcdb3cbbdda"
+     "name": "parameter/mtp_dspark_merged.safetensors",
+     "size": 2551577224,
+     "sha256": "72a8802cd612cd6e68d2284e013377ae252b56797ecd350ae33949ab4b2a7518"
     },
     {
      "name": "parameter/routed_selfsynth_00_09.safetensors",
@@ -5165,7 +5256,168 @@
      "sha256": "0f875ae48ea50ed8ee2317fda01ba98843f101f7068efcad7350ef8aea6710f2"
     }
    ],
-   "note": "Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom, révision épinglée 513032609101685571c42d0013234e27f24f2fd8. Le dépôt publie uniquement 9 poids parameter/*.safetensors (309 477 322 448 octets, 288,22 GiB) et une documentation ; aucun program/*.loom, model.json, tokenizer ni llm_config n'est publié. Le seul programme VQ13-VQ12 documenté dans textiles n'est pas compatible. Entrée de catalogue conservée pour information : lancement et téléchargement désactivés tant qu'aucun programme SelfSynth compatible n'est publié ; aucune performance locale n'est mesurée."
+   "note": "Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom, révision épinglée a5dd142ff2147f9f6be6c46712a6d1ba30030b89 (9 poids : 308841999048 octets, 287.63 GiB ; l'ancien mtp.safetensors n'est plus référencé par model.json). Programme Loom 0.3.0, tokenizer, model.json et llm_config épinglés sur le commit d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2 de peonist-ai/textiles (branche feat/deepseek-v41-flash-selfsynth-w4n16k16, non fusionnée dans main à la date de vérification ; le README HF pointe vers main qui porte encore le paquet VQ13-VQ12 incompatible). L'amont documente ~106,08 GB résidents (98,83 GB MoE SelfSynth-V4 + 3,95 GB dense + 0,75 GB IO + 2,55 GB DSpark MTP) et deux tables Engram de 94,4 GiB disk-backed, testés sur halogen-flash-server 0.26.0 ; aucune performance n'est mesurée localement.",
+   "bundle": true,
+   "bundleFiles": [
+    {
+     "name": "DS4-LICENSE",
+     "size": 1143,
+     "sha256": "4a8a1358f5b048627d71e4988de0bafd386f4988991929629e6cb9e29b7b9b2f",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/DS4-LICENSE"
+    },
+    {
+     "name": "LOOM-KIT-LICENSE",
+     "size": 1078,
+     "sha256": "09440a9989196a12b46786b372b8570ee718eb68a258f2aa018884c3f9bc5853",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/LOOM-KIT-LICENSE"
+    },
+    {
+     "name": "README.md",
+     "size": 6770,
+     "sha256": "a36309e26f7489a34f44912629398318ad80113339827897f8167d1bb28a4a3c",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/README.md"
+    },
+    {
+     "name": "ROCM-LOOM-LICENSE",
+     "size": 1077,
+     "sha256": "bb50e63e9ee7a42e17be60fe3c9d947739c23b18ab248b33c9f1e7e09a7df863",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/ROCM-LOOM-LICENSE"
+    },
+    {
+     "name": "llm_config.json",
+     "size": 620,
+     "sha256": "8664c8b92a5d462d61af6362c129ff5ff2854a2442b78faba0a2483e99e59227",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/llm_config.json"
+    },
+    {
+     "name": "model.json",
+     "size": 3205,
+     "sha256": "6935dd6fa5bcdfc5dd8c8d16b3983bf432e3bb76a3bf52f0dbf6138e0d1ab0a1",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/model.json"
+    },
+    {
+     "name": "packing/pack_v41.py",
+     "size": 31827,
+     "sha256": "63ab551f3383e67e159d840d608f3c4efd7182ad05920d32be1556a9b61fa846",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/packing/pack_v41.py"
+    },
+    {
+     "name": "program/control.loom",
+     "size": 125694,
+     "sha256": "3b4d34db4370737cab11c8e3ff3052a493f37339ab77215b190932bcb93f6a6e",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/control.loom"
+    },
+    {
+     "name": "program/engram.loom",
+     "size": 14314,
+     "sha256": "274af2142c084789e44cdee5e640f831af4f24b7714db6d6ab6a0f6fb94ba217",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/engram.loom"
+    },
+    {
+     "name": "program/llm.loom",
+     "size": 9682096,
+     "sha256": "f53b92f5eab652c4ee70cbd22a7360756754eb2de0feb5f82d4a1ed530ced988",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/llm.loom"
+    },
+    {
+     "name": "program/prepare.loom",
+     "size": 26092,
+     "sha256": "0d40e4f17acf9b8635752a5e7cf449bcb061f270df21cd3e7e0e08296058bceb",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/prepare.loom"
+    },
+    {
+     "name": "program/service.loom",
+     "size": 20314,
+     "sha256": "43d645b7630811db14aa58b84bc84fa344a3e322d0539e206a759837ac3911e9",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/service.loom"
+    },
+    {
+     "name": "program/storage.loom",
+     "size": 12130,
+     "sha256": "e0685d2e99d121db0dc3338970dfa366d1e9c672df91d7b64cb0bf454e90d496",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/program/storage.loom"
+    },
+    {
+     "name": "provenance.json",
+     "size": 6797,
+     "sha256": "6f2b4fb11a9edf444b6c8ed919fdcd17013490d4adad474d796a9cca13290b3e",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/provenance.json"
+    },
+    {
+     "name": "tokenizer.json",
+     "size": 6367257,
+     "sha256": "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/tokenizer.json"
+    },
+    {
+     "name": "weights.loom",
+     "size": 394,
+     "sha256": "066e06a2735cf455cef56744ed107034709877a8416c7464ec78bd40bdb209a3",
+     "url": "https://raw.githubusercontent.com/peonist-ai/textiles/d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2/programs/Quat3rnion/deepseek-v41-flash/weights.loom"
+    },
+    {
+     "name": "parameter/dense.safetensors",
+     "size": 3954707656,
+     "sha256": "b0790034969402d3f88c7f7db64ded731247198184f2206b53c0aba3e03bfb2f"
+    },
+    {
+     "name": "parameter/engram_1.safetensors",
+     "size": 101377632448,
+     "sha256": "6a2cbdf55b787a72fd416b9f2e994a3caed7505407ddefb140cfd95acbfe3b7a"
+    },
+    {
+     "name": "parameter/engram_14.safetensors",
+     "size": 101380408144,
+     "sha256": "b5e4573eea67ebaccede62f4dd50c92b4ba7b6018b8e074007134b81b4afe222"
+    },
+    {
+     "name": "parameter/io.safetensors",
+     "size": 746239816,
+     "sha256": "0372e8592fd0046b1451dd21138fce8549a06eb83093e3db7868e47d8c6867da"
+    },
+    {
+     "name": "parameter/mtp_dspark_merged.safetensors",
+     "size": 2551577224,
+     "sha256": "72a8802cd612cd6e68d2284e013377ae252b56797ecd350ae33949ab4b2a7518"
+    },
+    {
+     "name": "parameter/routed_selfsynth_00_09.safetensors",
+     "size": 25557205000,
+     "sha256": "7060f3beacd952cdb864e15660093252789972d9d9204c90de1f73e89ff87e02"
+    },
+    {
+     "name": "parameter/routed_selfsynth_10_19.safetensors",
+     "size": 25557205000,
+     "sha256": "5d61ff32617e65fa94408c385a6c3b73024eca74a4e562b88b19bf55bd119eee"
+    },
+    {
+     "name": "parameter/routed_selfsynth_20_29.safetensors",
+     "size": 22159818760,
+     "sha256": "7dc4176efd3eb3dcdd3a9c9dca635434c8d3d2d3c167db1a02e59f07a72e8108"
+    },
+    {
+     "name": "parameter/routed_selfsynth_30_39.safetensors",
+     "size": 25557205000,
+     "sha256": "0f875ae48ea50ed8ee2317fda01ba98843f101f7068efcad7350ef8aea6710f2"
+    }
+   ],
+   "localCheckpoint": "presets/selfsynth-halogen-loom-a5dd142ff214",
+   "tokenizerDirectory": "",
+   "draft_default": {
+    "choice": "default",
+    "supported": false,
+    "choices": [
+     "default"
+    ],
+    "head": null,
+    "path": "",
+    "overlay": "",
+    "environment": {},
+    "label": "Package-managed · DSpark 3-tower depth 5",
+    "minimumVersion": "0.26.0",
+    "weightsGiB": 106.08,
+    "bundle": null
+   }
   }
  }
 }

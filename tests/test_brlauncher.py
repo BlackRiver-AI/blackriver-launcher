@@ -103,74 +103,172 @@ class CatalogAndSpecTests(unittest.TestCase):
                     f"raison d'indisponibilité absente pour {row['key']}",
                 )
 
-    def test_selfsynth_catalog_entry_is_unlaunchable_and_download_disabled(self) -> None:
+    def test_selfsynth_catalog_entry_is_launchable_bundle_contract(self) -> None:
         key = "selfsynth-halogen-loom"
         variant = self.catalog["variants"][key]
-        self.assertIs(variant["launchable"], False)
-        self.assertIs(variant["programMissing"], True)
+        self.assertNotIn("launchable", variant)
+        self.assertNotIn("programMissing", variant)
+        self.assertNotIn("unavailableReason", variant)
+        self.assertTrue(core.halogen_variant_launchability(variant)[0])
         self.assertTrue(variant["bundle"])
+        self.assertTrue(variant["loom"])
+        self.assertEqual(variant["geometry"], "loom")
+        self.assertEqual(variant["loomSlots"], 4)
         self.assertEqual(
             variant["repository"],
             "Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom",
         )
         self.assertEqual(
-            variant["revision"], "513032609101685571c42d0013234e27f24f2fd8"
+            variant["revision"], "a5dd142ff2147f9f6be6c46712a6d1ba30030b89"
         )
-        self.assertIn("programme", variant["unavailableReason"].lower())
-        self.assertIn("non lançable", variant["label"].lower())
+        self.assertEqual(
+            variant["directory"], "presets/selfsynth-halogen-loom-a5dd142ff214"
+        )
+        self.assertEqual(variant["localCheckpoint"], variant["directory"])
+        self.assertEqual(variant["tokenizerDirectory"], "")
+        self.assertEqual(variant["modelId"], "Quat3rnion/deepseek-v41-flash")
+        self.assertEqual(variant["nativeContext"], 65536)
+        self.assertEqual(variant["minimumVersion"], "0.26.0")
+        self.assertEqual(variant["weightsGiB"], 106.08)
+        self.assertEqual(variant["draft_default"]["minimumVersion"], "0.26.0")
+        self.assertEqual(variant["draft_default"]["weightsGiB"], 106.08)
+        self.assertFalse(variant["draft_default"]["supported"])
+        self.assertIn("DSpark", variant["draft_default"]["label"])
+        self.assertIn("branche", variant["note"].lower())
+        self.assertEqual(variant["files"], variant["bundleFiles"])
+
         files = variant["bundleFiles"]
-        self.assertEqual(len(files), 9)
-        self.assertEqual(sum(f["size"] for f in files), 309477322448)
-        self.assertEqual(variant["weightsGiB"], 288.22)
-        names = {f["name"] for f in files}
-        self.assertIn("parameter/dense.safetensors", names)
-        self.assertIn("parameter/routed_selfsynth_00_09.safetensors", names)
-        self.assertIn("parameter/routed_selfsynth_30_39.safetensors", names)
-        self.assertTrue(all(name.startswith("parameter/") for name in names))
-        self.assertTrue(all("url" not in f and "asset" not in f for f in files))
+        self.assertEqual(len(files), 25)
+        program = [f for f in files if "url" in f]
+        weights = [f for f in files if "url" not in f and "asset" not in f]
+        assets = [f for f in files if "asset" in f]
+        self.assertEqual((len(program), len(weights), len(assets)), (16, 9, 0))
+        self.assertEqual(sum(f["size"] for f in program), 16300808)
+        self.assertEqual(sum(f["size"] for f in weights), 308841999048)
+        self.assertEqual(sum(f["size"] for f in files), 308858299856)
+        program_commit = "d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2"
+        program_prefix = (
+            f"https://raw.githubusercontent.com/peonist-ai/textiles/{program_commit}"
+            "/programs/Quat3rnion/deepseek-v41-flash/"
+        )
+        self.assertTrue(all(f["url"].startswith(program_prefix) for f in program))
+        program_by_name = {f["name"]: f for f in program}
+        self.assertEqual(len(program_by_name), 16)
+        self.assertEqual(
+            program_by_name["model.json"]["sha256"],
+            "6935dd6fa5bcdfc5dd8c8d16b3983bf432e3bb76a3bf52f0dbf6138e0d1ab0a1",
+        )
+        self.assertEqual(
+            program_by_name["program/llm.loom"]["sha256"],
+            "f53b92f5eab652c4ee70cbd22a7360756754eb2de0feb5f82d4a1ed530ced988",
+        )
+        self.assertEqual(
+            program_by_name["tokenizer.json"]["sha256"],
+            "c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b",
+        )
+        weight_names = {f["name"] for f in weights}
+        self.assertEqual(
+            weight_names,
+            {
+                "parameter/dense.safetensors",
+                "parameter/engram_1.safetensors",
+                "parameter/engram_14.safetensors",
+                "parameter/io.safetensors",
+                "parameter/mtp_dspark_merged.safetensors",
+                "parameter/routed_selfsynth_00_09.safetensors",
+                "parameter/routed_selfsynth_10_19.safetensors",
+                "parameter/routed_selfsynth_20_29.safetensors",
+                "parameter/routed_selfsynth_30_39.safetensors",
+            },
+        )
+        self.assertNotIn("parameter/mtp.safetensors", weight_names)
         for entry in files:
             self.assertRegex(entry["sha256"], r"^[0-9a-f]{64}$")
             self.assertGreater(entry["size"], 0)
 
         downloadable, reason = core.halogen_download_support(variant)
-        self.assertFalse(downloadable)
-        self.assertIn("programme", reason.lower())
-
+        self.assertTrue(downloadable, reason)
+        repo = self.catalog["image_repo"]
         with tempfile.TemporaryDirectory(prefix="brlauncher-selfsynth-") as tmp:
             model_dir = Path(tmp)
+            plan = core.halogen_download_plan(key, self.catalog, model_dir)
+            self.assertEqual(plan["files_total"], 25)
+            self.assertEqual(plan["files_pending"], 25)
+            self.assertEqual(plan["bytes_total"], 308858299856)
+            self.assertEqual(plan["bytes_pending"], 308858299856)
+            by_source: dict[str, int] = {}
+            for entry in plan["entries"]:
+                by_source[entry["source"]] = by_source.get(entry["source"], 0) + 1
+                if entry["source"] == "huggingface":
+                    self.assertTrue(
+                        entry["url"].startswith(
+                            "https://huggingface.co/Quat3rnion/"
+                            "DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom/"
+                            "resolve/a5dd142ff2147f9f6be6c46712a6d1ba30030b89/"
+                        )
+                    )
+            self.assertEqual(by_source, {"url": 16, "huggingface": 9})
+            self.assertFalse(model_dir.exists() and any(model_dir.iterdir()))
+
             status = core.halogen_weight_status(key, self.catalog, model_dir)
+            self.assertTrue(status["launchable"])
             self.assertFalse(status["ready"])
-            self.assertFalse(status["launchable"])
-            self.assertIn("programme", status["unavailable_reason"].lower())
-            self.assertEqual(len(status["missing"]), 9)
-            with self.assertRaises(core.LauncherError) as ctx:
-                core.halogen_launch_spec(
-                    key,
+            self.assertEqual(status["problems"], [])
+            self.assertEqual(len(status["missing"]), 25)
+
+            spec = core.halogen_launch_spec(
+                key,
+                self.cfg,
+                catalog=self.catalog,
+                model_dir=model_dir,
+                local_images=[f"{repo}:0.24.2", f"{repo}:0.26.0"],
+            )
+            self.assertEqual(spec["image"], f"{repo}:0.26.0")
+            self.assertTrue(spec["args"], spec["image_error"])
+            self.assertIn(
+                "HALOGEN_CHECKPOINT=/models/presets/selfsynth-halogen-loom-a5dd142ff214",
+                spec["args"],
+            )
+            self.assertIn("HALOGEN_LOOM_PRESET=chat", spec["args"])
+            self.assertIn("HALOGEN_LOOM_MODE=native", spec["args"])
+            self.assertIn("HALOGEN_KV_SLOTS=4", spec["args"])
+            self.assertIn("HALOGEN_MAX_TOKENS_DEFAULT=8192", spec["args"])
+            self.assertIn("HALOGEN_MAX_TOKENS_CAP=65536", spec["args"])
+            self.assertFalse(any(str(a).startswith("HALOGEN_TOKENIZER=") for a in spec["args"]))
+            self.assertFalse(any(str(a).startswith("HALOGEN_CTX=") for a in spec["args"]))
+            self.assertEqual(spec["estimate"]["weights_gib"], 106.08)
+            self.assertEqual(spec["estimate"]["slots"], 4)
+            self.assertAlmostEqual(spec["estimate"]["total_gib"], 130.14, delta=0.05)
+            self.assertFalse(spec["vision"])
+
+            too_old = core.halogen_launch_spec(
+                key,
+                self.cfg,
+                catalog=self.catalog,
+                model_dir=model_dir,
+                local_images=[f"{repo}:0.24.2"],
+            )
+            self.assertIsNone(too_old["image"])
+            self.assertEqual(too_old["args"], [])
+            self.assertIn("0.26.0", too_old["image_error"])
+
+            rows = {
+                row["key"]: row
+                for row in core.list_halogen(
                     self.cfg,
                     catalog=self.catalog,
                     model_dir=model_dir,
-                    local_images=[f"{self.catalog['image_repo']}:0.24.2"],
+                    local_images=[f"{repo}:0.26.0"],
                 )
-            self.assertIn("non lançable", str(ctx.exception))
-            with self.assertRaises(core.LauncherError):
-                core.halogen_download_plan(key, self.catalog, model_dir)
-
-        rows = {
-            row["key"]: row
-            for row in core.list_halogen(
-                self.cfg,
-                catalog=self.catalog,
-                local_images=[f"{self.catalog['image_repo']}:0.24.2"],
-            )
-        }
-        row = rows[key]
-        self.assertFalse(row["available"])
-        self.assertFalse(row["ready"])
-        self.assertFalse(row["launchable"])
-        self.assertFalse(row["downloadable"])
-        self.assertEqual(row["group"], "Loom")
-        self.assertEqual(row["weights_gib"], 288.22)
-        self.assertIn("programme", row["unavailable_reason"].lower())
+            }
+            row = rows[key]
+            self.assertTrue(row["launchable"])
+            self.assertTrue(row["downloadable"])
+            self.assertFalse(row["available"])
+            self.assertFalse(row["ready"])
+            self.assertEqual(row["group"], "Loom")
+            self.assertEqual(row["minimum_version"], "0.26.0")
+            self.assertEqual(row["weights_gib"], 106.08)
 
     def test_legacy_non_bundle_variants_report_download_unsupported(self) -> None:
         keys = (
@@ -215,7 +313,7 @@ class CatalogAndSpecTests(unittest.TestCase):
                 for key, variant in self.catalog["variants"].items()
                 if not core.halogen_download_support(variant)[0]
             ),
-            sorted([*keys, "selfsynth-halogen-loom"]),
+            sorted(keys),
         )
 
     def test_qwen4_fp8g_spec_args_and_estimate(self) -> None:
@@ -1236,7 +1334,9 @@ class HalogenDownloaderTests(unittest.TestCase):
 
             listed = run("halogen", "list")
             self.assertEqual(listed.returncode, 0, listed.stderr)
-            self.assertIn("NON LANÇABLE selfsynth-halogen-loom", listed.stdout)
+            self.assertNotIn("NON LANÇABLE selfsynth-halogen-loom", listed.stdout)
+            self.assertIn("selfsynth-halogen-loom | DSH id=halogen-selfsynth-halogen-loom", listed.stdout)
+            self.assertIn("poids 106.08 GiB", listed.stdout)
             self.assertIn("téléchargement indisponible", listed.stdout)
 
             dry = run(
@@ -1252,12 +1352,12 @@ class HalogenDownloaderTests(unittest.TestCase):
             selfsynth = run(
                 "halogen", "download", "selfsynth-halogen-loom", "--dry-run", "--json"
             )
-            self.assertNotEqual(selfsynth.returncode, 0)
+            self.assertEqual(selfsynth.returncode, 0, selfsynth.stderr)
             selfsynth_payload = json.loads(selfsynth.stdout)
-            self.assertEqual(
-                selfsynth_payload["error_code"], "halogen_download_plan_error"
-            )
-            self.assertIn("programme", selfsynth_payload["errors"][0].lower())
+            self.assertTrue(selfsynth_payload["dryRun"])
+            self.assertEqual(selfsynth_payload["key"], "selfsynth-halogen-loom")
+            self.assertEqual(selfsynth_payload["files_total"], 25)
+            self.assertEqual(selfsynth_payload["files_pending"], 25)
             self.assertFalse(model_dir.exists())
 
             unsupported = run("halogen", "download", "w4b", "--dry-run", "--json")
@@ -1865,10 +1965,10 @@ class DeepRiverAndDshTests(unittest.TestCase):
         )
         hal = generated["blackriver-launcher-halogen"]
         dr = generated["blackriver-launcher-deepriver"]
-        self.assertEqual(len(hal["models"]), 32)
+        self.assertEqual(len(hal["models"]), 33)
         self.assertEqual(len(dr["models"]), 11)
         hal_model_ids = [model["id"] for model in hal["models"]]
-        self.assertNotIn("halogen-selfsynth-halogen-loom", hal_model_ids)
+        self.assertIn("halogen-selfsynth-halogen-loom", hal_model_ids)
         self.assertIn("halogen-deepseek-v41-flash-loom", hal_model_ids)
         self.assertEqual(hal["api"], "openai-completions")
         self.assertEqual(hal["baseURL"], "http://127.0.0.1:8740/v1")
@@ -2450,8 +2550,10 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(alias.engine, "deepriver")
         self.assertEqual(alias.key, "flash")
         self.assertIn("halogen-qwen4-35b-a3b-ht4-abliterated-fp8g", routes)
-        # SelfSynth (poids seuls, sans programme) n'est jamais exposé comme route lançable.
-        self.assertNotIn("halogen-selfsynth-halogen-loom", routes)
+        # SelfSynth dispose désormais d'un programme épinglé et d'une route dédiée.
+        self.assertIn("halogen-selfsynth-halogen-loom", routes)
+        self.assertEqual(routes["halogen-selfsynth-halogen-loom"].key, "selfsynth-halogen-loom")
+        self.assertEqual(routes["halogen-selfsynth-halogen-loom"].engine, "halogen")
 
     def test_supervisor_lease_stops_engine_blocks_llm_then_releases(self) -> None:
         import brlauncher_gateway as gw
