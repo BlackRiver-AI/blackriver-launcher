@@ -3062,7 +3062,9 @@
    "modelId": "Quat3rnion/deepseek-v41-flash",
    "nativeContext": 65536,
    "minimumVersion": "0.24.2",
-   "weightsGiB": 107.98,
+   "weightsGiB": 100.56,
+   "loomArenaGiB": 0.4,
+   "loomCarryGiB": 1.0,
    "files": [
     {
      "name": "DS4-LICENSE",
@@ -3365,7 +3367,7 @@
     "environment": {},
     "label": "Package-managed · DSpark 3-tower depth 5",
     "minimumVersion": "0.24.2",
-    "weightsGiB": 107.98,
+    "weightsGiB": 100.56,
     "bundle": null
    }
   },
@@ -5112,7 +5114,9 @@
    "modelId": "Quat3rnion/deepseek-v41-flash",
    "nativeContext": 65536,
    "minimumVersion": "0.26.0",
-   "weightsGiB": 106.08,
+   "weightsGiB": 98.8,
+   "loomArenaGiB": 0.4,
+   "loomCarryGiB": 1.0,
    "files": [
     {
      "name": "DS4-LICENSE",
@@ -5415,7 +5419,7 @@
     "environment": {},
     "label": "Package-managed · DSpark 3-tower depth 5",
     "minimumVersion": "0.26.0",
-    "weightsGiB": 106.08,
+    "weightsGiB": 98.8,
     "bundle": null
    }
   }

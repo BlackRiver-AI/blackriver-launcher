@@ -2044,6 +2044,25 @@ def _qwen4_arena_gib(prefill: int) -> float:
     return 6.0 + 3.1 * prefill / 32768.0
 
 
+# Valeurs Workspace publiées pour les presets Loom historique (NemoChonk,
+# KV Q8_0 1M). Les paquets DeepSeek-V4.1 publient leur propre budget compact
+# dans le catalogue ; ne pas leur appliquer l'arène NemoChonk.
+# Pour DeepSeek-V4.1 (storage.loom, rows=4, contexte 65536, pin=2,
+# max_tokens=8192) : arène KV 65536*4*356 o + 10 états de ligne ~= 0,30 GiB
+# (budget 0,4 GiB) ; travail = résiduel 8192*61440 o ~= 0,47 GiB + tampons
+# hôtes MoE ~0,4 GiB + brouillon/scratch, arrondi à 1,0 GiB.
+LOOM_ARENA_BASE_GIB = 21.4
+LOOM_CARRY_BASE_GIB = 2.66
+
+
+def _loom_budget_gib(variant: dict[str, Any], key: str, default: float, slots: int) -> float:
+    try:
+        base = float(variant.get(key, default))
+    except (TypeError, ValueError):
+        base = default
+    return base * (slots / 4.0)
+
+
 def _halogen_kv_gib(variant: dict[str, Any], pool: int, kv8: bool, slots: int) -> float:
     geometry = variant.get("geometry")
     if geometry == "dense27":
@@ -2053,7 +2072,7 @@ def _halogen_kv_gib(variant: dict[str, Any], pool: int, kv8: bool, slots: int) -
     if geometry == "qwen4a3":
         return pool * (14456 if kv8 else 25280) / GIB + 1 / 16
     if _is_loom(variant):
-        return 21.4 * (slots / 4.0)
+        return _loom_budget_gib(variant, "loomArenaGiB", LOOM_ARENA_BASE_GIB, slots)
     return pool / 262144.0 * (4.1 if kv8 else 7.2)
 
 
@@ -2064,7 +2083,7 @@ def _halogen_working_gib(variant: dict[str, Any], prefill: int, image_tag: str, 
     if geometry == "inkling":
         return 10.0
     if _is_loom(variant):
-        return 2.66 * (slots / 4.0)
+        return _loom_budget_gib(variant, "loomCarryGiB", LOOM_CARRY_BASE_GIB, slots)
     if geometry == "qwen4a3":
         return _qwen4_arena_gib(prefill) + 3.8 + 7 / 16
     if variant.get("ngram"):
@@ -2150,9 +2169,11 @@ def halogen_launch_spec(
     # Contexte, slots KV et pool KV : configurables séparément (sauf Loom/Inkling).
     context = profile["context"]
     if loom:
-        context = 1048576
+        # Le preset du paquet fixe le contexte natif ; ne pas supposer 1M pour
+        # les paquets DeepSeek-V4.1 (contexte natif 65 536).
+        context = int(variant.get("nativeContext") or 1048576)
         slots = int(variant.get("loomSlots") or 4)
-        pool = 1048576
+        pool = context
         max_tok = 8192
         cap = 65536
     elif inkling:

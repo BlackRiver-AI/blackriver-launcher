@@ -129,9 +129,11 @@ class CatalogAndSpecTests(unittest.TestCase):
         self.assertEqual(variant["modelId"], "Quat3rnion/deepseek-v41-flash")
         self.assertEqual(variant["nativeContext"], 65536)
         self.assertEqual(variant["minimumVersion"], "0.26.0")
-        self.assertEqual(variant["weightsGiB"], 106.08)
+        self.assertEqual(variant["weightsGiB"], 98.8)
+        self.assertEqual(variant["loomArenaGiB"], 0.4)
+        self.assertEqual(variant["loomCarryGiB"], 1.0)
         self.assertEqual(variant["draft_default"]["minimumVersion"], "0.26.0")
-        self.assertEqual(variant["draft_default"]["weightsGiB"], 106.08)
+        self.assertEqual(variant["draft_default"]["weightsGiB"], 98.8)
         self.assertFalse(variant["draft_default"]["supported"])
         self.assertIn("DSpark", variant["draft_default"]["label"])
         self.assertIn("branche", variant["note"].lower())
@@ -236,9 +238,14 @@ class CatalogAndSpecTests(unittest.TestCase):
             self.assertIn("HALOGEN_MAX_TOKENS_CAP=65536", spec["args"])
             self.assertFalse(any(str(a).startswith("HALOGEN_TOKENIZER=") for a in spec["args"]))
             self.assertFalse(any(str(a).startswith("HALOGEN_CTX=") for a in spec["args"]))
-            self.assertEqual(spec["estimate"]["weights_gib"], 106.08)
+            self.assertEqual(spec["estimate"]["weights_gib"], 98.8)
             self.assertEqual(spec["estimate"]["slots"], 4)
-            self.assertAlmostEqual(spec["estimate"]["total_gib"], 130.14, delta=0.05)
+            self.assertEqual(spec["estimate"]["context"], 65536)
+            self.assertEqual(spec["estimate"]["pool_positions"], 65536)
+            self.assertEqual(spec["estimate"]["kv_gib"], 0.4)
+            self.assertEqual(spec["estimate"]["working_gib"], 1.0)
+            self.assertAlmostEqual(spec["estimate"]["total_gib"], 100.2, delta=0.05)
+            self.assertAlmostEqual(spec["estimate"]["gpu_gib"], 1.4, delta=0.05)
             self.assertFalse(spec["vision"])
 
             too_old = core.halogen_launch_spec(
@@ -268,7 +275,7 @@ class CatalogAndSpecTests(unittest.TestCase):
             self.assertFalse(row["ready"])
             self.assertEqual(row["group"], "Loom")
             self.assertEqual(row["minimum_version"], "0.26.0")
-            self.assertEqual(row["weights_gib"], 106.08)
+            self.assertEqual(row["weights_gib"], 98.8)
 
     def test_legacy_non_bundle_variants_report_download_unsupported(self) -> None:
         keys = (
@@ -434,13 +441,15 @@ class CatalogAndSpecTests(unittest.TestCase):
         self.assertEqual(vq["minimumVersion"], "0.24.2")
         self.assertEqual(vq["loomSlots"], 4)
         self.assertEqual(vq["nativeContext"], 65536)
-        self.assertEqual(vq["weightsGiB"], 107.98)
+        self.assertEqual(vq["weightsGiB"], 100.56)
+        self.assertEqual(vq["loomArenaGiB"], 0.4)
+        self.assertEqual(vq["loomCarryGiB"], 1.0)
         self.assertTrue(vq["loom"] and vq["bundle"])
         self.assertEqual(vq["localCheckpoint"], vq["directory"])
         self.assertEqual(vq["tokenizerDirectory"], "")
         self.assertNotIn("vision", vq)
         self.assertEqual(vq["draft_default"]["minimumVersion"], "0.24.2")
-        self.assertEqual(vq["draft_default"]["weightsGiB"], 107.98)
+        self.assertEqual(vq["draft_default"]["weightsGiB"], 100.56)
         self.assertEqual(vq["files"], vq["bundleFiles"])
         self.assertEqual(len(vq["bundleFiles"]), 25)
         urls = [f for f in vq["bundleFiles"] if "url" in f]
@@ -585,8 +594,11 @@ class CatalogAndSpecTests(unittest.TestCase):
                 vq["args"],
             )
             self.assertFalse(any(str(a).startswith("HALOGEN_TOKENIZER=") for a in vq["args"]))
-            self.assertEqual(vq["estimate"]["weights_gib"], 107.98)
+            self.assertEqual(vq["estimate"]["weights_gib"], 100.56)
             self.assertEqual(vq["estimate"]["slots"], 4)
+            self.assertEqual(vq["estimate"]["context"], 65536)
+            self.assertEqual(vq["estimate"]["pool_positions"], 65536)
+            self.assertAlmostEqual(vq["estimate"]["total_gib"], 101.96, delta=0.05)
             self.assertFalse(vq["vision"])
             self.assertFalse(vq["status"]["vision"])
 
@@ -1336,7 +1348,7 @@ class HalogenDownloaderTests(unittest.TestCase):
             self.assertEqual(listed.returncode, 0, listed.stderr)
             self.assertNotIn("NON LANÇABLE selfsynth-halogen-loom", listed.stdout)
             self.assertIn("selfsynth-halogen-loom | DSH id=halogen-selfsynth-halogen-loom", listed.stdout)
-            self.assertIn("poids 106.08 GiB", listed.stdout)
+            self.assertIn("poids 98.8 GiB", listed.stdout)
             self.assertIn("téléchargement indisponible", listed.stdout)
 
             dry = run(
@@ -1787,6 +1799,40 @@ class GuardAndOwnershipTests(unittest.TestCase):
             )
         self.assertTrue(any("RAM insuffisante" in b for b in blockers))
         self.assertTrue(any("GTT insuffisante" in b for b in blockers))
+
+    def test_guard_selfsynth_fits_128_gib_host_with_native_package_budget(self) -> None:
+        p1, p2, p3, p4, p5 = self._patch_clean_env()
+        catalog = core.load_catalog()
+        fake_mem = {
+            "mem_total_gib": 122.8,
+            "mem_available_gib": 109.6,
+            "gtt_total_gib": 112.0,
+            "gtt_used_gib": 2.0,
+            "gtt_free_gib": 110.0,
+            "vram_total_gib": 0.5,
+            "vram_used_gib": 0.4,
+            "hard_memlock_bytes": "unlimited",
+        }
+        with tempfile.TemporaryDirectory(prefix="brlauncher-selfsynth-guard-") as tmp, \
+                p1, p2, p3, p4, p5, \
+                mock.patch.object(core, "host_memory", return_value=fake_mem):
+            spec = core.halogen_launch_spec(
+                "selfsynth-halogen-loom",
+                self.cfg,
+                catalog=catalog,
+                model_dir=Path(tmp),
+                local_images=[f"{catalog['image_repo']}:0.27.0"],
+            )
+            blockers = core.guard_blockers(
+                self.cfg,
+                engine="halogen",
+                estimate=spec["estimate"],
+                catalog=catalog,
+                hal_status={"owned": False, "running": False, "exists": False},
+            )
+        self.assertAlmostEqual(spec["estimate"]["total_gib"], 100.2, delta=0.05)
+        self.assertFalse(any("RAM insuffisante" in b for b in blockers), blockers)
+        self.assertFalse(any("GTT insuffisante" in b for b in blockers), blockers)
 
     def test_guard_blocks_manual_engine_while_gateway_lease_active(self) -> None:
         p1, p2, p3, p4, p5 = self._patch_clean_env()

@@ -2657,7 +2657,7 @@ class LauncherApp(Adw.Application):
                 f"Estimation mémoire : total {est['total_gib']:.1f} GiB = poids {est['weights_gib']:.1f} "
                 f"+ KV {est['kv_gib']:.1f} + travail {est['working_gib']:.1f} + vision {est['vision_gib']:.1f} "
                 f"· GPU/GTT {est['gpu_gib']:.1f} GiB\n"
-                "Estimation indicative (formules Workspace) ; aucune performance mesurée."
+                "Estimation indicative (budgets paquet/Workspace) ; aucune performance mesurée."
             )
         elif plan_error:
             self.hal_estimate.set_text(f"Estimation indisponible : {plan_error}")
