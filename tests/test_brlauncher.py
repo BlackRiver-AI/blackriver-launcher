@@ -12,6 +12,7 @@ import importlib.util
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -127,11 +128,26 @@ class CatalogAndSpecTests(unittest.TestCase):
         self.assertEqual(variant["localCheckpoint"], variant["directory"])
         self.assertEqual(variant["tokenizerDirectory"], "")
         self.assertEqual(variant["modelId"], "Quat3rnion/deepseek-v41-flash")
-        self.assertEqual(variant["nativeContext"], 65536)
+        self.assertEqual(variant["nativeContext"], 1048576)
         self.assertEqual(variant["minimumVersion"], "0.26.0")
         self.assertEqual(variant["weightsGiB"], 98.8)
-        self.assertEqual(variant["loomArenaGiB"], 0.4)
-        self.assertEqual(variant["loomCarryGiB"], 1.0)
+        self.assertEqual(variant["loomArenaGiB"], 1.6)
+        self.assertEqual(variant["loomCarryGiB"], 0.14)
+        override = variant["loomPresetOverride"]
+        self.assertEqual(override["preset"], "chat")
+        self.assertEqual(
+            override["execution"],
+            {
+                "rows": 4,
+                "max_sessions": 4,
+                "context_capacity": 1048576,
+                "prefill_capacity": 2048,
+                "max_tokens": 8192,
+                "prefix_cache_capacity": 2,
+                "session_cache_capacity": 0,
+                "draft_depth": 5,
+            },
+        )
         self.assertEqual(variant["draft_default"]["minimumVersion"], "0.26.0")
         self.assertEqual(variant["draft_default"]["weightsGiB"], 98.8)
         self.assertFalse(variant["draft_default"]["supported"])
@@ -227,8 +243,12 @@ class CatalogAndSpecTests(unittest.TestCase):
             )
             self.assertEqual(spec["image"], f"{repo}:0.26.0")
             self.assertTrue(spec["args"], spec["image_error"])
+            plan = core.loom_preset_package_plan(variant)
+            self.assertEqual(
+                spec["derived_checkpoint"], plan["derived_checkpoint"]
+            )
             self.assertIn(
-                "HALOGEN_CHECKPOINT=/models/presets/selfsynth-halogen-loom-a5dd142ff214",
+                f"HALOGEN_CHECKPOINT=/models/{plan['derived_checkpoint']}",
                 spec["args"],
             )
             self.assertIn("HALOGEN_LOOM_PRESET=chat", spec["args"])
@@ -238,15 +258,24 @@ class CatalogAndSpecTests(unittest.TestCase):
             self.assertIn("HALOGEN_MAX_TOKENS_CAP=65536", spec["args"])
             self.assertFalse(any(str(a).startswith("HALOGEN_TOKENIZER=") for a in spec["args"]))
             self.assertFalse(any(str(a).startswith("HALOGEN_CTX=") for a in spec["args"]))
+            self.assertEqual(spec["context"], 1048576)
+            self.assertEqual(spec["pool"], 1048576)
+            self.assertEqual(spec["max_tok"], 8192)
+            self.assertEqual(spec["prefill_capacity"], 2048)
+            self.assertEqual(spec["prefill_max_tok"], 2048)
             self.assertEqual(spec["estimate"]["weights_gib"], 98.8)
             self.assertEqual(spec["estimate"]["slots"], 4)
-            self.assertEqual(spec["estimate"]["context"], 65536)
-            self.assertEqual(spec["estimate"]["pool_positions"], 65536)
-            self.assertEqual(spec["estimate"]["kv_gib"], 0.4)
-            self.assertEqual(spec["estimate"]["working_gib"], 1.0)
-            self.assertAlmostEqual(spec["estimate"]["total_gib"], 100.2, delta=0.05)
-            self.assertAlmostEqual(spec["estimate"]["gpu_gib"], 1.4, delta=0.05)
+            self.assertEqual(spec["estimate"]["context"], 1048576)
+            self.assertEqual(spec["estimate"]["pool_positions"], 1048576)
+            self.assertEqual(spec["estimate"]["kv_gib"], 1.6)
+            self.assertEqual(spec["estimate"]["working_gib"], 0.14)
+            self.assertEqual(spec["estimate"]["prefill_capacity"], 2048)
+            self.assertEqual(spec["estimate"]["prefill_max_tok"], 2048)
+            self.assertEqual(spec["estimate"]["max_tok"], 8192)
+            self.assertAlmostEqual(spec["estimate"]["total_gib"], 100.54, delta=0.05)
+            self.assertAlmostEqual(spec["estimate"]["gpu_gib"], 1.74, delta=0.05)
             self.assertFalse(spec["vision"])
+            self.assertEqual(spec["status"]["preset_override"]["state"], "source-missing")
 
             too_old = core.halogen_launch_spec(
                 key,
@@ -440,10 +469,24 @@ class CatalogAndSpecTests(unittest.TestCase):
         self.assertEqual(vq["modelId"], "Quat3rnion/deepseek-v41-flash")
         self.assertEqual(vq["minimumVersion"], "0.24.2")
         self.assertEqual(vq["loomSlots"], 4)
-        self.assertEqual(vq["nativeContext"], 65536)
+        self.assertEqual(vq["nativeContext"], 1048576)
         self.assertEqual(vq["weightsGiB"], 100.56)
-        self.assertEqual(vq["loomArenaGiB"], 0.4)
-        self.assertEqual(vq["loomCarryGiB"], 1.0)
+        self.assertEqual(vq["loomArenaGiB"], 1.6)
+        self.assertEqual(vq["loomCarryGiB"], 1.36)
+        self.assertEqual(vq["loomPresetOverride"]["preset"], "chat")
+        self.assertEqual(
+            vq["loomPresetOverride"]["execution"],
+            {
+                "rows": 4,
+                "max_sessions": 4,
+                "context_capacity": 1048576,
+                "prefill_capacity": 2048,
+                "max_tokens": 8192,
+                "prefix_cache_capacity": 2,
+                "session_cache_capacity": 0,
+                "draft_depth": 5,
+            },
+        )
         self.assertTrue(vq["loom"] and vq["bundle"])
         self.assertEqual(vq["localCheckpoint"], vq["directory"])
         self.assertEqual(vq["tokenizerDirectory"], "")
@@ -589,16 +632,22 @@ class CatalogAndSpecTests(unittest.TestCase):
             self.assertIn("HALOGEN_KV_SLOTS=4", vq["args"])
             self.assertIn("HALOGEN_MAX_TOKENS_DEFAULT=8192", vq["args"])
             self.assertIn("HALOGEN_MAX_TOKENS_CAP=65536", vq["args"])
+            vq_plan = core.loom_preset_package_plan(self.catalog["variants"]["deepseek-v41-flash-loom"])
             self.assertIn(
-                "HALOGEN_CHECKPOINT=/models/presets/deepseek-v41-flash-loom-f05585386e9e",
+                f"HALOGEN_CHECKPOINT=/models/{vq_plan['derived_checkpoint']}",
                 vq["args"],
             )
             self.assertFalse(any(str(a).startswith("HALOGEN_TOKENIZER=") for a in vq["args"]))
             self.assertEqual(vq["estimate"]["weights_gib"], 100.56)
             self.assertEqual(vq["estimate"]["slots"], 4)
-            self.assertEqual(vq["estimate"]["context"], 65536)
-            self.assertEqual(vq["estimate"]["pool_positions"], 65536)
-            self.assertAlmostEqual(vq["estimate"]["total_gib"], 101.96, delta=0.05)
+            self.assertEqual(vq["estimate"]["context"], 1048576)
+            self.assertEqual(vq["estimate"]["pool_positions"], 1048576)
+            self.assertEqual(vq["max_tok"], 8192)
+            self.assertEqual(vq["prefill_capacity"], 2048)
+            self.assertEqual(vq["prefill_max_tok"], 2048)
+            self.assertEqual(vq["estimate"]["kv_gib"], 1.6)
+            self.assertEqual(vq["estimate"]["working_gib"], 1.36)
+            self.assertAlmostEqual(vq["estimate"]["total_gib"], 103.52, delta=0.05)
             self.assertFalse(vq["vision"])
             self.assertFalse(vq["status"]["vision"])
 
@@ -627,6 +676,421 @@ class CatalogAndSpecTests(unittest.TestCase):
             "johnlocke-huihui-qwen3.8-flash-next-abliterated-v2", self.cfg, catalog=self.catalog
         )
         self.assertAlmostEqual(spec["estimate"]["total_gib"], 98.63, delta=0.05)
+
+
+class LoomDerivedPresetTests(unittest.TestCase):
+    repo = "ghcr.io/peonist-ai/halogen-flash-server"
+
+    def setUp(self) -> None:
+        self.cfg = copy.deepcopy(core.default_config())
+        self.cfg["halogen"]["vision"] = True
+
+    def _entry(self, name: str, data: bytes, *, url: str | None = None) -> dict[str, Any]:
+        entry: dict[str, Any] = {
+            "name": name,
+            "size": len(data),
+            "sha256": hashlib.sha256(data).hexdigest(),
+        }
+        if url:
+            entry["url"] = url
+        return entry
+
+    def _build_fixture(self, tmp: Path) -> tuple[Path, dict[str, Any], dict[str, Any]]:
+        model_dir = tmp / "models"
+        directory = "presets/demo-loom"
+        base_doc = {
+            "schema_version": 1,
+            "model": {"id": "demo/loom", "name": "Demo Loom"},
+            "origins": {
+                "prepared": {
+                    "kind": "hf",
+                    "repository": "owner/demo-loom",
+                    "revision": "a" * 40,
+                }
+            },
+            "services": {"chat": {"kind": "text", "version": 1}},
+            "programs": {"source": {"inputs": ["program/prepare.loom", "weights.loom", "llm_config.json"]}},
+            "variants": {"native": {"services": {"chat": {"programs": ["source"]}}}},
+            "presets": {
+                "chat": {
+                    "service": "chat",
+                    "variant": "native",
+                    "programs": "source",
+                    "execution": {
+                        "rows": 4,
+                        "max_sessions": 4,
+                        "context_capacity": 65536,
+                        "prefill_capacity": 2048,
+                        "max_tokens": 8192,
+                        "prefix_cache_capacity": 2,
+                        "session_cache_capacity": 0,
+                        "draft_depth": 5,
+                    },
+                }
+            },
+        }
+        source_model = (json.dumps(base_doc, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+        files = {
+            "model.json": source_model,
+            "program/llm.loom": b"demo loom program",
+            "program/prepare.loom": b"demo prepare",
+            "llm_config.json": b'{"llm":{"logits":false}}\n',
+            "weights.loom": b"demo weights manifest",
+            "tokenizer.json": b'{"version":1}\n',
+            "README.md": b"demo readme\n",
+            "packing/pack.json": b"{}\n",
+        }
+        entries = []
+        for name, data in files.items():
+            path = model_dir / directory / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+            entry = self._entry(name, data, url=f"https://example.test/{name}")
+            entries.append(entry)
+            core._write_bundle_receipt(path, entry, entry["url"])
+        # Entrée de premier niveau hors bundle : elle doit aussi être liée.
+        (model_dir / directory / "NOTICE.txt").write_text("notice\n", encoding="utf-8")
+        variant = {
+            "id": "demo-loom",
+            "label": "Demo Loom",
+            "directory": directory,
+            "geometry": "loom",
+            "loom": True,
+            "bundle": True,
+            "repository": "owner/demo-loom",
+            "revision": "a" * 40,
+            "localCheckpoint": directory,
+            "tokenizerDirectory": "",
+            "nativeContext": 1048576,
+            "loomSlots": 4,
+            "minimumVersion": "0.26.0",
+            "weightsGiB": 1.0,
+            "loomArenaGiB": 1.6,
+            "loomCarryGiB": 0.14,
+            "loomPresetOverride": {
+                "preset": "chat",
+                "execution": {
+                    "rows": 4,
+                    "max_sessions": 4,
+                    "context_capacity": 1048576,
+                    "prefill_capacity": 2048,
+                    "max_tokens": 8192,
+                    "prefix_cache_capacity": 2,
+                    "session_cache_capacity": 0,
+                    "draft_depth": 5,
+                },
+            },
+            "draft_default": {
+                "choice": "default",
+                "choices": ["default"],
+                "supported": False,
+                "label": "Package-managed",
+                "minimumVersion": "0.26.0",
+                "weightsGiB": 1.0,
+                "head": None,
+                "path": "",
+                "overlay": "",
+                "environment": {},
+                "bundle": None,
+            },
+            "bundleFiles": entries,
+        }
+        catalog = {
+            "image_repo": self.repo,
+            "flash_plan": {},
+            "variants": {"demo-loom": variant},
+        }
+        return model_dir, catalog, base_doc
+
+    def test_derived_package_materialization_and_conflicts(self) -> None:
+        cfg = copy.deepcopy(core.default_config())
+        cfg["halogen"]["vision"] = True
+        with tempfile.TemporaryDirectory(prefix="brlauncher-derived-") as tmp:
+            model_dir, catalog, _base_doc = self._build_fixture(Path(tmp))
+            variant = catalog["variants"]["demo-loom"]
+            plan = core.loom_preset_package_plan(variant)
+            self.assertIsNotNone(plan)
+            assert plan is not None
+            self.assertIn(plan["digest"][:16], plan["derived_checkpoint"])
+            self.assertIn("ctx1048576", plan["derived_checkpoint"])
+            source_model = model_dir / variant["directory"] / "model.json"
+            source_before = source_model.read_bytes()
+            source_receipt = Path(str(source_model) + ".verified.json")
+            source_receipt_before = source_receipt.read_bytes()
+
+            status = core.halogen_weight_status("demo-loom", catalog, model_dir)
+            self.assertTrue(status["ready"], status)
+            self.assertEqual(status["problems"], [])
+            self.assertEqual(status["preset_override"]["state"], "pending")
+            derived = model_dir / plan["derived_checkpoint"]
+            self.assertFalse(derived.exists())
+
+            spec = core.halogen_launch_spec(
+                "demo-loom",
+                cfg,
+                overrides={"vision": True},
+                catalog=catalog,
+                model_dir=model_dir,
+                local_images=[f"{self.repo}:0.26.0"],
+            )
+            self.assertEqual(spec["context"], 1048576)
+            self.assertEqual(spec["pool"], 1048576)
+            self.assertEqual(spec["slots"], 4)
+            self.assertEqual(spec["max_tok"], 8192)
+            self.assertEqual(spec["prefill_capacity"], 2048)
+            self.assertEqual(spec["prefill_max_tok"], 2048)
+            self.assertFalse(spec["vision"])
+            self.assertIn(
+                f"HALOGEN_CHECKPOINT=/models/{plan['derived_checkpoint']}",
+                spec["args"],
+            )
+            self.assertIn("HALOGEN_LOOM_PRESET=chat", spec["args"])
+            self.assertIn("HALOGEN_MAX_TOKENS_DEFAULT=8192", spec["args"])
+            self.assertIn("HALOGEN_MAX_TOKENS_CAP=65536", spec["args"])
+            self.assertEqual(spec["estimate"]["kv_gib"], 1.6)
+            self.assertEqual(spec["estimate"]["working_gib"], 0.14)
+            self.assertEqual(spec["estimate"]["context"], 1048576)
+            self.assertEqual(spec["estimate"]["prefill_capacity"], 2048)
+            self.assertFalse(derived.exists())
+
+            result = core.materialize_loom_preset_package(
+                "demo-loom", catalog=catalog, model_dir=model_dir
+            )
+            self.assertTrue(result["ok"])
+            self.assertTrue(result["materialized"])
+            self.assertFalse(result["reused"])
+            self.assertEqual(derived, model_dir / plan["derived_checkpoint"])
+            self.assertEqual(source_model.read_bytes(), source_before)
+            # Le reçu source reste intact et n'est pas recopié dans le dérivé.
+            self.assertEqual(source_receipt.read_bytes(), source_receipt_before)
+            derived_doc = json.loads((derived / "model.json").read_text(encoding="utf-8"))
+            execution = derived_doc["presets"]["chat"]["execution"]
+            self.assertEqual(execution["context_capacity"], 1048576)
+            self.assertEqual(execution["prefill_capacity"], 2048)
+            self.assertEqual(execution["max_tokens"], 8192)
+            self.assertEqual(execution["rows"], 4)
+            self.assertEqual(execution["max_sessions"], 4)
+            self.assertEqual(execution["draft_depth"], 5)
+            self.assertEqual(derived_doc["model"]["name"], "Demo Loom")
+            self.assertEqual(derived_doc["presets"]["chat"]["programs"], "source")
+            expected_links = {
+                "program",
+                "llm_config.json",
+                "weights.loom",
+                "tokenizer.json",
+                "README.md",
+                "packing",
+                "NOTICE.txt",
+            }
+            self.assertEqual(set(os.listdir(derived)), expected_links | {"model.json"})
+            self.assertFalse((derived / "model.json").is_symlink())
+            self.assertFalse((derived / "tokenizer_config.json").exists())
+            self.assertFalse(
+                any(name.endswith(".verified.json") for name in os.listdir(derived))
+            )
+            for name in expected_links:
+                link = derived / name
+                self.assertTrue(link.is_symlink(), name)
+                self.assertEqual(os.readlink(link), f"../demo-loom/{name}")
+            self.assertEqual((derived / "program" / "llm.loom").read_bytes(), b"demo loom program")
+
+            status = core.halogen_weight_status("demo-loom", catalog, model_dir)
+            self.assertTrue(status["ready"])
+            self.assertEqual(status["preset_override"]["state"], "ready")
+            again = core.materialize_loom_preset_package(
+                "demo-loom", catalog=catalog, model_dir=model_dir
+            )
+            self.assertFalse(again["materialized"])
+            self.assertTrue(again["reused"])
+
+            # Un model.json dérivé altéré est signalé et jamais écrasé.
+            tampered = b'{"tampered": true}\n'
+            (derived / "model.json").write_bytes(tampered)
+            status = core.halogen_weight_status("demo-loom", catalog, model_dir)
+            self.assertFalse(status["ready"])
+            self.assertEqual(status["preset_override"]["state"], "conflict")
+            self.assertTrue(any("préservé" in item for item in status["problems"]))
+            with self.assertRaises(core.LauncherError):
+                core.materialize_loom_preset_package(
+                    "demo-loom", catalog=catalog, model_dir=model_dir
+                )
+            self.assertEqual((derived / "model.json").read_bytes(), tampered)
+
+            # Une entrée inattendue (ex. tokenizer_config.json) bloque aussi.
+            for child in derived.iterdir():
+                child.unlink()
+            derived.rmdir()
+            core.materialize_loom_preset_package(
+                "demo-loom", catalog=catalog, model_dir=model_dir
+            )
+            (derived / "tokenizer_config.json").write_text("{}", encoding="utf-8")
+            status = core.halogen_weight_status("demo-loom", catalog, model_dir)
+            self.assertFalse(status["ready"])
+            self.assertEqual(status["preset_override"]["state"], "conflict")
+            with self.assertRaises(core.LauncherError):
+                core.materialize_loom_preset_package(
+                    "demo-loom", catalog=catalog, model_dir=model_dir
+                )
+            self.assertTrue((derived / "tokenizer_config.json").exists())
+
+            # Un lien remplacé par un répertoire ordinaire est refusé.
+            for child in derived.iterdir():
+                if child.is_dir() and not child.is_symlink():
+                    shutil.rmtree(child)
+                else:
+                    child.unlink()
+            derived.rmdir()
+            core.materialize_loom_preset_package(
+                "demo-loom", catalog=catalog, model_dir=model_dir
+            )
+            (derived / "program").unlink()
+            (derived / "program").mkdir()
+            status = core.halogen_weight_status("demo-loom", catalog, model_dir)
+            self.assertFalse(status["ready"])
+            with self.assertRaises(core.LauncherError):
+                core.materialize_loom_preset_package(
+                    "demo-loom", catalog=catalog, model_dir=model_dir
+                )
+            self.assertTrue((derived / "program").is_dir())
+
+    def test_invalid_override_is_reported_without_breaking_status(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="brlauncher-derived-bad-") as tmp:
+            model_dir, catalog, _base_doc = self._build_fixture(Path(tmp))
+            variant = catalog["variants"]["demo-loom"]
+            variant["loomPresetOverride"]["execution"]["prefill_capacity"] = 8192
+            status = core.halogen_weight_status("demo-loom", catalog, model_dir)
+            self.assertFalse(status["ready"])
+            self.assertEqual(status["preset_override"]["state"], "invalid")
+            self.assertTrue(
+                any("hors bornes" in item for item in status["problems"]),
+                status["problems"],
+            )
+            with self.assertRaises(core.LauncherError):
+                core.halogen_launch_spec(
+                    "demo-loom",
+                    self.cfg,
+                    catalog=catalog,
+                    model_dir=model_dir,
+                    local_images=[f"{self.repo}:0.26.0"],
+                )
+
+    def test_cli_plan_prints_loom_capacity_output_and_derived_package(self) -> None:
+        loader = importlib.machinery.SourceFileLoader(
+            "brlauncher_cli_loom_plan_test", str(ROOT / "brlauncher")
+        )
+        spec_module = importlib.util.spec_from_loader(loader.name, loader)
+        assert spec_module is not None
+        cli = importlib.util.module_from_spec(spec_module)
+        loader.exec_module(cli)
+        with tempfile.TemporaryDirectory(prefix="brlauncher-derived-cli-") as tmp:
+            model_dir, catalog, _base_doc = self._build_fixture(Path(tmp))
+            variant = catalog["variants"]["demo-loom"]
+            plan = core.loom_preset_package_plan(variant)
+            assert plan is not None
+            spec = core.halogen_launch_spec(
+                "demo-loom",
+                self.cfg,
+                overrides={"vision": True},
+                catalog=catalog,
+                model_dir=model_dir,
+                local_images=[f"{self.repo}:0.26.0"],
+            )
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli._print_halogen_plan(spec, [])
+            text = out.getvalue()
+            self.assertIn(
+                "Contexte      : 1048576 (1m) | slots KV : 4 | pool KV : 1048576",
+                text,
+            )
+            self.assertIn("vision : non", text)
+            self.assertIn(
+                "Prefill Loom  : capacité 2048 | sortie max : 8192",
+                text,
+            )
+            self.assertIn(
+                f"Paquet Loom   : {plan['derived_checkpoint']} "
+                "(preset chat, override dérivé : à matérialiser au démarrage)",
+                text,
+            )
+            core.materialize_loom_preset_package(
+                "demo-loom", catalog=catalog, model_dir=model_dir
+            )
+            spec = core.halogen_launch_spec(
+                "demo-loom",
+                self.cfg,
+                catalog=catalog,
+                model_dir=model_dir,
+                local_images=[f"{self.repo}:0.26.0"],
+            )
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli._print_halogen_plan(spec, [])
+            self.assertIn("override dérivé : prêt)", out.getvalue())
+
+    def test_start_halogen_materializes_derived_package_before_podman(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="brlauncher-derived-start-") as tmp:
+            tmp_path = Path(tmp)
+            model_dir, catalog, _base_doc = self._build_fixture(tmp_path)
+            plan = core.loom_preset_package_plan(catalog["variants"]["demo-loom"])
+            assert plan is not None
+            derived = model_dir / plan["derived_checkpoint"]
+            calls: list[list[str]] = []
+            existed_at_run: list[bool] = []
+
+            def fake_run(cmd: list[str], **kwargs: Any) -> dict[str, Any]:
+                calls.append(cmd)
+                existed_at_run.append((derived / "model.json").is_file())
+                return {"code": 0, "stdout": "cid1234567890ab\n", "stderr": "", "timed_out": False}
+
+            inspect_info = {
+                "Id": "cid1234567890abcdef",
+                "Name": "/blackriver-launcher-halogen",
+                "Config": {
+                    "Image": f"{self.repo}:0.26.0",
+                    "Labels": {
+                        core.LAUNCHER_LABEL_KEY: core.LAUNCHER_LABEL_VALUE,
+                        core.VARIANT_LABEL_KEY: "demo-loom",
+                    },
+                },
+                "State": {"Running": True, "Status": "running"},
+            }
+            with mock.patch.object(core, "port_in_use", return_value=False), \
+                    mock.patch.object(
+                        core,
+                        "halogen_status",
+                        return_value={
+                            "owned": False,
+                            "running": False,
+                            "exists": False,
+                            "container_name": "blackriver-launcher-halogen",
+                            "record": None,
+                        },
+                    ), \
+                    mock.patch.object(core, "guard_blockers", return_value=[]), \
+                    mock.patch.object(core, "write_state") as write_state, \
+                    mock.patch.object(core, "run_cmd", side_effect=fake_run), \
+                    mock.patch.object(core, "podman_inspect", return_value=inspect_info):
+                result = core.start_halogen(
+                    "demo-loom",
+                    self.cfg,
+                    catalog=catalog,
+                    model_dir=model_dir,
+                    local_images=[f"{self.repo}:0.26.0"],
+                    require_ready=True,
+                )
+            self.assertEqual(len(calls), 1)
+            self.assertTrue(existed_at_run[0])
+            self.assertIn(
+                f"HALOGEN_CHECKPOINT=/models/{plan['derived_checkpoint']}",
+                calls[0],
+            )
+            record = result["record"]
+            self.assertEqual(record["context"], 1048576)
+            self.assertEqual(record["prefill_capacity"], 2048)
+            self.assertEqual(record["max_tok"], 8192)
+            self.assertEqual(record["derived_checkpoint"], plan["derived_checkpoint"])
+            write_state.assert_called_once()
 
 
 class HalogenDownloaderTests(unittest.TestCase):
@@ -1830,7 +2294,9 @@ class GuardAndOwnershipTests(unittest.TestCase):
                 catalog=catalog,
                 hal_status={"owned": False, "running": False, "exists": False},
             )
-        self.assertAlmostEqual(spec["estimate"]["total_gib"], 100.2, delta=0.05)
+        self.assertAlmostEqual(spec["estimate"]["total_gib"], 100.54, delta=0.05)
+        self.assertEqual(spec["context"], 1048576)
+        self.assertEqual(spec["prefill_capacity"], 2048)
         self.assertFalse(any("RAM insuffisante" in b for b in blockers), blockers)
         self.assertFalse(any("GTT insuffisante" in b for b in blockers), blockers)
 

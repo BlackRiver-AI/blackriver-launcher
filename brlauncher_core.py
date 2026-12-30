@@ -21,6 +21,7 @@ import math
 import os
 import re
 import shlex
+import shutil
 import socket
 import stat as stat_module
 import subprocess
@@ -565,6 +566,12 @@ def halogen_weight_status(key: str, catalog: dict[str, Any] | None = None, model
                 except Exception:
                     pass
 
+    preset_override: dict[str, Any] | None = None
+    if variant.get("loom") or variant.get("geometry") == "loom":
+        preset_override = loom_preset_status(variant, model_dir)
+        if preset_override:
+            problems.extend(preset_override.get("problems") or [])
+
     head = draft.get("head") if isinstance(draft, dict) else None
     draft_path = draft.get("path", "") if isinstance(draft, dict) else ""
     if head:
@@ -584,7 +591,7 @@ def halogen_weight_status(key: str, catalog: dict[str, Any] | None = None, model
     quality = bool(_file_bytes(model_dir / plan["quality"])) if plan.get("quality") else None
 
     status = {
-        "ready": len(missing) == 0,
+        "ready": len(missing) == 0 and not problems,
         "missing": missing,
         "problems": problems,
         "vision": bool(vision),
@@ -592,6 +599,8 @@ def halogen_weight_status(key: str, catalog: dict[str, Any] | None = None, model
         "quality": quality,
         "launchable": launchable,
     }
+    if preset_override is not None:
+        status["preset_override"] = preset_override
     if not launchable:
         if unavailable_reason and unavailable_reason not in status["problems"]:
             status["problems"].append(unavailable_reason)
@@ -638,6 +647,452 @@ def _bundle_file_contract(file_entry: Any, variant: dict[str, Any]) -> dict[str,
         raise LauncherError(f"SHA-256 invalide pour {name}: {sha256!r}")
     directory = _safe_relative_path(variant.get("directory"), label="de dossier")
     return {"name": name, "size": size, "sha256": str(sha256), "directory": directory}
+
+
+# ---------------------------------------------------------------------------
+# Preset Loom dérivé (override de model.json sans modifier le bundle vérifié)
+# ---------------------------------------------------------------------------
+
+LOOM_PRESET_EXECUTION_BOUNDS: dict[str, tuple[int, int]] = {
+    "rows": (1, 4),
+    "max_sessions": (1, 1024),
+    "admission_overtakes": (0, 1024),
+    "context_capacity": (128, 1048576),
+    "prefill_capacity": (1, 4096),
+    "checkpoint_capacity": (0, 1024),
+    "session_cache_capacity": (0, 1024),
+    "prefix_cache_capacity": (0, 1024),
+    "max_tokens": (1, 1048576),
+    "draft_depth": (0, 5),
+    "continuation_epochs": (0, 1024),
+}
+
+
+def _loom_preset_override(variant: dict[str, Any]) -> dict[str, Any] | None:
+    """Valide et normalise le bloc `loomPresetOverride` du catalogue."""
+    if "loomPresetOverride" not in variant or variant.get("loomPresetOverride") is None:
+        return None
+    if not _is_loom(variant):
+        raise LauncherError(
+            f"loomPresetOverride n'est valide que pour une variante Loom ({variant.get('id')})."
+        )
+    raw = variant.get("loomPresetOverride")
+    if not isinstance(raw, dict):
+        raise LauncherError("loomPresetOverride invalide : objet attendu.")
+    unknown = sorted(set(raw) - {"preset", "execution"})
+    if unknown:
+        raise LauncherError(
+            "loomPresetOverride contient des champs inconnus : " + ", ".join(unknown)
+        )
+    preset = raw.get("preset")
+    if (
+        not isinstance(preset, str)
+        or len(preset) > 64
+        or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", preset) is None
+    ):
+        raise LauncherError(f"Nom de preset Loom invalide dans loomPresetOverride : {preset!r}")
+    execution = raw.get("execution")
+    if not isinstance(execution, dict) or not execution:
+        raise LauncherError("loomPresetOverride.execution doit être un objet non vide.")
+    unknown = sorted(set(execution) - set(LOOM_PRESET_EXECUTION_BOUNDS))
+    if unknown:
+        raise LauncherError(
+            "loomPresetOverride.execution contient des champs inconnus : " + ", ".join(unknown)
+        )
+    normalized_execution: dict[str, int] = {}
+    for name in sorted(execution):
+        value = execution[name]
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise LauncherError(
+                f"loomPresetOverride.execution.{name} doit être un entier (reçu {value!r})."
+            )
+        low, high = LOOM_PRESET_EXECUTION_BOUNDS[name]
+        if value < low or value > high:
+            raise LauncherError(
+                f"loomPresetOverride.execution.{name}={value} hors bornes [{low}, {high}]."
+            )
+        normalized_execution[name] = value
+    return {"preset": preset, "execution": normalized_execution}
+
+
+def _loom_source_model_entry(variant: dict[str, Any]) -> dict[str, Any]:
+    for entry in variant.get("bundleFiles") or []:
+        if isinstance(entry, dict) and entry.get("name") == "model.json":
+            return _bundle_file_contract(entry, variant)
+    raise LauncherError(
+        f"La variante Loom {variant.get('id')} n'a pas d'entrée bundleFiles model.json épinglée."
+    )
+
+
+def loom_preset_package_plan(variant: dict[str, Any]) -> dict[str, Any] | None:
+    """Calcule le nom déterministe du paquet dérivé pour un override Loom.
+
+    Le nom combine le répertoire source, le contexte cible et un digest SHA-256
+    tronqué calculé sur l'override canonique et le SHA-256 épinglé du
+    `model.json` source. Aucun fichier n'est créé ici.
+    """
+    override = _loom_preset_override(variant)
+    if override is None:
+        return None
+    directory = _safe_relative_path(variant.get("directory"), label="de dossier")
+    model_entry = _loom_source_model_entry(variant)
+    canonical = json.dumps(
+        {"override": override, "source_model_sha256": model_entry["sha256"]},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    digest = hashlib.sha256(canonical).hexdigest()
+    context_capacity = override["execution"].get("context_capacity")
+    suffix = (
+        f"-preset-ctx{context_capacity}-{digest[:16]}"
+        if context_capacity is not None
+        else f"-preset-{digest[:16]}"
+    )
+    source_path = Path(directory)
+    derived_name = source_path.name + suffix
+    parent = source_path.parent
+    derived_rel = (
+        (parent / derived_name).as_posix()
+        if str(parent) not in ("", ".")
+        else derived_name
+    )
+    return {
+        "enabled": True,
+        "preset": override["preset"],
+        "execution": override["execution"],
+        "override": override,
+        "source_checkpoint": directory,
+        "derived_checkpoint": derived_rel,
+        "derived_name": derived_name,
+        "digest": digest,
+        "source_model_sha256": model_entry["sha256"],
+        "source_model_size": model_entry["size"],
+    }
+
+
+def _render_loom_preset_model(source_bytes: bytes, override: dict[str, Any]) -> bytes:
+    try:
+        doc = json.loads(source_bytes.decode("utf-8"))
+    except Exception as error:
+        raise LauncherError(f"model.json Loom source illisible : {error}") from error
+    if not isinstance(doc, dict):
+        raise LauncherError("model.json Loom source invalide (objet attendu).")
+    presets = doc.get("presets")
+    if not isinstance(presets, dict):
+        raise LauncherError("model.json Loom source sans objet presets.")
+    preset_name = str(override["preset"])
+    preset = presets.get(preset_name)
+    if not isinstance(preset, dict):
+        raise LauncherError(
+            f"Le preset Loom {preset_name!r} est absent de model.json."
+        )
+    execution = preset.get("execution")
+    if not isinstance(execution, dict):
+        raise LauncherError(
+            f"Le preset Loom {preset_name!r} de model.json n'a pas d'objet execution."
+        )
+    for name, value in override["execution"].items():
+        execution[name] = value
+    return (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def _loom_source_top_level_names(source_dir: Path) -> list[str]:
+    try:
+        with os.scandir(source_dir) as entries:
+            return sorted(entry.name for entry in entries)
+    except OSError as error:
+        raise LauncherError(
+            f"Répertoire Loom source illisible ({source_dir}) : {error}"
+        ) from error
+
+
+def _loom_expected_links(
+    source_dir: Path,
+    derived_dir: Path,
+    source_names: list[str],
+) -> dict[str, str]:
+    links: dict[str, str] = {}
+    for name in source_names:
+        if name == "model.json" or name.endswith(".verified.json"):
+            continue
+        target = os.path.relpath(source_dir / name, derived_dir)
+        links[name] = target.replace(os.sep, "/")
+    return links
+
+
+def _validate_loom_derived_package(
+    derived_dir: Path,
+    expected_model: bytes,
+    expected_links: dict[str, str],
+) -> list[str]:
+    try:
+        info = os.lstat(derived_dir)
+    except OSError as error:
+        return [f"lstat impossible ({error})"]
+    if stat_module.S_ISLNK(info.st_mode) or not stat_module.S_ISDIR(info.st_mode):
+        return ["le chemin existe mais n'est pas un répertoire ordinaire"]
+    try:
+        actual_names = set(os.listdir(derived_dir))
+    except OSError as error:
+        return [f"lecture impossible ({error})"]
+    expected_names = {"model.json", *expected_links}
+    missing = sorted(expected_names - actual_names)
+    extra = sorted(actual_names - expected_names)
+    problems: list[str] = []
+    if missing:
+        problems.append("entrées manquantes : " + ", ".join(missing[:6]))
+    if extra:
+        problems.append("entrées inattendues : " + ", ".join(extra[:6]))
+    model_path = derived_dir / "model.json"
+    try:
+        model_info = os.lstat(model_path)
+    except OSError:
+        if "model.json" not in missing:
+            problems.append("model.json dérivé introuvable")
+    else:
+        if stat_module.S_ISLNK(model_info.st_mode) or not stat_module.S_ISREG(model_info.st_mode):
+            problems.append("model.json dérivé n'est pas un fichier ordinaire")
+        else:
+            try:
+                if model_path.read_bytes() != expected_model:
+                    problems.append("model.json dérivé ne correspond pas au preset attendu")
+            except OSError as error:
+                problems.append(f"model.json dérivé illisible ({error})")
+    for name, expected_target in sorted(expected_links.items()):
+        path = derived_dir / name
+        try:
+            link_info = os.lstat(path)
+        except OSError:
+            continue
+        if not stat_module.S_ISLNK(link_info.st_mode):
+            problems.append(f"{name} dérivé n'est pas un lien symbolique")
+            continue
+        try:
+            actual_target = os.readlink(path)
+        except OSError as error:
+            problems.append(f"lien {name} illisible ({error})")
+            continue
+        if actual_target != expected_target:
+            problems.append(
+                f"lien {name} inattendu ({actual_target!r}, attendu {expected_target!r})"
+            )
+    return problems
+
+
+def loom_preset_status(
+    variant: dict[str, Any],
+    model_dir: Path,
+) -> dict[str, Any] | None:
+    """Valide en lecture seule le paquet Loom dérivé (sans jamais l'écrire)."""
+    try:
+        plan = loom_preset_package_plan(variant)
+    except LauncherError as error:
+        if "loomPresetOverride" in variant and variant.get("loomPresetOverride") is not None:
+            return {
+                "enabled": False,
+                "state": "invalid",
+                "problems": [str(error)],
+            }
+        raise
+    if plan is None:
+        return None
+    info: dict[str, Any] = {
+        "enabled": True,
+        "state": "pending",
+        "preset": plan["preset"],
+        "execution": plan["execution"],
+        "context_capacity": plan["execution"].get("context_capacity"),
+        "prefill_capacity": plan["execution"].get("prefill_capacity"),
+        "max_tokens": plan["execution"].get("max_tokens"),
+        "source_checkpoint": plan["source_checkpoint"],
+        "derived_checkpoint": plan["derived_checkpoint"],
+        "digest": plan["digest"],
+        "source_model_sha256": plan["source_model_sha256"],
+        "problems": [],
+    }
+    source_dir = model_dir / plan["source_checkpoint"]
+    derived_dir = model_dir / plan["derived_checkpoint"]
+    source_model = source_dir / "model.json"
+    try:
+        source_info = os.lstat(source_model)
+        if stat_module.S_ISLNK(source_info.st_mode) or not stat_module.S_ISREG(source_info.st_mode):
+            raise OSError("model.json source non ordinaire")
+        source_bytes = source_model.read_bytes()
+    except OSError as error:
+        if os.path.lexists(source_model):
+            info["state"] = "source-invalid"
+            info["problems"].append(
+                f"model.json source non ordinaire ou illisible ({source_model}) : {error}"
+            )
+        else:
+            info["state"] = "source-missing"
+        return info
+    if (
+        len(source_bytes) != plan["source_model_size"]
+        or hashlib.sha256(source_bytes).hexdigest() != plan["source_model_sha256"]
+    ):
+        info["state"] = "source-invalid"
+        info["problems"].append(
+            "model.json source ne correspond pas au SHA-256/taille épinglés."
+        )
+        return info
+    try:
+        expected_model = _render_loom_preset_model(source_bytes, plan["override"])
+    except LauncherError as error:
+        info["state"] = "invalid"
+        info["problems"].append(str(error))
+        return info
+    info["derived_model_sha256"] = hashlib.sha256(expected_model).hexdigest()
+    try:
+        source_names = _loom_source_top_level_names(source_dir)
+    except LauncherError as error:
+        info["state"] = "source-invalid"
+        info["problems"].append(str(error))
+        return info
+    expected_links = _loom_expected_links(source_dir, derived_dir, source_names)
+    if not os.path.lexists(derived_dir):
+        info["state"] = "pending"
+        return info
+    problems = _validate_loom_derived_package(derived_dir, expected_model, expected_links)
+    if problems:
+        info["state"] = "conflict"
+        info["problems"].append(
+            f"Paquet Loom dérivé {plan['derived_checkpoint']} non conforme ; "
+            "il est préservé et aucun fichier n'est écrasé : "
+            + "; ".join(problems[:4])
+        )
+    else:
+        info["state"] = "ready"
+    return info
+
+
+def materialize_loom_preset_package(
+    key: str,
+    *,
+    catalog: dict[str, Any] | None = None,
+    model_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Crée atomiquement le paquet Loom dérivé sous `model_dir`.
+
+    Le bundle source et ses reçus ne sont jamais modifiés. Un répertoire dérivé
+    existant non conforme est refusé et conservé tel quel.
+    """
+    catalog = catalog or load_catalog()
+    variants = catalog.get("variants") or {}
+    if key not in variants or not isinstance(variants[key], dict):
+        raise LauncherError(f"Variante Halogen inconnue : {key}")
+    variant = variants[key]
+    plan = loom_preset_package_plan(variant)
+    if plan is None:
+        raise LauncherError(f"La variante {key} n'utilise pas de preset Loom dérivé.")
+    model_dir = model_dir or default_halogen_model_dir()
+    source_dir = model_dir / plan["source_checkpoint"]
+    derived_dir = model_dir / plan["derived_checkpoint"]
+    source_model = source_dir / "model.json"
+    try:
+        source_info = os.lstat(source_model)
+        if stat_module.S_ISLNK(source_info.st_mode) or not stat_module.S_ISREG(source_info.st_mode):
+            raise LauncherError(
+                f"Le model.json source de {key} n'est pas un fichier ordinaire : {source_model}"
+            )
+        source_bytes = source_model.read_bytes()
+    except OSError as error:
+        raise LauncherError(
+            f"Le model.json source de {key} est introuvable ou illisible ({source_model}) : {error}"
+        ) from error
+    if (
+        len(source_bytes) != plan["source_model_size"]
+        or hashlib.sha256(source_bytes).hexdigest() != plan["source_model_sha256"]
+    ):
+        raise LauncherError(
+            f"Le model.json source de {key} ne correspond pas au SHA-256/taille épinglés ; "
+            "le paquet dérivé n'est pas créé."
+        )
+    expected_model = _render_loom_preset_model(source_bytes, plan["override"])
+    source_names = _loom_source_top_level_names(source_dir)
+    expected_links = _loom_expected_links(source_dir, derived_dir, source_names)
+    derived_model_sha256 = hashlib.sha256(expected_model).hexdigest()
+    result = {
+        "ok": True,
+        "key": key,
+        "preset": plan["preset"],
+        "execution": plan["execution"],
+        "digest": plan["digest"],
+        "source_checkpoint": plan["source_checkpoint"],
+        "derived_checkpoint": plan["derived_checkpoint"],
+        "derived_directory": str(derived_dir),
+        "derived_model_sha256": derived_model_sha256,
+    }
+    if os.path.lexists(derived_dir):
+        problems = _validate_loom_derived_package(derived_dir, expected_model, expected_links)
+        if problems:
+            raise LauncherError(
+                f"Le paquet Loom dérivé {plan['derived_checkpoint']} existe mais n'est pas "
+                "conforme ; aucun fichier dérivé n'est écrasé : " + "; ".join(problems[:4])
+            )
+        return {**result, "materialized": False, "reused": True}
+    try:
+        derived_dir.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        raise LauncherError(
+            f"Impossible de créer le dossier parent du paquet dérivé ({derived_dir.parent}) : {error}"
+        ) from error
+    tmp_dir: Path | None = Path(
+        tempfile.mkdtemp(prefix=f".{derived_dir.name}.tmp-", dir=str(derived_dir.parent))
+    )
+    try:
+        os.chmod(tmp_dir, 0o755)
+        model_out = tmp_dir / "model.json"
+        with model_out.open("wb") as handle:
+            handle.write(expected_model)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(model_out, 0o644)
+        for name, target in expected_links.items():
+            os.symlink(target, tmp_dir / name)
+        if os.path.lexists(derived_dir):
+            problems = _validate_loom_derived_package(derived_dir, expected_model, expected_links)
+            if problems:
+                raise LauncherError(
+                    f"Le paquet Loom dérivé {plan['derived_checkpoint']} existe mais n'est pas "
+                    "conforme ; aucun fichier dérivé n'est écrasé : " + "; ".join(problems[:4])
+                )
+            return {**result, "materialized": False, "reused": True}
+        try:
+            os.rename(tmp_dir, derived_dir)
+        except OSError as error:
+            if os.path.lexists(derived_dir):
+                problems = _validate_loom_derived_package(derived_dir, expected_model, expected_links)
+                if not problems:
+                    return {**result, "materialized": False, "reused": True}
+                raise LauncherError(
+                    f"Le paquet Loom dérivé {plan['derived_checkpoint']} existe mais n'est pas "
+                    "conforme ; aucun fichier dérivé n'est écrasé : " + "; ".join(problems[:4])
+                ) from error
+            raise LauncherError(
+                f"Publication atomique du paquet Loom dérivé impossible ({derived_dir}) : {error}"
+            ) from error
+        tmp_dir = None
+        return {**result, "materialized": True, "reused": False}
+    finally:
+        if tmp_dir is not None:
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+
+LOOM_OVERRIDE_STATE_LABELS: dict[str, str] = {
+    "pending": "à matérialiser au démarrage",
+    "ready": "prêt",
+    "conflict": "conflit",
+    "invalid": "invalide",
+    "source-missing": "source absente",
+    "source-invalid": "source invalide",
+}
+
+
+def loom_override_state_label(state: Any) -> str:
+    text = str(state or "")
+    return LOOM_OVERRIDE_STATE_LABELS.get(text, text or "inconnu")
 
 
 def _quote_url_path(path: str) -> str:
@@ -2045,12 +2500,16 @@ def _qwen4_arena_gib(prefill: int) -> float:
 
 
 # Valeurs Workspace publiées pour les presets Loom historique (NemoChonk,
-# KV Q8_0 1M). Les paquets DeepSeek-V4.1 publient leur propre budget compact
-# dans le catalogue ; ne pas leur appliquer l'arène NemoChonk.
-# Pour DeepSeek-V4.1 (storage.loom, rows=4, contexte 65536, pin=2,
-# max_tokens=8192) : arène KV 65536*4*356 o + 10 états de ligne ~= 0,30 GiB
-# (budget 0,4 GiB) ; travail = résiduel 8192*61440 o ~= 0,47 GiB + tampons
-# hôtes MoE ~0,4 GiB + brouillon/scratch, arrondi à 1,0 GiB.
+# KV Q8_0 1M). Les paquets DeepSeek-V4.1 publient leur propre budget dans le
+# catalogue ; ne pas leur appliquer l'arène NemoChonk.
+# Pour DeepSeek-V4.1 à 1 048 576 tokens (override chat rows=4, max_sessions=4,
+# prefill=2048, max_tokens=8192, pins=2) : storage.loom donne une arène
+# pool+récurrentiel de 1 716 575 744 o (1,5987 GiB, budget 1,60 GiB) et
+# 134 972 416 o hors arène (0,1257 GiB). Le travail hôte ajoute les tampons
+# prepare.loom : ~0,006 GiB pour SelfSynth (budget total 0,14 GiB) et
+# ~1,2314 GiB pour VQ13, staging MoE compris (budget total 1,36 GiB). Ces
+# budgets proviennent de formules et de sondes stub, pas d'une inférence 1M
+# réelle ; le preset source épinglé reste à 65 536.
 LOOM_ARENA_BASE_GIB = 21.4
 LOOM_CARRY_BASE_GIB = 2.66
 
@@ -2158,8 +2617,18 @@ def halogen_launch_spec(
 
     status = halogen_weight_status(key, catalog=catalog, model_dir=model_dir)
     if require_ready and not status["ready"]:
-        preview = ", ".join(status["missing"][:4])
-        raise LauncherError(f"Variante {key} incomplète : {len(status['missing'])} fichier(s) manquant(s) : {preview}")
+        details: list[str] = []
+        if status["missing"]:
+            preview = ", ".join(status["missing"][:4])
+            details.append(
+                f"{len(status['missing'])} fichier(s) manquant(s) : {preview}"
+            )
+        if status["problems"]:
+            details.append("; ".join(status["problems"][:3]))
+        raise LauncherError(
+            f"Variante {key} incomplète : "
+            + (" ; ".join(details) if details else "état non prêt")
+        )
 
     image, image_error = choose_halogen_image(catalog, variant, draft, local_images)
     if require_ready and not image:
@@ -2168,14 +2637,27 @@ def halogen_launch_spec(
 
     # Contexte, slots KV et pool KV : configurables séparément (sauf Loom/Inkling).
     context = profile["context"]
+    prefill_capacity: int | None = None
+    loom_plan = loom_preset_package_plan(variant) if loom else None
     if loom:
-        # Le preset du paquet fixe le contexte natif ; ne pas supposer 1M pour
-        # les paquets DeepSeek-V4.1 (contexte natif 65 536).
-        context = int(variant.get("nativeContext") or 1048576)
-        slots = int(variant.get("loomSlots") or 4)
+        # Le preset du paquet fixe le contexte et la capacité de prefill. Un
+        # override catalogue est appliqué à un model.json dérivé, sans toucher
+        # au bundle source vérifié.
+        execution = (loom_plan or {}).get("execution") or {}
+        context = int(
+            execution.get("context_capacity")
+            or variant.get("nativeContext")
+            or 1048576
+        )
+        slots = int(variant.get("loomSlots") or execution.get("max_sessions") or 4)
         pool = context
-        max_tok = 8192
-        cap = 65536
+        max_tok = int(execution.get("max_tokens") or 8192)
+        prefill_capacity = int(
+            execution.get("prefill_capacity")
+            or variant.get("loomPrefillCapacity")
+            or max_tok
+        )
+        cap = max(65536, max_tok)
     elif inkling:
         slots = 1
         pool = context
@@ -2202,8 +2684,14 @@ def halogen_launch_spec(
         max_tok = profile["max_tok"]
         cap = context
 
+    preset_name = (loom_plan or {}).get("preset") or "chat"
+    checkpoint_rel = (loom_plan or {}).get("derived_checkpoint") or halogen_checkpoint_name(variant)
     prefill_override = options.get("prefill_max_tok")
-    if prefill_override in (None, ""):
+    if loom:
+        # Le preset fixe la capacité de prefill ; l'option de plafonnement
+        # générique ne s'applique pas aux paquets Loom.
+        prefill = int(prefill_capacity if prefill_capacity is not None else max_tok)
+    elif prefill_override in (None, ""):
         prefill = max_tok
     else:
         try:
@@ -2218,8 +2706,13 @@ def halogen_launch_spec(
         raise LauncherError("Le preset Qwen3.8-27B HT4 utilise un cache KV 16 bits ; HALOGEN_KV8 est bloqué.")
 
     vision_option = options.get("vision")
-    requested_vision = status["vision"] if vision_option is None else bool(vision_option)
-    use_vision = bool(requested_vision and _variant_allows_vision(variant, image_tag))
+    if loom:
+        # La branche Loom ne transmet aucune tour vision au runtime : ne pas
+        # annoncer une vision active même si la config globale la demande.
+        use_vision = False
+    else:
+        requested_vision = status["vision"] if vision_option is None else bool(vision_option)
+        use_vision = bool(requested_vision and _variant_allows_vision(variant, image_tag))
 
     vision_gib = 0.0
     if use_vision:
@@ -2248,7 +2741,20 @@ def halogen_launch_spec(
         "pool_positions": pool,
         "slots": slots,
         "prefill_max_tok": prefill,
+        "prefill_capacity": prefill_capacity,
+        "max_tok": max_tok,
     }
+
+    loom_package = None
+    if loom:
+        loom_package = {
+            "preset": preset_name,
+            "checkpoint": checkpoint_rel,
+            "source_checkpoint": variant.get("directory", ""),
+            "derived_checkpoint": (loom_plan or {}).get("derived_checkpoint"),
+            "prefill_capacity": prefill_capacity,
+            "override": loom_plan is not None,
+        }
 
     container_name = str(options.get("container_name") or "blackriver-launcher-halogen").strip()
     api_port = int(options.get("api_port") or 8741)
@@ -2275,6 +2781,9 @@ def halogen_launch_spec(
             "vision": use_vision,
             "max_tok": max_tok,
             "prefill_max_tok": prefill,
+            "prefill_capacity": prefill_capacity,
+            "loom_package": loom_package,
+            "derived_checkpoint": (loom_plan or {}).get("derived_checkpoint"),
             "weights_lock": False,
             "estimate": estimate,
             "args": [],
@@ -2302,7 +2811,7 @@ def halogen_launch_spec(
     if not loom:
         args += ["-e", f"HALOGEN_CTX={context}"]
     args += [
-        "-e", f"HALOGEN_CHECKPOINT=/models/{halogen_checkpoint_name(variant)}",
+        "-e", f"HALOGEN_CHECKPOINT=/models/{checkpoint_rel}",
     ]
     if variant.get("ngram"):
         args += ["-e", f"HALOGEN_NGRAM_TABLE=/models/{variant['ngram']}"]
@@ -2334,11 +2843,11 @@ def halogen_launch_spec(
     elif loom:
         args += ["--unsetenv", "HALOGEN_CTX", "--unsetenv", "HALOGEN_ROPE_YARN"]
         args += [
-            "-e", "HALOGEN_LOOM_PRESET=chat",
+            "-e", f"HALOGEN_LOOM_PRESET={preset_name}",
             "-e", "HALOGEN_LOOM_MODE=native",
             "-e", f"HALOGEN_KV_SLOTS={slots}",
-            "-e", "HALOGEN_MAX_TOKENS_DEFAULT=8192",
-            "-e", "HALOGEN_MAX_TOKENS_CAP=65536",
+            "-e", f"HALOGEN_MAX_TOKENS_DEFAULT={max_tok}",
+            "-e", f"HALOGEN_MAX_TOKENS_CAP={cap}",
         ]
         if prompt_cache_dir:
             args += ["-v", f"{prompt_cache_dir}:/cache:rw", "-e", "HALOGEN_CACHE_DIR=/cache", "-e", "HALOGEN_CACHE_DISK_GIB=64"]
@@ -2388,6 +2897,9 @@ def halogen_launch_spec(
         "vision": use_vision,
         "max_tok": max_tok,
         "prefill_max_tok": prefill,
+        "prefill_capacity": prefill_capacity,
+        "loom_package": loom_package,
+        "derived_checkpoint": (loom_plan or {}).get("derived_checkpoint"),
         "weights_lock": weights_lock,
         "estimate": estimate,
         "args": args,
@@ -2946,6 +3458,13 @@ def start_halogen(
     if blockers:
         raise LauncherError("Démarrage refusé :\n  - " + "\n  - ".join(blockers))
 
+    variant = (catalog.get("variants") or {}).get(key) or {}
+    if _loom_preset_override(variant) is not None:
+        # Matérialisation après les gardes et avant podman : le bundle source
+        # vérifié reste intact, le preset 1M vit dans un paquet dérivé.
+        resolved_model_dir = model_dir or default_halogen_model_dir()
+        materialize_loom_preset_package(key, catalog=catalog, model_dir=resolved_model_dir)
+
     # Création du conteneur sans plafond arbitraire : le chargement du modèle
     # peut être long et un timeout ici laisserait un conteneur à moitié créé.
     result = run_cmd(["podman", *spec["args"]], timeout=None)
@@ -2980,7 +3499,10 @@ def start_halogen(
         "pool": spec["pool"],
         "kv8": spec["kv8"],
         "vision": spec["vision"],
+        "max_tok": spec.get("max_tok"),
         "prefill_max_tok": spec["prefill_max_tok"],
+        "prefill_capacity": spec.get("prefill_capacity"),
+        "derived_checkpoint": spec.get("derived_checkpoint"),
         "weights_lock": spec["weights_lock"],
         "estimate": spec["estimate"],
         "args": spec["args"],

@@ -3054,17 +3054,30 @@
    "label": "DeepSeek-V4.1-Flash-1214 VQ13-VQ12 · Loom",
    "optionLabel": "Quat3rnion · DeepSeek-V4.1-Flash-1214 VQ13-VQ12 · Loom",
    "loomSlots": 4,
+   "loomPresetOverride": {
+    "preset": "chat",
+    "execution": {
+     "rows": 4,
+     "max_sessions": 4,
+     "context_capacity": 1048576,
+     "prefill_capacity": 2048,
+     "max_tokens": 8192,
+     "prefix_cache_capacity": 2,
+     "session_cache_capacity": 0,
+     "draft_depth": 5
+    }
+   },
    "repository": "Quat3rnion/DeepSeek-V4.1-Flash-1214-VQ13-VQ12-Halogen-Loom",
    "revision": "f05585386e9e04238b2984bcbb069a4b34890739",
    "directory": "presets/deepseek-v41-flash-loom-f05585386e9e",
    "geometry": "loom",
    "loom": true,
    "modelId": "Quat3rnion/deepseek-v41-flash",
-   "nativeContext": 65536,
+   "nativeContext": 1048576,
    "minimumVersion": "0.24.2",
    "weightsGiB": 100.56,
-   "loomArenaGiB": 0.4,
-   "loomCarryGiB": 1.0,
+   "loomArenaGiB": 1.6,
+   "loomCarryGiB": 1.36,
    "files": [
     {
      "name": "DS4-LICENSE",
@@ -3208,7 +3221,7 @@
      "sha256": "161c36d86afd3125436d98d39cb3a0dba113df0c8c927241ee0ad329b709abd5"
     }
    ],
-   "note": "DeepSeek-V4.1-Flash-1214 (VQ13-INT8 + VQ12 + DSpark) Loom 0.3.0 package pinned to prepared revision f0558538 and to textiles commit 3d2d8d0. Requires Halogen 0.24.2+. Four Loom lanes; the package chat preset manages context_capacity 65,536, prefill_capacity 2,048, max_tokens 8,192, prefix cache 2 and DSpark/MTP depth 5, with tokenizer.json at the package root (no tokenizer_config.json). Disk footprint is 315.85 GB / 294.15 GiB, including two 94.4 GiB Engram tables kept disk-backed; upstream documents about 107.98 GB resident with mtp inside stock 0.24.2's 110 GB pool. Upstream model.json pins prepared revision 097d2b45, whose LFS weight hashes are identical to f0558538. Community-published package; local speed and quality are not newly qualified.",
+   "note": "DeepSeek-V4.1-Flash-1214 (VQ13-INT8 + VQ12 + DSpark) Loom 0.3.0 package pinned to prepared revision f0558538 and to textiles commit 3d2d8d0. Requires Halogen 0.24.2+. Four Loom lanes; the pinned package chat preset declares context_capacity 65,536, prefill_capacity 2,048, max_tokens 8,192, prefix cache 2 and DSpark/MTP depth 5, with tokenizer.json at the package root (no tokenizer_config.json). The launcher applies the catalog loomPresetOverride (context_capacity 1,048,576; prefill_capacity 2,048; max_tokens 8,192; rows/max_sessions 4; draft_depth 5) to a derived model.json in a deterministically named directory of relative symlinks under presets/, leaving every pinned source file and .verified.json receipt untouched; the derived directory is materialized only at launch after guards check it. Disk footprint is 315.85 GB / 294.15 GiB, including two 94.4 GiB Engram tables kept disk-backed; upstream documents about 107.98 GB resident with mtp inside stock 0.24.2's 110 GB pool. Upstream model.json pins prepared revision 097d2b45, whose LFS weight hashes are identical to f0558538. 1M memory budgets (1.60 GiB KV arena + 1.36 GiB working/host storage) are derived from storage.loom and prepare.loom probes on a stub package, not from a real 1M inference run; real local speed and quality are not qualified.",
    "bundle": true,
    "bundleFiles": [
     {
@@ -5106,17 +5119,30 @@
    "label": "DeepSeek-V4.1-Flash-1214 SelfSynth · Loom",
    "optionLabel": "Quat3rnion · DeepSeek-V4.1-Flash-1214 SelfSynth · Loom",
    "loomSlots": 4,
+   "loomPresetOverride": {
+    "preset": "chat",
+    "execution": {
+     "rows": 4,
+     "max_sessions": 4,
+     "context_capacity": 1048576,
+     "prefill_capacity": 2048,
+     "max_tokens": 8192,
+     "prefix_cache_capacity": 2,
+     "session_cache_capacity": 0,
+     "draft_depth": 5
+    }
+   },
    "repository": "Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom",
    "revision": "a5dd142ff2147f9f6be6c46712a6d1ba30030b89",
    "directory": "presets/selfsynth-halogen-loom-a5dd142ff214",
    "geometry": "loom",
    "loom": true,
    "modelId": "Quat3rnion/deepseek-v41-flash",
-   "nativeContext": 65536,
+   "nativeContext": 1048576,
    "minimumVersion": "0.26.0",
    "weightsGiB": 98.8,
-   "loomArenaGiB": 0.4,
-   "loomCarryGiB": 1.0,
+   "loomArenaGiB": 1.6,
+   "loomCarryGiB": 0.14,
    "files": [
     {
      "name": "DS4-LICENSE",
@@ -5260,7 +5286,7 @@
      "sha256": "0f875ae48ea50ed8ee2317fda01ba98843f101f7068efcad7350ef8aea6710f2"
     }
    ],
-   "note": "Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom, révision épinglée a5dd142ff2147f9f6be6c46712a6d1ba30030b89 (9 poids : 308841999048 octets, 287.63 GiB ; l'ancien mtp.safetensors n'est plus référencé par model.json). Programme Loom 0.3.0, tokenizer, model.json et llm_config épinglés sur le commit d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2 de peonist-ai/textiles (branche feat/deepseek-v41-flash-selfsynth-w4n16k16, non fusionnée dans main à la date de vérification ; le README HF pointe vers main qui porte encore le paquet VQ13-VQ12 incompatible). L'amont documente ~106,08 GB résidents (98,83 GB MoE SelfSynth-V4 + 3,95 GB dense + 0,75 GB IO + 2,55 GB DSpark MTP) et deux tables Engram de 94,4 GiB disk-backed, testés sur halogen-flash-server 0.26.0 ; aucune performance n'est mesurée localement.",
+   "note": "Quat3rnion/DeepSeek-V4.1-Flash-1214-SelfSynth-Halogen-Loom, révision épinglée a5dd142ff2147f9f6be6c46712a6d1ba30030b89 (9 poids : 308841999048 octets, 287.63 GiB ; l'ancien mtp.safetensors n'est plus référencé par model.json). Programme Loom 0.3.0, tokenizer, model.json et llm_config épinglés sur le commit d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2 de peonist-ai/textiles (branche feat/deepseek-v41-flash-selfsynth-w4n16k16, non fusionnée dans main à la date de vérification ; le README HF pointe vers main qui porte encore le paquet VQ13-VQ12 incompatible). Le preset chat épinglé déclare context_capacity 65 536, prefill_capacity 2 048, max_tokens 8 192, prefix cache 2 et draft_depth 5. Le catalogue applique loomPresetOverride pour porter context_capacity à 1 048 576 en conservant prefill_capacity 2 048, max_tokens 8 192, rows/max_sessions 4 et draft_depth 5 ; le launcher matérialise un model.json dérivé et des liens symboliques relatifs sous presets/ sans modifier les 25 fichiers épinglés ni leurs reçus .verified.json. L'amont documente ~106,08 GB résidents (98,83 GB MoE SelfSynth-V4 + 3,95 GB dense + 0,75 GB IO + 2,55 GB DSpark MTP) et deux tables Engram de 94,4 GiB disk-backed, testés sur halogen-flash-server 0.26.0. Les budgets 1M (1,60 GiB d'arène KV + 0,14 GiB de travail/hôte) proviennent des sondes storage.loom/prepare.loom sur paquet stub ; aucune inférence 1M réelle ni performance locale ne sont mesurées.",
    "bundle": true,
    "bundleFiles": [
     {

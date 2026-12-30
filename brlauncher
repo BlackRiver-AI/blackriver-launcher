@@ -65,10 +65,31 @@ def _print_halogen_plan(spec: dict[str, Any], blockers: list[str]) -> None:
         f" | slots KV : {spec['slots']} | pool KV : {spec['pool']}"
         f" | KV8 : {'oui' if spec['kv8'] else 'non'} | vision : {'oui' if spec['vision'] else 'non'}"
     )
-    print(
-        f"Prefill max   : {spec['prefill_max_tok']} | verrouillage poids : "
-        f"{'oui' if spec['weights_lock'] else 'non'}"
-    )
+    if spec.get("prefill_capacity") is not None:
+        print(
+            f"Prefill Loom  : capacité {spec['prefill_max_tok']} | sortie max : "
+            f"{spec['max_tok']} | verrouillage poids : "
+            f"{'oui' if spec['weights_lock'] else 'non'}"
+        )
+    else:
+        print(
+            f"Prefill max   : {spec['prefill_max_tok']} | verrouillage poids : "
+            f"{'oui' if spec['weights_lock'] else 'non'}"
+        )
+    loom_package = spec.get("loom_package")
+    if loom_package:
+        override_note = (
+            "override dérivé : "
+            + core.loom_override_state_label(
+                ((spec.get("status") or {}).get("preset_override") or {}).get("state")
+            )
+            if loom_package.get("override")
+            else "paquet source"
+        )
+        print(
+            f"Paquet Loom   : {loom_package.get('checkpoint')} "
+            f"(preset {loom_package.get('preset')}, {override_note})"
+        )
     print(
         "Estimation    : "
         f"total {est['total_gib']:.1f} GiB (poids {est['weights_gib']:.1f} + KV {est['kv_gib']:.1f}"
@@ -269,10 +290,13 @@ def cmd_halogen_start(args: argparse.Namespace) -> int:
     port = int(spec["api_port"])
     if core.port_in_use(port) and not any(str(port) in b for b in blockers):
         blockers.append(f"Le port {port} est déjà utilisé.")
-    if not spec["ready"] and not spec["status"]["ready"]:
-        blockers.append(
-            f"Variante incomplète : {len(spec['status']['missing'])} fichier(s) manquant(s)."
-        )
+    status = spec.get("status") or {}
+    if not spec["ready"] and not status.get("ready"):
+        details: list[str] = []
+        if status.get("missing"):
+            details.append(f"{len(status['missing'])} fichier(s) manquant(s)")
+        details.extend(str(item) for item in (status.get("problems") or []))
+        blockers.append("Variante incomplète : " + (" ; ".join(details) if details else "état non prêt") + ".")
     if spec["image"] is None:
         blockers.append(spec["image_error"] or "image Halogen locale absente.")
 

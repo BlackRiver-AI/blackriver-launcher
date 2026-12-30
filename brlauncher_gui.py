@@ -2594,11 +2594,33 @@ class LauncherApp(Adw.Application):
                 f"slots KV : {spec['slots']} · pool KV : {spec['pool']:,} · "
                 f"KV8 : {'oui' if spec['kv8'] else 'non'} · vision : {'oui' if spec['vision'] else 'non'}"
             )
-            summary_lines.append(
-                f"Prefill max : {spec['prefill_max_tok']:,} · "
-                f"verrouillage poids : {'oui' if spec['weights_lock'] else 'non'} · "
-                f"géométrie : {data.get('geometry') or 'standard'}"
-            )
+            if spec.get("prefill_capacity") is not None:
+                summary_lines.append(
+                    f"Prefill Loom : capacité {spec['prefill_max_tok']:,} · "
+                    f"sortie max : {spec['max_tok']:,} · "
+                    f"verrouillage poids : {'oui' if spec['weights_lock'] else 'non'} · "
+                    f"géométrie : {data.get('geometry') or 'standard'}"
+                )
+            else:
+                summary_lines.append(
+                    f"Prefill max : {spec['prefill_max_tok']:,} · "
+                    f"verrouillage poids : {'oui' if spec['weights_lock'] else 'non'} · "
+                    f"géométrie : {data.get('geometry') or 'standard'}"
+                )
+            loom_package = spec.get("loom_package")
+            if loom_package:
+                override_note = (
+                    "override dérivé : "
+                    + core.loom_override_state_label(
+                        ((spec.get("status") or {}).get("preset_override") or {}).get("state")
+                    )
+                    if loom_package.get("override")
+                    else "paquet source"
+                )
+                summary_lines.append(
+                    f"Paquet Loom : {loom_package.get('checkpoint')} "
+                    f"(preset {loom_package.get('preset')}, {override_note})"
+                )
             summary_lines.append(
                 f"Image : {spec['image'] or '(aucune image locale)'} (locale, --pull=never)"
             )
@@ -3398,11 +3420,25 @@ class LauncherApp(Adw.Application):
         key = self.selected_hal_key
         spec = self._hal_spec
         est = spec["estimate"]
+        prefill_line = (
+            f"Prefill Loom : capacité {spec['prefill_capacity']:,} · sortie max : {spec['max_tok']:,}\n"
+            if spec.get("prefill_capacity") is not None
+            else f"Prefill max : {spec['prefill_max_tok']:,}\n"
+        )
+        loom_package = spec.get("loom_package") or {}
+        package_line = (
+            f"Paquet Loom : {loom_package.get('checkpoint')} "
+            f"(preset {loom_package.get('preset')})\n"
+            if loom_package
+            else ""
+        )
         body = (
             f"Variante : {key}\n"
             f"Modèle DSH : {spec['model_id']}\n"
             f"API : http://127.0.0.1:{spec['api_port']}/v1\n"
             f"Contexte {spec['context']:,} · slots KV {spec['slots']} · pool KV {spec['pool']:,}\n"
+            f"{prefill_line}"
+            f"{package_line}"
             f"Estimation mémoire : {est['total_gib']:.1f} GiB (GPU/GTT {est['gpu_gib']:.1f} GiB)\n"
             f"Conteneur dédié : {spec['container_name']} (image {spec['image']}, --pull=never)."
         )
