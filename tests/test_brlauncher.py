@@ -678,6 +678,149 @@ class CatalogAndSpecTests(unittest.TestCase):
         self.assertAlmostEqual(spec["estimate"]["total_gib"], 98.63, delta=0.05)
 
 
+class GufoTests(unittest.TestCase):
+    def setUp(self) -> None:
+        import brlauncher_gufo as gufo_mod
+
+        self.gufo = gufo_mod
+        self.cfg = copy.deepcopy(core.default_config())
+        self.catalog = gufo_mod.load_catalog()
+
+    def test_catalog_has_all_official_presets(self) -> None:
+        variants = self.catalog["variants"]
+        self.assertEqual(len(variants), 23)
+        expected = {
+            "clef-2-q4", "clef-2-q8", "deepseek41", "deepseek41-q2", "deepseek41-q4",
+            "deepseek41-1017", "embeddinggemma-2", "inkling-2-mini", "minimax-h3",
+            "nemochonk-nano-95b-a7b-q4", "qwen27-q4", "qwen27-q8", "qwen3-asr",
+            "qwen3-reranker-0.6b", "qwen3-tts", "flash-next-q4", "qwen4-35b-a3b-q4",
+            "qwen4-35b-a3b-q8", "qwen-image-2.1", "qwen-image-2.1-turbo", "yue2-3b",
+            "yue2-3b-legacy", "minicpm-o-5_5-uncensored-q4_k_m",
+        }
+        self.assertEqual(set(variants), expected)
+        self.assertEqual(self.catalog["image_repo"], "ghcr.io/gufo-org/toolboxes/gufo-runtime")
+        self.assertEqual(self.catalog["image_tag"], "0.46.0")
+        self.assertEqual(self.catalog["source_commit"], "bfb658d4fc406042e2bac270613df935a41678f9")
+        for key, variant in variants.items():
+            self.assertEqual(variant["files"], variant["bundleFiles"])
+            self.assertEqual(variant["minimumVersion"], "0.46.0")
+            self.assertTrue(variant["bundle"])
+            self.assertGreater(len(variant["bundleFiles"]), 0)
+            for entry in variant["bundleFiles"]:
+                self.assertRegex(entry["sha256"], r"^[0-9a-f]{64}$")
+                self.assertGreater(entry["size"], 0)
+                self.assertTrue(entry.get("repository"))
+                self.assertRegex(entry.get("revision") or "", r"^[0-9a-f]{40}$")
+        # yue2 has two HF repositories with overlapping file names: the catalog
+        # must prefix them by component to avoid duplicate bundleFiles names.
+        yue = variants["yue2-3b"]
+        self.assertEqual(yue["components"]["weights"]["entry"], "weights")
+        self.assertEqual(yue["components"]["vae"]["entry"], "vae")
+        names = [entry["name"] for entry in yue["bundleFiles"]]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertTrue(any(name.startswith("weights/") for name in names))
+        self.assertTrue(any(name.startswith("vae/") for name in names))
+
+    def test_download_plan_and_status(self) -> None:
+        plan = self.gufo.download_plan("qwen3-reranker-0.6b", self.catalog, cfg=self.cfg)
+        self.assertEqual(plan["files_total"], 8)
+        self.assertEqual(plan["files_pending"], 8)
+        self.assertEqual(plan["bytes_total"], 1207471008)
+        self.assertFalse(plan["ready"])
+        status = self.gufo.weight_status("qwen3-reranker-0.6b", self.catalog, cfg=self.cfg)
+        self.assertFalse(status["ready"])
+        self.assertEqual(len(status["missing"]), 8)
+        self.assertTrue(status["downloadable"])
+        self.assertTrue(status["launchable"])
+
+    def test_launch_spec_text_model(self) -> None:
+        with mock.patch.object(self.gufo, "local_image_refs", return_value=[]):
+            spec = self.gufo.launch_spec("qwen3-reranker-0.6b", self.cfg)
+        self.assertEqual(spec["image"], "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0")
+        self.assertIn("absente", spec["image_error"])
+        args = spec["args"]
+        self.assertIn("gufo", args)
+        self.assertIn("serve", args)
+        self.assertIn("rerank", args)
+        self.assertIn("--model", args)
+        self.assertIn("/models/qwen3-reranker-0.6b", args)
+        self.assertIn("--no-download", args)
+        self.assertIn("--served-model-name", args)
+        self.assertIn("qwen3-reranker-0.6b", args)
+        self.assertIn("--host", args)
+        self.assertIn("0.0.0.0", args)
+        self.assertIn("--port", args)
+        self.assertIn("8080", args)
+
+    def test_launch_spec_components(self) -> None:
+        with mock.patch.object(self.gufo, "local_image_refs", return_value=[]):
+            deep = self.gufo.launch_spec("deepseek41", self.cfg)
+            args = deep["args"]
+            self.assertIn("--dspark-model", args)
+            self.assertIn("--mmproj", args)
+            self.assertTrue(any(str(a).startswith("/models/deepseek41/") for a in args))
+            yue = self.gufo.launch_spec("yue2-3b", self.cfg)
+            yargs = yue["args"]
+            self.assertIn("audio-generation", yargs)
+            self.assertIn("--vae-model", yargs)
+            self.assertIn("/models/yue2-3b/vae", yargs)
+            self.assertIn("/models/yue2-3b/weights", yargs)
+            minimax = self.gufo.launch_spec("minimax-h3", self.cfg)
+            self.assertIn("video", minimax["args"])
+            self.assertIn("/models/minimax-h3", minimax["args"])
+
+    def test_omni_spec_requires_binary(self) -> None:
+        with mock.patch.object(self.gufo, "omni_binary", return_value=""):
+            spec = self.gufo.omni_launch_spec("minicpm-o-5_5-uncensored-q4_k_m", self.cfg)
+        self.assertIn("llama-omni-server introuvable", spec["image_error"])
+        self.assertEqual(spec["args"], [])
+        self.assertFalse(spec["status"]["launchable"])
+
+    def test_dsh_models(self) -> None:
+        gufo_models, omni_models = self.gufo.dsh_models(self.cfg)
+        self.assertEqual(len(gufo_models), 22)
+        self.assertEqual(len(omni_models), 1)
+        self.assertEqual(omni_models[0]["id"], "minicpm-o-5_5-uncensored-q4_k_m")
+        self.assertIn("audio", omni_models[0]["input"])
+        self.assertIn("image", omni_models[0]["input"])
+
+    def test_cli_list_and_download_dry_run(self) -> None:
+        listed = subprocess.run(
+            [sys.executable, str(ROOT / "brlauncher"), "gufo", "list", "--json"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        payload = json.loads(listed.stdout)
+        self.assertEqual(len(payload), 23)
+        dry = subprocess.run(
+            [
+                sys.executable, str(ROOT / "brlauncher"), "gufo", "download",
+                "qwen3-reranker-0.6b", "--dry-run",
+            ],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(dry.returncode, 0, dry.stderr)
+        self.assertIn("Plan de téléchargement", dry.stdout)
+        self.assertIn("qwen3-reranker-0.6b", dry.stdout)
+
+    def test_update_check_mocked(self) -> None:
+        image = "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0"
+        with mock.patch.object(self.gufo, "latest_version", return_value="0.46.0"), \
+                mock.patch.object(self.gufo, "local_image_refs", return_value=[image]):
+            check = self.gufo.check_update(self.cfg, self.catalog)
+        self.assertFalse(check["updateAvailable"])
+        self.assertTrue(check["imageInstalled"])
+        self.assertTrue(check["latestImageInstalled"])
+        plan = self.gufo.update_plan(check, self.catalog)
+        self.assertEqual(plan["status"], "current")
+
+
 class LoomDerivedPresetTests(unittest.TestCase):
     repo = "ghcr.io/peonist-ai/halogen-flash-server"
 
@@ -2473,12 +2616,23 @@ class DeepRiverAndDshTests(unittest.TestCase):
         generated = core.dsh_model_entries(self.cfg)["providers"]
         self.assertEqual(
             set(generated),
-            {"blackriver-launcher-halogen", "blackriver-launcher-deepriver"},
+            {
+                "blackriver-launcher-halogen",
+                "blackriver-launcher-deepriver",
+                "blackriver-launcher-gufo",
+                "blackriver-launcher-omni",
+            },
         )
         hal = generated["blackriver-launcher-halogen"]
         dr = generated["blackriver-launcher-deepriver"]
+        gufo = generated["blackriver-launcher-gufo"]
+        omni = generated["blackriver-launcher-omni"]
         self.assertEqual(len(hal["models"]), 33)
         self.assertEqual(len(dr["models"]), 11)
+        self.assertEqual(len(gufo["models"]), 22)
+        self.assertEqual(len(omni["models"]), 1)
+        self.assertEqual(gufo["baseURL"], "http://127.0.0.1:8744/v1")
+        self.assertEqual(omni["baseURL"], "http://127.0.0.1:8745/v1")
         hal_model_ids = [model["id"] for model in hal["models"]]
         self.assertIn("halogen-selfsynth-halogen-loom", hal_model_ids)
         self.assertIn("halogen-deepseek-v41-flash-loom", hal_model_ids)
@@ -2493,7 +2647,7 @@ class DeepRiverAndDshTests(unittest.TestCase):
         self.assertEqual(dr["streamIdleTimeoutMs"], core.DSH_MAX_TIMER_DELAY_MS)
         self.assertEqual(hal["timeoutMs"], core.DSH_MAX_TIMER_DELAY_MS)
         self.assertEqual(dr["timeoutMs"], core.DSH_MAX_TIMER_DELAY_MS)
-        all_ids = [m["id"] for p in (hal, dr) for m in p["models"]]
+        all_ids = [m["id"] for p in (hal, dr, gufo, omni) for m in p["models"]]
         self.assertEqual(len(all_ids), len(set(all_ids)))
         for provider in (hal, dr):
             self.assertEqual(provider["apiKeyEnv"], "BLACKRIVER_LOCAL_API_KEY")

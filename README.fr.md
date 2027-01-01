@@ -66,6 +66,7 @@ Il est volontairement prudent :
 | --- | --- |
 | **Halogen Flash** | Démarre, arrête et inspecte le conteneur Podman possédé (`blackriver-launcher-halogen`, API `8741`). Le catalogue fournit 33 variantes ; le profil de contexte, les slots KV, le cache KV8, la tour vision et le plafond de prefill se règlent depuis la GUI ou la CLI (les presets Loom imposent leur propre capacité). Pour SelfSynth et VQ13, un preset Loom dérivé à 1 048 576 tokens est matérialisé au démarrage sans modifier le bundle épinglé. La page propose aussi les boutons **Vérifier la mise à jour** / **Mettre à jour l'image** (et les commandes CLI `halogen check-update` / `halogen update`) qui comparent les tags du runtime et ne téléchargent une image plus récente qu'après confirmation explicite, sans arrêter le conteneur actif ni toucher aux poids. Une action explicite **Télécharger les fichiers manquants** (et `halogen download <variante> [--dry-run] [--yes]`) récupère les fichiers du bundle épinglé après confirmation, avec reprise, vérification taille/SHA-256, reçus `.verified.json`, progression et annulation ; les conflits existants ne sont jamais écrasés. Les 26 variantes en bundle épinglé, dont SelfSynth, passent par ce téléchargement explicite ; les 7 variantes historiques sans bundle signalent le téléchargement comme non supporté. |
 | **DeepRiver Flash** | Pilote `start.sh` / `stop.sh` du dépôt serveur voisin avec une configuration dédiée et des répertoires isolés `state/deepriver/{run,logs,cache}` sur l'API `8092`. Expose les 11 profils publiés par DeepRiver Flash Server. |
+| **Gufo** | Démarre, arrête et inspecte le conteneur Podman possédé (`blackriver-launcher-gufo`, API `8744`) avec l'image officielle `ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0`. Le catalogue fournit 22 presets Gufo officiels (texte, embedding, ASR, TTS, image, vidéo, décision, rerank, audio-generation) plus un preset omni MiniCPM-o 5.5 Uncensored séparé sur l'API `8745` qui exige `llama-omni-server` (llama.cpp-omni). Les téléchargements explicites utilisent le même chemin de reprise/SHA-256/reçus `.verified.json` que Halogen ; les mises à jour d'image demandent une confirmation et ne arrêtent jamais le conteneur actif ni ne modifient les poids. |
 | **Pool NPU** | Proxy permanent sur `8742` qui démarre un conteneur worker éphémère sur `/dev/accel/accel0` à chaque requête, avec keep-warm ASR / TTS optionnel, choix de modèle par tâche, 30 préréglages NPU et téléchargements explicites, reprenables et vérifiés par empreinte. |
 | **Passerelle unifiée** | Daemon résident sur `8740` : façade `/v1` compatible OpenAI pour Halogen et DeepRiver, avec chargement à la demande, un seul moteur lourd à la fois, file d'attente par modèle, TTL d'inactivité et keep-alives SSE. |
 | **Serveur MCP** | Point d'entrée Streamable HTTP sur `http://127.0.0.1:8743/mcp` exposant aux agents les outils NPU, les outils de bail GPU et les outils RiverFlash / Riverfield. |
@@ -80,6 +81,7 @@ Il est volontairement prudent :
 - **Variantes NemoChonk Loom mises à jour** (`nemochonk-loom-4slot`, `nemochonk-loom-1slot`) : épinglées sur la révision Hugging Face abliterated `b46a5dc6` et sur le programme `textiles` compatible de la **pull request ouverte #63** (commit `15cab78a`, pas encore fusionnée dans `main`), 72 fichiers, Loom 0.3.0, Halogen **0.24.2+**. Les poids réels totalisent 61,01 GiB dont 3,11 GiB de vision Pixtral (18 poids texte : 57,90 GiB) ; les tailles annoncées par le README amont sont contradictoires. Les deux presets partagent un seul dossier ; le preset 1 slot n'est conservé que pour compatibilité/tests explicites car le mode Loom natif 0.24.2+ exige au moins 2 slots et refuse les requêtes chat à 1 slot (HTTP 400).
 - **Provenance de l'asset** : le `model.json` patché de NemoChonk est fourni dans `assets/halogen-assets/nemochonk-loom-b46a5dc6-model.json` et correspond à la taille/SHA-256 du catalogue. Le launcher ne télécharge les fichiers d'un bundle que par une action explicite et confirmée (`halogen download` ou le bouton GUI) ; une variante n'est lançable que si tous les `bundleFiles` sont présents dans le répertoire des modèles avec les reçus `.verified.json` correspondants. Les 7 variantes historiques non-bundle n'ont pas de `bundleFiles` épinglé et signalent le téléchargement comme non supporté.
 - **Variante Loom SelfSynth désormais en bundle** (`selfsynth-halogen-loom`) : SelfSynth-V4 + W4-N16K16 v2 + DSpark MTP fusionné, épinglée sur la révision Hugging Face `a5dd142ff2147f9f6be6c46712a6d1ba30030b89` (9 `parameter/*.safetensors`, 308 841 999 048 octets / 287,63 GiB sur disque, dont deux tables Engram d'environ 94,4 GiB « disk-backed » ; l'ancien `mtp.safetensors` n'est plus référencé) et sur 16 fichiers programme/tokenizer/modèle du commit `d24fd8735f5f7b64f29ab73728f6b1b3b77d05c2` de `peonist-ai/textiles`, sur la **branche non fusionnée `feat/deepseek-v41-flash-selfsynth-w4n16k16`**. Au moment de la vérification, le README HF amont pointait encore vers `textiles/main`, dont le paquet DeepSeek-V4.1-Flash reste le programme VQ13-VQ12 incompatible. Le bundle compte 25 fichiers épinglés, Loom 0.3.0, Halogen **0.26.0+** (testé en amont sur l'image standard 0.26.0), 4 voies Loom, et le `model.json` source déclare le preset `chat` à 65 536 tokens. Le catalogue applique `loomPresetOverride` (contexte **1 048 576**, capacité de prefill 2 048, sortie max 8 192, 4 voies, cache préfixe 2, brouillon 5) dans un `model.json` dérivé et des liens symboliques relatifs sous `presets/` ; le paquet dérivé n'est matérialisé qu'au démarrage, après les gardes, sans modifier les 25 fichiers épinglés ni leurs reçus `.verified.json`. L'amont documente environ 106,08 GB résidents (98,83 GB MoE + 3,95 GB dense + 0,75 GB IO + 2,55 GB DSpark MTP) dans le pool standard de 110 GB. Le launcher convertit ce chiffre en 98,80 GiB (106 083 958 456 octets dans ses 7 fichiers de poids résidents) et budgète la disposition à 1 048 576 tokens à 1,60 GiB d'arène KV + 0,14 GiB de travail/hôte, soit 100,54 GiB estimés au total ; sur une machine de 128 GiB avec environ 109,6 GiB disponibles, le garde-fou RAM de 4 GiB ne bloque donc plus le démarrage. Les budgets 1M proviennent de `storage.loom`/`prepare.loom` et de sondes sur paquet stub ; aucune inférence 1M réelle ni performance locale ne sont mesurées par ce dépôt, et l'entrée dépend d'une branche amont non fusionnée tant qu'elle n'est pas fusionnée ou republiée. **NPU** : le fichier officiel `docs/NPU.md` au tag `v0.27.0` liste les mêmes 19 modèles NPU déjà couverts par le catalogue local de 30 préréglages (aucun nouveau modèle NPU officiel ajouté).
+- **Provider Gufo (v0.46.0)** : la release officielle `gufo-org/gufo` `v0.46.0` (commit `bfb658d4…`) est épinglée dans `catalog/gufo-variants.json` avec 22 presets modèles officiels et des listes de fichiers Hugging Face exactes (taille + SHA-256 + révision). Le preset MiniCPM-o 5.5 Uncensored Q4_K_M est un preset omni séparé : il télécharge le GGUF de langue plus `audio/`, `tts/`, `token2wav-gguf/`, `vision/` et le projecteur, et exige `llama-omni-server` (llama.cpp-omni commit `de250a94…`) car Gufo 0.46.0 ne supporte pas nativement `qwen35moe`. Le serveur omni détecte automatiquement les fichiers composants depuis le répertoire du modèle. L'image Gufo est téléchargée explicitement avec `gufo update --yes` ; le conteneur actif et les poids ne sont jamais arrêtés ou modifiés par une mise à jour d'image.
 - La vitesse et la qualité locales des nouveaux paquets communautaires ne sont pas nouvellement mesurées par ce dépôt.
 
 ## Architecture
@@ -111,6 +113,8 @@ Il est volontairement prudent :
 - `brlauncher_core.py` porte la configuration, les catalogues, les garde-fous,
   les enregistrements de propriété et le cycle de vie Halogen, DeepRiver et des
   commandes utilitaires.
+- `brlauncher_gufo.py` porte le provider Gufo : catalogue, téléchargements,
+  lancement, état, mise à jour d'image et modèles DSH.
 - `brlauncher_gui.py` est un client GTK 4 / libadwaita. Les opérations
   s'exécutent dans des threads de travail et la fenêtre actualise l'état toutes
   les 8 secondes.
@@ -130,6 +134,8 @@ Il est volontairement prudent :
 | `8743` | Serveur MCP : `/mcp` | Daemon du launcher |
 | `8741` | API Halogen Flash | Conteneur Podman possédé par le launcher |
 | `8092` | API DeepRiver Flash | Processus serveur possédé par le launcher |
+| `8744` | API Gufo | Conteneur Podman possédé par le launcher |
+| `8745` | API omni Gufo (MiniCPM) | Processus local ou conteneur possédé par le launcher |
 | `3080` | Interface web DeepSeek Harness | DSH (instance possédée ou externe détectée) |
 | `3100`, `8000`, `8790`, `3000` | Studio, backend, console et MCP Riverfield (installation de référence) | Stack Freefield ; ports lus dans son `.env` / `ports.env` |
 
@@ -156,10 +162,13 @@ Emplacements par défaut attendus par la configuration par défaut :
 | --- | --- | --- |
 | DeepRiver Flash Server | `~/BlackRiver-DeepRiver-Flash-Server` | Profils DeepRiver, `start.sh` / `stop.sh` |
 | Modèles BlackRiver Halogen | `~/BlackRiver-Halogen/models` | Volume de modèles Halogen (monté en lecture seule) |
+| Modèles Gufo | `~/BlackRiver-Halogen/models/gufo` | Volume de modèles Gufo (monté en lecture seule) |
 | Riverfield / Freefield | `~/freefield` | Stack Riverfield et point d'entrée MCP |
 | DeepSeek Harness | `~/deepseek-harness` | Interface web DSH et mise à jour |
 
-Tous ces chemins se modifient dans `config/launcher.json`.
+Tous ces chemins se modifient dans `config/launcher.json`. Le preset omni
+MiniCPM exige également `llama-omni-server` (llama.cpp-omni) compilé depuis le
+commit `de250a94…` ; il n'est pas fourni et n'est pas téléchargé implicitement.
 
 ## Démarrage rapide
 
@@ -221,11 +230,12 @@ conflit.
 ./brlauncher gui                      ouvrir la fenêtre GTK 4
 ./brlauncher status                   ressources, moteurs, garde-fous et processus GPU
 ./brlauncher guard                    vérifier les blocages de démarrage
-./brlauncher list                     lister les variantes Halogen et les profils DeepRiver
+./brlauncher list                     lister les variantes Halogen, les profils DeepRiver et les presets Gufo
 ./brlauncher dsh-models               afficher le bloc providers DSH généré (JSON)
 
 ./brlauncher halogen   {list,status,start,stop,logs,check-update,update,download}
 ./brlauncher deepriver {list,status,start,stop,logs}
+./brlauncher gufo      {list,status,start,stop,logs,download,check-update,update,omni-start,omni-stop,omni-logs}
 
 ./brlauncher gateway   {serve,start,stop,status,models,lease}
 ./brlauncher npu       {models,status,configure,download}
@@ -245,6 +255,10 @@ Exemples courants :
 ./brlauncher halogen download <variante> --dry-run    # afficher fichiers manquants, sources et conflits (sans réseau)
 ./brlauncher halogen download <variante> --yes        # téléchargement explicite et confirmé, reprise + SHA-256
 ./brlauncher deepriver start flash --yes
+./brlauncher gufo list                                # presets Gufo officiels + MiniCPM omni
+./brlauncher gufo download deepseek41 --dry-run       # afficher fichiers manquants, sources et conflits
+./brlauncher gufo start deepseek41 --yes              # démarrage explicite et confirmé du conteneur Gufo
+./brlauncher gufo omni-start --yes                    # preset omni MiniCPM (exige llama-omni-server)
 ./brlauncher gateway start                            # daemon résident en arrière-plan
 ./brlauncher gateway status --json
 ./brlauncher gateway lease status
@@ -270,6 +284,7 @@ défaut intégrées. Ses sections :
 | --- | --- |
 | `halogen` | Nom du conteneur, port API (`8741`), profil de contexte, slots KV, KV8, vision, plafond de prefill, dossier de cache de prompt, délai d'arrêt. |
 | `deepriver` | Dépôt serveur, fichier de configuration dédié, hôte, port (`8092`), délai d'arrêt. |
+| `gufo` | Nom du conteneur, port API (`8744`), dépôt/image (`0.46.0`), dossier de modèles, contexte/sessions, cache, vision/speculative, binaire/image omni/port (`8745`). |
 | `guards` | Marges de RAM et de GTT requises (GiB) avant de démarrer un moteur lourd. |
 | `gateway` | Hôte d'écoute, port passerelle (`8740`), port MCP (`8743`), TTL d'inactivité, délais de file et de bail, démarrage automatique, fournisseurs par défaut. |
 | `npu` | Activation, nom du conteneur worker, port proxy (`8742`), dossier de modèles, image, modèles cochés, liste keep-warm et TTL. |
@@ -281,7 +296,11 @@ URL, journaux de la passerelle et du harness, enregistrements de jobs
 RiverFlash et répertoires isolés DeepRiver `run/`, `logs/` et `cache/`. Les
 mises à jour du runtime Halogen enregistrent l'`imageVersion` choisie dans
 `state/halogen-runtime.json` et ajoutent les événements de pull/mise à jour à
-`state/halogen-update.log`.
+`state/halogen-update.log`. Les mises à jour du runtime Gufo enregistrent
+l'`imageVersion` choisie dans `state/gufo-runtime.json` et ajoutent les
+événements de pull/mise à jour à `state/gufo-update.log` ; le conteneur Gufo
+possédé et le processus omni sont enregistrés dans `state/gufo.json` et
+`state/gufo-omni.json`.
 
 Variables d'environnement :
 
@@ -302,6 +321,9 @@ Variables d'environnement :
 - **Aucune appropriation.** Un moteur déjà présent sur un port géré — instance
   DSH, stack Riverfield, conteneur ou processus GPU — est signalé et laissé
   intact. Arrêter une instance externe exige un consentement explicite.
+- **Propriété Gufo.** Le conteneur Gufo et le processus omni ne sont possédés
+  que si leur identité enregistrée correspond ; les conteneurs ou processus non
+  possédés ne sont jamais arrêtés.
 - **Un seul moteur lourd à la fois.** Avant tout démarrage Halogen ou
   DeepRiver, le launcher compare la RAM et la GTT libres à la marge configurée,
   inspecte les processus GPU KFD et refuse une coexistence dangereuse.
@@ -329,6 +351,7 @@ Variables d'environnement :
 ```text
 brlauncher                  point d'entrée CLI (argparse)
 brlauncher_core.py          configuration, catalogue, garde-fous, propriété, cycle de vie
+brlauncher_gufo.py          provider Gufo : catalogue, téléchargements, lancement, état, mise à jour, DSH
 brlauncher_gui.py           interface GTK 4 / libadwaita
 brlauncher_gateway.py       daemon résident : passerelle compatible OpenAI, bail GPU
 brlauncher_npu.py           pool NPU à la demande et proxy
@@ -337,6 +360,7 @@ brlauncher_riverflash.py    intégration Riverfield / RiverFlash
 brlauncher_harness.py       cycle de vie et mise à jour de DeepSeek Harness
 catalog/
   halogen-variants.json     catalogue des variantes Halogen Flash (33 variantes)
+  gufo-variants.json        presets Gufo v0.46.0 officiels + preset omni MiniCPM
   npu-models.json           préréglages des modèles NPU
 config/
   deepriver.launcher.env    profil DeepRiver dédié (état et port isolés)
@@ -356,10 +380,11 @@ tests/
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-La suite unitaire couvre le cœur, la CLI, la passerelle, le NPU, le MCP et
-RiverFlash avec des doubles et des mocks ; elle ne démarre ni conteneur ni
-moteur d'inférence. Au moment de la rédaction, elle compte 84 tests et s'exécute
-en une douzaine de secondes.
+La suite unitaire couvre le cœur, la CLI, la passerelle, le NPU, le MCP,
+RiverFlash et Gufo avec des doubles et des mocks ; elle ne démarre ni conteneur
+ni moteur d'inférence. Au moment de la rédaction, elle compte 97 tests et
+s'exécute en une quinzaine de secondes. Le test de fumée de la GUI affiche
+`gufo_rows=23` en plus des compteurs Halogen et DeepRiver existants.
 
 Test de fumée de la GUI (nécessite un affichage ; construit toutes les pages,
 exécute un cycle de rafraîchissement, affiche `GUI_SMOKE_OK …` puis quitte) :

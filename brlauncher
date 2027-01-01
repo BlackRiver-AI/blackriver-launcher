@@ -15,6 +15,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import brlauncher_core as core  # noqa: E402
+import brlauncher_gufo as gufo_mod  # noqa: E402
 
 
 def _print_json(value: Any) -> None:
@@ -163,6 +164,29 @@ def cmd_status(args: argparse.Namespace) -> int:
         print("  ATTENTION : identité du PID enregistré modifiée ; inspection manuelle requise.")
     if dr.get("untracked_pid"):
         print(f"  ATTENTION : processus DeepRiver non possédé dans le RUN_DIR (pid {dr['untracked_pid']['pid']}).")
+    try:
+        gs = gufo_mod.status(cfg, query_health=False)
+        go = gufo_mod.omni_status(cfg, query_health=False)
+        print(
+            "Gufo launcher : "
+            + (
+                f"possédé, variante {gs.get('variant')}, modèle {gs.get('model_id')}, "
+                f"API 127.0.0.1:{gs['api_port']}, prêt={gs['ready']}"
+                if gs.get("owned")
+                else f"inactif (conteneur {gs['container_name']} absent ou non possédé)"
+            )
+        )
+        print(
+            "Preset omni   : "
+            + (
+                f"possédé, variante {go.get('variant')}, modèle {go.get('model_id')}, "
+                f"API 127.0.0.1:{go['api_port']}, prêt={go['ready']}"
+                if go.get("owned")
+                else "inactif (aucun processus possédé)"
+            )
+        )
+    except Exception:
+        pass
     print(f"Conteneurs actifs : {', '.join(c['name'] for c in report['containers']) or 'aucun'}")
     workloads = report["gpu_workloads"]
     if workloads:
@@ -184,6 +208,7 @@ def cmd_list(args: argparse.Namespace) -> int:
         payload = {
             "halogen": core.list_halogen(cfg),
             "deepriver": core.list_deepriver(cfg),
+            "gufo": gufo_mod.list_variants(cfg),
         }
         _print_json(payload)
         return 0
@@ -222,6 +247,17 @@ def cmd_list(args: argparse.Namespace) -> int:
         print(f"{mark} {p['id']:24s} ctx={p['context_window']:7d} -> {p['name']!r}{suffix}")
         if p["reasons"]:
             print(f"       manque : {' ; '.join(p['reasons'])}")
+    print()
+    print("=== Gufo ===")
+    for row in gufo_mod.list_variants(cfg):
+        mark = "PRÊT" if row["available"] else "  - "
+        ws = row["weight_status"]
+        detail = "poids OK" if ws["ready"] else f"{len(ws['missing'])} fichier(s) manquant(s)"
+        if row["image_error"]:
+            detail += f" ; {row['image_error']}"
+        if not row["launchable"]:
+            detail += f" ; {row['unavailable_reason']}"
+        print(f"{mark} {row['key']:42s} {row['modality']:16s} {detail}")
     return 0
 
 
@@ -755,6 +791,211 @@ def cmd_deepriver_stop(args: argparse.Namespace) -> int:
 def cmd_deepriver_logs(args: argparse.Namespace) -> int:
     cfg = core.load_config()
     print(core.deepriver_logs(cfg, lines=args.lines))
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# Gufo (provider officiel v0.46.0) et preset omni MiniCPM
+# ---------------------------------------------------------------------------
+
+def cmd_gufo_list(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    rows = gufo_mod.list_variants(cfg)
+    if args.json:
+        _print_json(rows)
+        return 0
+    print(f"=== Gufo ({len(rows)} presets) ===")
+    for row in rows:
+        mark = "PRÊT" if row["available"] else "  - "
+        ws = row["weight_status"]
+        detail = "poids OK" if ws["ready"] else f"{len(ws['missing'])} fichier(s) manquant(s)"
+        if row["image_error"]:
+            detail += f" ; {row['image_error']}"
+        if not row["launchable"]:
+            detail += f" ; {row['unavailable_reason']}"
+        print(f"{mark} {row['key']:42s} {row['modality']:16s} {detail}")
+    return 0
+
+
+def cmd_gufo_status(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    status = gufo_mod.status(cfg, query_health=True)
+    omni = gufo_mod.omni_status(cfg, query_health=True)
+    if args.json:
+        _print_json({"gufo": status, "omni": omni})
+        return 0
+    print(f"Gufo launcher (API 127.0.0.1:{status['api_port']}) :")
+    if status["owned"]:
+        print(
+            f"  possédé, variante={status.get('variant')}, modèle={status.get('model_id')}, "
+            f"prêt={status['ready']}, santé={'oui' if status.get('health') else 'non'}"
+        )
+    else:
+        print("  inactif (aucun conteneur possédé)")
+    print(f"Preset omni (API 127.0.0.1:{omni['api_port']}) :")
+    if omni["owned"]:
+        print(
+            f"  possédé, variante={omni.get('variant')}, modèle={omni.get('model_id')}, "
+            f"prêt={omni['ready']}, santé={'oui' if omni.get('health') else 'non'}"
+        )
+    else:
+        print("  inactif (aucun processus possédé)")
+    return 0
+
+
+def cmd_gufo_start(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    spec = gufo_mod.launch_spec(args.key, cfg)
+    if args.json:
+        _print_json(spec)
+        return 0
+    print(f"Variante      : {spec['label']} ({spec['key']})")
+    print(f"Modèle DSH    : {spec['model_id']}")
+    print(f"Image         : {spec['image']} ({spec['image_error'] or 'locale'})")
+    print(f"Contexte      : {spec['context']} | sessions : {spec['sessions']}")
+    print(f"Commande      : {' '.join(spec['args'])}")
+    if args.dry_run:
+        return 0
+    if spec["image_error"]:
+        raise core.LauncherError(spec["image_error"])
+    _confirm(
+        f"Démarrer Gufo « {spec['label']} » sur 127.0.0.1:{spec['api_port']} ?",
+        assume_yes=args.yes,
+    )
+    result = gufo_mod.start(args.key, cfg, progress=lambda line: print(line, flush=True))
+    record = result["record"]
+    print(f"Gufo démarré : variante {record['variant']}, API http://127.0.0.1:{record['api_port']}/v1")
+    return 0
+
+
+def cmd_gufo_stop(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    status = gufo_mod.status(cfg, query_health=False)
+    if not status["owned"]:
+        print("Aucun conteneur Gufo possédé à arrêter.")
+        return 0
+    _confirm("Arrêter et retirer le conteneur Gufo possédé par le launcher ?", assume_yes=args.yes)
+    result = gufo_mod.stop(cfg)
+    print(result.get("message") or "Gufo arrêté et conteneur retiré.")
+    return 0
+
+
+def cmd_gufo_logs(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    print(gufo_mod.logs(cfg, lines=args.lines))
+    return 0
+
+
+def cmd_gufo_download(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    catalog = gufo_mod.load_catalog()
+    if args.dry_run:
+        plan = gufo_mod.download_plan(args.key, catalog, cfg=cfg)
+        if args.json:
+            _print_json(plan)
+            return 0
+        print(f"Plan de téléchargement : {args.key}")
+        print(f"  fichiers : {plan['files_total']} (manquants {plan['files_pending']})")
+        print(f"  octets   : {core.format_bytes(plan['bytes_total'])} (manquants {core.format_bytes(plan['bytes_pending'])})")
+        print(f"  prêt     : {plan['ready']}")
+        for entry in plan["entries"]:
+            print(f"  - {entry['state']:16s} {entry['rel']} ({core.format_bytes(entry['size'])})")
+        return 0
+    _confirm(
+        f"Télécharger les fichiers manquants de la variante Gufo « {args.key} » ? "
+        "Les fichiers existants en conflit ne sont jamais écrasés.",
+        assume_yes=args.yes,
+    )
+    result = gufo_mod.download(args.key, cfg, allow_download=True)
+    if args.json:
+        _print_json(result)
+        return 0
+    print(f"Téléchargement terminé : {result.get('files_downloaded', 0)} fichier(s) téléchargé(s).")
+    return 0
+
+
+def cmd_gufo_check_update(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    catalog = gufo_mod.load_catalog()
+    check = gufo_mod.check_update(cfg, catalog)
+    if args.json:
+        _print_json(check)
+        return 0
+    print(f"Gufo courant : {check['currentVersion']} ({check['currentImage']})")
+    print(f"Gufo dernier : {check['latestVersion']} ({check['latestImage']})")
+    print(f"Mise à jour   : {'oui' if check['updateAvailable'] else 'non'}")
+    if check.get("warning"):
+        print(f"Avertissement : {check['warning']}")
+    return 0
+
+
+def cmd_gufo_update(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    catalog = gufo_mod.load_catalog()
+    check = gufo_mod.check_update(cfg, catalog)
+    plan = gufo_mod.update_plan(check, catalog)
+    if args.json:
+        _print_json({"check": check, "plan": plan})
+        return 0
+    print(f"Gufo courant : {check['currentVersion']}")
+    print(f"Gufo dernier : {check['latestVersion']}")
+    print(f"Plan         : {plan['status']} (pull requis={plan['needsPull']})")
+    if args.dry_run:
+        return 0
+    if plan["status"] == "current":
+        print("Image Gufo déjà à jour.")
+        return 0
+    if plan["status"] == "check-failed":
+        raise core.LauncherError(plan.get("message") or "vérification impossible")
+    _confirm(
+        f"Mettre à jour l'image Gufo vers {plan['targetVersion']} ? "
+        "Le conteneur actif et les poids ne sont jamais modifiés.",
+        assume_yes=args.yes,
+    )
+    result = gufo_mod.perform_update(cfg, catalog, allow_pull=True)
+    print(f"Image Gufo mise à jour : {result.get('currentVersion')}")
+    return 0
+
+
+def cmd_gufo_omni_start(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    spec = gufo_mod.omni_launch_spec(args.key, cfg)
+    if args.json:
+        _print_json(spec)
+        return 0
+    print(f"Preset omni   : {spec['label']} ({spec['key']})")
+    print(f"Binaire       : {spec['binary'] or '—'}")
+    print(f"Image         : {spec['image'] or '—'}")
+    print(f"Commande      : {' '.join(spec['args'])}")
+    if args.dry_run:
+        return 0
+    if spec["image_error"]:
+        raise core.LauncherError(spec["image_error"])
+    _confirm(
+        f"Démarrer le preset omni « {spec['label']} » sur 127.0.0.1:{spec['api_port']} ?",
+        assume_yes=args.yes,
+    )
+    result = gufo_mod.omni_start(args.key, cfg, progress=lambda line: print(line, flush=True))
+    record = result["record"]
+    print(f"Preset omni démarré : variante {record['variant']}, API http://127.0.0.1:{record['api_port']}/v1")
+    return 0
+
+
+def cmd_gufo_omni_stop(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    status = gufo_mod.omni_status(cfg, query_health=False)
+    if not status["owned"]:
+        print("Aucun preset omni possédé à arrêter.")
+        return 0
+    _confirm("Arrêter le preset omni possédé par le launcher ?", assume_yes=args.yes)
+    result = gufo_mod.omni_stop(cfg)
+    print(result.get("message") or "Preset omni arrêté.")
+    return 0
+
+
+def cmd_gufo_omni_logs(args: argparse.Namespace) -> int:
+    cfg = core.load_config()
+    print(gufo_mod.omni_logs(cfg, lines=args.lines))
     return 0
 
 
@@ -1783,6 +2024,66 @@ def build_parser() -> argparse.ArgumentParser:
     d_logs = dsub.add_parser("logs", help="journaux du LOG_DIR isolé du launcher")
     d_logs.add_argument("--lines", type=int, default=200)
     d_logs.set_defaults(func=cmd_deepriver_logs)
+
+    gufo_p = sub.add_parser("gufo", help="gérer Gufo (conteneur dédié, API 8744)")
+    gsub = gufo_p.add_subparsers(dest="gufo_command", required=True)
+
+    g_list = gsub.add_parser("list", help="lister les presets Gufo")
+    g_list.add_argument("--json", action="store_true")
+    g_list.set_defaults(func=cmd_gufo_list)
+
+    g_status = gsub.add_parser("status", help="état du conteneur Gufo et du preset omni")
+    g_status.add_argument("--json", action="store_true")
+    g_status.set_defaults(func=cmd_gufo_status)
+
+    g_start = gsub.add_parser("start", help="démarrer une variante Gufo")
+    g_start.add_argument("key", help="clé de variante (ex. deepseek41)")
+    g_start.add_argument("--dry-run", action="store_true", help="afficher la commande sans lancer")
+    g_start.add_argument("--yes", "-y", action="store_true", help="ne pas demander de confirmation")
+    g_start.add_argument("--json", action="store_true")
+    g_start.set_defaults(func=cmd_gufo_start)
+
+    g_stop = gsub.add_parser("stop", help="arrêter et retirer le conteneur Gufo possédé")
+    g_stop.add_argument("--yes", "-y", action="store_true")
+    g_stop.set_defaults(func=cmd_gufo_stop)
+
+    g_logs = gsub.add_parser("logs", help="journaux du conteneur Gufo possédé")
+    g_logs.add_argument("--lines", type=int, default=200)
+    g_logs.set_defaults(func=cmd_gufo_logs)
+
+    g_download = gsub.add_parser(
+        "download", help="télécharger explicitement les fichiers Gufo manquants (reprise + SHA-256)"
+    )
+    g_download.add_argument("key", help="clé de variante du catalogue Gufo")
+    g_download.add_argument("--yes", "-y", action="store_true", help="confirmer sans invite interactive")
+    g_download.add_argument("--dry-run", action="store_true", help="afficher le plan sans télécharger")
+    g_download.add_argument("--json", action="store_true")
+    g_download.set_defaults(func=cmd_gufo_download)
+
+    g_check = gsub.add_parser("check-update", help="vérifier la dernière version Gufo (sans pull)")
+    g_check.add_argument("--json", action="store_true")
+    g_check.set_defaults(func=cmd_gufo_check_update)
+
+    g_update = gsub.add_parser("update", help="télécharger/enregistrer l'image Gufo (conteneur et poids intacts)")
+    g_update.add_argument("--yes", "-y", action="store_true", help="autoriser le pull sans confirmation")
+    g_update.add_argument("--dry-run", action="store_true", help="afficher le plan sans pull")
+    g_update.add_argument("--json", action="store_true")
+    g_update.set_defaults(func=cmd_gufo_update)
+
+    g_omni_start = gsub.add_parser("omni-start", help="démarrer le preset omni MiniCPM (llama-omni-server)")
+    g_omni_start.add_argument("key", nargs="?", default="minicpm-o-5_5-uncensored-q4_k_m")
+    g_omni_start.add_argument("--dry-run", action="store_true", help="afficher la commande sans lancer")
+    g_omni_start.add_argument("--yes", "-y", action="store_true", help="ne pas demander de confirmation")
+    g_omni_start.add_argument("--json", action="store_true")
+    g_omni_start.set_defaults(func=cmd_gufo_omni_start)
+
+    g_omni_stop = gsub.add_parser("omni-stop", help="arrêter le preset omni possédé")
+    g_omni_stop.add_argument("--yes", "-y", action="store_true")
+    g_omni_stop.set_defaults(func=cmd_gufo_omni_stop)
+
+    g_omni_logs = gsub.add_parser("omni-logs", help="journaux du preset omni possédé")
+    g_omni_logs.add_argument("--lines", type=int, default=200)
+    g_omni_logs.set_defaults(func=cmd_gufo_omni_logs)
 
     gw = sub.add_parser("gateway", help="daemon résident : gateway LLM 8740, proxy NPU 8742, MCP 8743")
     gwsub = gw.add_subparsers(dest="gateway_command", required=True)

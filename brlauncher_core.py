@@ -61,6 +61,8 @@ HALOGEN_CONTEXT_PROFILES: dict[str, dict[str, int]] = {
 
 DSH_HALOGEN_PROVIDER = "blackriver-launcher-halogen"
 DSH_DEEPRIVER_PROVIDER = "blackriver-launcher-deepriver"
+DSH_GUFO_PROVIDER = "blackriver-launcher-gufo"
+DSH_OMNI_PROVIDER = "blackriver-launcher-omni"
 DSH_API_KEY_ENV = "BLACKRIVER_LOCAL_API_KEY"
 DSH_MAX_TOKENS = 32768
 DSH_CONTEXT_WINDOW = 1048576
@@ -159,6 +161,28 @@ def default_config() -> dict[str, Any]:
             "host": "127.0.0.1",
             "port": 8092,
             "stop_timeout_s": 120,
+        },
+        "gufo": {
+            "container_name": "blackriver-launcher-gufo",
+            "api_port": 8744,
+            "image_repo": "ghcr.io/gufo-org/toolboxes/gufo-runtime",
+            "image_tag": "0.46.0",
+            "model_dir": str(Path.home() / "BlackRiver-Halogen" / "models" / "gufo"),
+            "host": "127.0.0.1",
+            "stop_timeout_s": 120,
+            "context": 131072,
+            "sessions": 1,
+            "n_gpu_layers": 99,
+            "cache_dir": "",
+            "cache_ram_bytes": 0,
+            "cache_disk_bytes": 0,
+            "vision": True,
+            "speculative": "auto",
+            "omni_binary": "",
+            "omni_image": "",
+            "omni_port": 8745,
+            "omni_context": 8192,
+            "omni_ngl": 99,
         },
         "guards": {
             "ram_headroom_gib": 4.0,
@@ -4053,12 +4077,18 @@ def guard_blockers(
         8741: "Halogen launcher",
         WORKSPACE_DEEPRIVER_PORT: "Workspace DeepRiver",
         int(cfg["deepriver"].get("port") or 8092): "DeepRiver launcher",
+        int((cfg.get("gufo") or {}).get("api_port") or 8744): "Gufo launcher",
+        int((cfg.get("gufo") or {}).get("omni_port") or 8745): "Gufo omni launcher",
     }
     target_port = None
     if engine == "halogen":
         target_port = int(cfg["halogen"].get("api_port") or 8741)
     elif engine == "deepriver":
         target_port = int(cfg["deepriver"].get("port") or 8092)
+    elif engine == "gufo":
+        target_port = int((cfg.get("gufo") or {}).get("api_port") or 8744)
+    elif engine == "omni":
+        target_port = int((cfg.get("gufo") or {}).get("omni_port") or 8745)
     for port, label in reserved.items():
         if not port_in_use(port):
             continue
@@ -4192,6 +4222,13 @@ def dsh_model_entries(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
             "input": ["text", "image"],
             "reasoningEfforts": dict(reasons),
         })
+    gufo_models: list[dict[str, Any]] = []
+    omni_models: list[dict[str, Any]] = []
+    try:
+        import brlauncher_gufo as gufo_mod
+        gufo_models, omni_models = gufo_mod.dsh_models(cfg)
+    except Exception:
+        gufo_models, omni_models = [], []
     return {
         "providers": {
             DSH_HALOGEN_PROVIDER: {
@@ -4220,6 +4257,32 @@ def dsh_model_entries(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
                     "supportsDeveloperRole": False,
                 },
                 "models": deepriver_models,
+            },
+            DSH_GUFO_PROVIDER: {
+                "displayName": "BlackRiver Launcher — Gufo",
+                "api": "openai-completions",
+                "baseURL": f"http://127.0.0.1:{int((cfg.get('gufo') or {}).get('api_port') or 8744)}/v1",
+                "apiKeyEnv": DSH_API_KEY_ENV,
+                "streamIdleTimeoutMs": DSH_MAX_TIMER_DELAY_MS,
+                "timeoutMs": DSH_REQUEST_TIMEOUT_MS,
+                "compat": {
+                    "maxTokensField": "max_tokens",
+                    "supportsDeveloperRole": False,
+                },
+                "models": gufo_models,
+            },
+            DSH_OMNI_PROVIDER: {
+                "displayName": "BlackRiver Launcher — Gufo Omni",
+                "api": "openai-completions",
+                "baseURL": f"http://127.0.0.1:{int((cfg.get('gufo') or {}).get('omni_port') or 8745)}/v1",
+                "apiKeyEnv": DSH_API_KEY_ENV,
+                "streamIdleTimeoutMs": DSH_MAX_TIMER_DELAY_MS,
+                "timeoutMs": DSH_REQUEST_TIMEOUT_MS,
+                "compat": {
+                    "maxTokensField": "max_tokens",
+                    "supportsDeveloperRole": False,
+                },
+                "models": omni_models,
             },
         }
     }

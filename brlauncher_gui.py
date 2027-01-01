@@ -30,6 +30,7 @@ from gi.repository import Adw, Gio, GLib, Gtk, Pango  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import brlauncher_core as core  # noqa: E402
+import brlauncher_gufo as gufo_mod  # noqa: E402
 import brlauncher_npu as npu_mod  # noqa: E402
 
 
@@ -46,12 +47,24 @@ class LauncherApp(Adw.Application):
         self.local_images: list[str] = []
         self.hal_rows: list[dict[str, Any]] = []
         self.dr_rows: list[dict[str, Any]] = []
+        self.gufo_rows: list[dict[str, Any]] = []
+        self.omni_rows: list[dict[str, Any]] = []
         self._hal_rows_by_key: dict[str, dict[str, Any]] = {}
         self._hal_row_keys: dict[Gtk.ListBoxRow, str] = {}
         self._dr_rows_by_id: dict[str, dict[str, Any]] = {}
         self._dr_row_ids: dict[Gtk.ListBoxRow, str] = {}
+        self._gufo_rows_by_key: dict[str, dict[str, Any]] = {}
+        self._gufo_row_keys: dict[Gtk.ListBoxRow, str] = {}
         self.hal_status: dict[str, Any] = {}
         self.dr_status: dict[str, Any] = {}
+        self.gufo_status: dict[str, Any] = {}
+        self.omni_status: dict[str, Any] = {}
+        self.selected_gufo_key: str | None = None
+        self.gufo_spec: dict[str, Any] | None = None
+        self.gufo_update_info: dict[str, Any] | None = None
+        self._gufo_downloading: bool = False
+        self._gufo_download_task: Any = None
+        self._gufo_download_progress: dict[str, Any] = {}
         self.gateway_status: dict[str, Any] = {}
         self.riverflash_status: dict[str, Any] = {}
         self.harness_status: dict[str, Any] = {}
@@ -135,11 +148,12 @@ class LauncherApp(Adw.Application):
         if not self._smoke_reported:
             rf_summary = (self.riverflash_status or {}).get("apps_summary") or {}
             print(
-                "GUI_SMOKE_NO_REFRESH hal_rows=%d dr_rows=%d npu_rows=%d npu_ready=%d npu_selected=%d"
+                "GUI_SMOKE_NO_REFRESH hal_rows=%d dr_rows=%d gufo_rows=%d npu_rows=%d npu_ready=%d npu_selected=%d"
                 " rf_apps=%d rf_ready=%d"
                 % (
                     len(self.hal_rows),
                     len(self.dr_rows),
+                    len(self.gufo_rows),
                     len(self.npu_rows),
                     sum(1 for row in self.npu_rows if row.get("ready")),
                     sum(1 for row in self.npu_rows if row.get("selected")),
@@ -215,6 +229,7 @@ class LauncherApp(Adw.Application):
         self.stack = Adw.ViewStack()
         self.stack.add_titled(self._build_halogen_page(), "halogen", "Halogen Flash")
         self.stack.add_titled(self._build_deepriver_page(), "deepriver", "DeepRiver Flash")
+        self.stack.add_titled(self._build_gufo_page(), "gufo", "Gufo")
         self.stack.add_titled(self._build_npu_page(), "npu", "Modèles NPU")
         self.stack.add_titled(self._build_riverfield_page(), "riverfield", "Riverfield")
         self.stack.add_titled(self._build_harness_page(), "harness", "Harness DSH")
@@ -615,6 +630,125 @@ class LauncherApp(Adw.Application):
         self.dr_logs_expander.set_child(logs_box)
         self.dr_logs_expander.connect("notify::expanded", self._on_dr_logs_expanded)
         right.append(self.dr_logs_expander)
+        return paned
+
+    # ---------------------------- Gufo --------------------------------
+
+    def _build_gufo_page(self) -> Gtk.Widget:
+        paned = Gtk.Paned(orientation=Gtk.Orientation.HORIZONTAL)
+        paned.set_wide_handle(True)
+        paned.set_position(400)
+
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        left.set_margin_top(10)
+        left.set_margin_bottom(10)
+        left.set_margin_start(10)
+        left.set_margin_end(6)
+        self.gufo_search = Gtk.SearchEntry()
+        self.gufo_search.set_placeholder_text("Filtrer les presets Gufo…")
+        self.gufo_search.connect("search-changed", self._on_gufo_search_changed)
+        left.append(self.gufo_search)
+        self.gufo_listbox = Gtk.ListBox()
+        self.gufo_listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self.gufo_listbox.set_filter_func(self._gufo_filter)
+        self.gufo_listbox.connect("row-selected", self._on_gufo_row_selected)
+        gufo_scroll = Gtk.ScrolledWindow()
+        gufo_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        gufo_scroll.set_vexpand(True)
+        gufo_scroll.set_child(self.gufo_listbox)
+        gufo_frame = Gtk.Frame()
+        gufo_frame.set_child(gufo_scroll)
+        left.append(gufo_frame)
+        paned.set_start_child(left)
+        paned.set_resize_start_child(False)
+        paned.set_shrink_start_child(False)
+
+        right_scroll = Gtk.ScrolledWindow()
+        right_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        right_scroll.set_hexpand(True)
+        right_scroll.set_vexpand(True)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        right.set_margin_top(12)
+        right.set_margin_bottom(16)
+        right.set_margin_start(14)
+        right.set_margin_end(14)
+        right_scroll.set_child(right)
+        paned.set_end_child(right_scroll)
+
+        self.gufo_title = Gtk.Label(label="Sélectionnez un preset Gufo", xalign=0)
+        self.gufo_title.set_wrap(True)
+        self.gufo_title.add_css_class("title-3")
+        right.append(self.gufo_title)
+
+        self.gufo_badges = Gtk.Label(label="", xalign=0)
+        self.gufo_badges.set_wrap(True)
+        self.gufo_badges.add_css_class("caption")
+        self.gufo_badges.add_css_class("dim-label")
+        right.append(self.gufo_badges)
+
+        self.gufo_state_label = Gtk.Label(label="", xalign=0)
+        self.gufo_state_label.set_wrap(True)
+        self.gufo_state_label.set_selectable(True)
+        right.append(self.gufo_state_label)
+
+        self.gufo_summary = Gtk.Label(label="", xalign=0)
+        self.gufo_summary.set_wrap(True)
+        self.gufo_summary.set_selectable(True)
+        right.append(self.gufo_summary)
+
+        self.gufo_cmd_expander = Gtk.Expander(label="Commande podman prévue")
+        cmd_scroll, self.gufo_cmd_view, self.gufo_cmd_buffer = self._make_text_view(110)
+        self.gufo_cmd_expander.set_child(cmd_scroll)
+        right.append(self.gufo_cmd_expander)
+
+        action_box, self.gufo_start_btn, self.gufo_stop_btn, self.gufo_spinner, self.gufo_op_label = (
+            self._make_actions()
+        )
+        self.gufo_start_btn.connect("clicked", self._on_gufo_start_clicked)
+        self.gufo_stop_btn.connect("clicked", self._on_gufo_stop_clicked)
+        right.append(action_box)
+        right.append(self.gufo_op_label)
+
+        self.gufo_download_btn = Gtk.Button(label="Télécharger les fichiers manquants")
+        self.gufo_download_btn.add_css_class("suggested-action")
+        self.gufo_download_btn.connect("clicked", self._on_gufo_download_clicked)
+        right.append(self.gufo_download_btn)
+        self.gufo_download_label = Gtk.Label(label="", xalign=0)
+        self.gufo_download_label.set_wrap(True)
+        self.gufo_download_label.set_selectable(True)
+        self.gufo_download_label.add_css_class("caption")
+        self.gufo_download_label.add_css_class("dim-label")
+        right.append(self.gufo_download_label)
+
+        update_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        self.gufo_update_check_btn = Gtk.Button(label="Vérifier la mise à jour")
+        self.gufo_update_check_btn.connect("clicked", self._on_gufo_check_update_clicked)
+        self.gufo_update_apply_btn = Gtk.Button(label="Mettre à jour l'image")
+        self.gufo_update_apply_btn.add_css_class("suggested-action")
+        self.gufo_update_apply_btn.connect("clicked", self._on_gufo_update_clicked)
+        update_row.append(self.gufo_update_check_btn)
+        update_row.append(self.gufo_update_apply_btn)
+        right.append(update_row)
+        self.gufo_update_label = Gtk.Label(label="", xalign=0)
+        self.gufo_update_label.set_wrap(True)
+        self.gufo_update_label.set_selectable(True)
+        self.gufo_update_label.add_css_class("caption")
+        self.gufo_update_label.add_css_class("dim-label")
+        right.append(self.gufo_update_label)
+
+        self.gufo_logs_expander = Gtk.Expander(label="Journaux Gufo")
+        logs_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        logs_scroll, self.gufo_logs_view, self.gufo_logs_buffer = self._make_text_view(180)
+        logs_box.append(logs_scroll)
+        logs_btn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL)
+        logs_refresh_btn = Gtk.Button(label="Rafraîchir les journaux")
+        logs_refresh_btn.set_halign(Gtk.Align.START)
+        logs_refresh_btn.connect("clicked", lambda *_a: self._refresh_gufo_logs())
+        logs_btn_row.append(logs_refresh_btn)
+        logs_box.append(logs_btn_row)
+        self.gufo_logs_expander.set_child(logs_box)
+        self.gufo_logs_expander.connect("notify::expanded", self._on_gufo_logs_expanded)
+        right.append(self.gufo_logs_expander)
         return paned
 
     # -------------------- Modèles NPU ---------------------------------
@@ -2179,11 +2313,17 @@ class LauncherApp(Adw.Application):
             self.local_images = []
         self.hal_rows = core.list_halogen(self.cfg, catalog=self.catalog, local_images=self.local_images)
         self.dr_rows = core.list_deepriver(self.cfg)
+        self.gufo_rows = gufo_mod.list_variants(self.cfg)
+        self.omni_rows = [row for row in self.gufo_rows if row.get("modality") == "omni"]
         self._hal_rows_by_key = {row["key"]: row for row in self.hal_rows}
         self._dr_rows_by_id = {row["id"]: row for row in self.dr_rows}
+        self._gufo_rows_by_key = {row["key"]: row for row in self.gufo_rows}
+        self.gufo_status = gufo_mod.status(self.cfg, query_health=False)
+        self.omni_status = gufo_mod.omni_status(self.cfg, query_health=False)
         self._loading = True
         self._populate_halogen_list()
         self._populate_deepriver_list()
+        self._populate_gufo_list()
         self._load_halogen_widgets_from_cfg()
 
         preferred = "qwen4-35b-a3b-ht4-abliterated-fp8g"
@@ -2206,9 +2346,20 @@ class LauncherApp(Adw.Application):
                 self.dr_listbox.select_row(row)
                 break
 
+        preferred_gufo = "deepseek41"
+        if preferred_gufo not in self._gufo_rows_by_key:
+            ready_gufo = [row["key"] for row in self.gufo_rows if row["available"]]
+            preferred_gufo = ready_gufo[0] if ready_gufo else (self.gufo_rows[0]["key"] if self.gufo_rows else "")
+        self.selected_gufo_key = preferred_gufo or None
+        for row, key in self._gufo_row_keys.items():
+            if key == self.selected_gufo_key:
+                self.gufo_listbox.select_row(row)
+                break
+
         self._loading = False
         self._update_halogen_detail()
         self._update_deepriver_detail()
+        self._update_gufo_detail()
         self._refresh_npu_models_sync()
 
     def _populate_halogen_list(self) -> None:
@@ -2309,6 +2460,131 @@ class LauncherApp(Adw.Application):
             row.set_child(box)
             self.dr_listbox.append(row)
             self._dr_row_ids[row] = pid
+
+    def _populate_gufo_list(self) -> None:
+        child = self.gufo_listbox.get_first_child()
+        while child is not None:
+            nxt = child.get_next_sibling()
+            self.gufo_listbox.remove(child)
+            child = nxt
+        self._gufo_row_keys = {}
+        for data in self.gufo_rows:
+            key = data["key"]
+            ws = data.get("weight_status") or {}
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            box.set_margin_top(7)
+            box.set_margin_bottom(7)
+            box.set_margin_start(8)
+            box.set_margin_end(8)
+            title = Gtk.Label(label=data.get("label") or key, xalign=0)
+            title.set_wrap(True)
+            title.set_max_width_chars(38)
+            title.add_css_class("heading")
+            if data["available"]:
+                sub_text = f"PRÊT · {key} · {float(data.get('weights_gib') or 0):.1f} GiB"
+            elif not data.get("launchable"):
+                sub_text = f"NON LANÇABLE · {key} · {data.get('unavailable_reason') or ''}"
+            else:
+                reasons: list[str] = []
+                if ws.get("missing"):
+                    reasons.append(f"{len(ws['missing'])} fichier(s) manquant(s)")
+                if not data.get("image"):
+                    reasons.append(data.get("image_error") or "image locale absente")
+                sub_text = f"INCOMPLET · {key}" + (" · " + " ; ".join(reasons) if reasons else "")
+            sub = Gtk.Label(label=sub_text, xalign=0)
+            sub.set_wrap(True)
+            sub.set_max_width_chars(42)
+            sub.add_css_class("caption")
+            if data["available"]:
+                sub.add_css_class("dim-label")
+            else:
+                sub.add_css_class("warning")
+            box.append(title)
+            box.append(sub)
+            row.set_child(box)
+            self.gufo_listbox.append(row)
+            self._gufo_row_keys[row] = key
+
+    def _gufo_filter(self, row: Gtk.ListBoxRow) -> bool:
+        query = str(getattr(self, "_gufo_query", "") or "").strip().lower()
+        if not query:
+            return True
+        key = self._gufo_row_keys.get(row, "")
+        data = self._gufo_rows_by_key.get(key) or {}
+        haystack = " ".join(
+            str(data.get(field) or "")
+            for field in ("key", "label", "modality", "provider", "license", "note")
+        ).lower()
+        return query in haystack
+
+    def _on_gufo_search_changed(self, entry: Gtk.SearchEntry) -> None:
+        self._gufo_query = entry.get_text()
+        self.gufo_listbox.invalidate_filter()
+
+    def _on_gufo_row_selected(self, _listbox: Gtk.ListBox, row: Gtk.ListBoxRow | None) -> None:
+        if row is None:
+            return
+        self.selected_gufo_key = self._gufo_row_keys.get(row)
+        self._update_gufo_detail()
+
+    def _update_gufo_detail(self) -> None:
+        key = self.selected_gufo_key
+        data = self._gufo_rows_by_key.get(key) if key else None
+        if not data:
+            self.gufo_title.set_text("Sélectionnez un preset Gufo")
+            self.gufo_badges.set_text("")
+            self.gufo_state_label.set_text("")
+            self.gufo_summary.set_text("")
+            self.gufo_cmd_buffer.set_text("")
+            self.gufo_download_label.set_text("")
+            self.gufo_update_label.set_text("")
+            return
+        self.gufo_title.set_text(data.get("label") or key)
+        ws = data.get("weight_status") or {}
+        badges = [
+            str(data.get("modality") or "llm"),
+            f"{float(data.get('weights_gib') or 0):.1f} GiB",
+            f"ctx {int(data.get('context') or 0):,}",
+            str(data.get("license") or ""),
+        ]
+        self.gufo_badges.set_text(" · ".join(badges))
+        state = "PRÊT" if data.get("available") else "INCOMPLET"
+        if not data.get("launchable"):
+            state = "NON LANÇABLE"
+        self.gufo_state_label.set_text(
+            f"{state} · {len(ws.get('missing') or [])} fichier(s) manquant(s) · "
+            f"image {data.get('image') or 'absente'}"
+        )
+        self.gufo_summary.set_text(data.get("note") or "")
+        try:
+            spec = gufo_mod.launch_spec(key, self.cfg)
+            self.gufo_spec = spec
+            self.gufo_cmd_buffer.set_text(" ".join(spec.get("args") or []))
+            self.gufo_download_label.set_text(
+                f"{len(ws.get('missing') or [])} fichier(s) manquant(s) · "
+                f"{core.format_bytes(sum(int(f.get('size') or 0) for f in (data.get('bundleFiles') or [])))} au total"
+            )
+        except Exception as exc:
+            self.gufo_spec = None
+            self.gufo_cmd_buffer.set_text(f"(commande indisponible : {exc})")
+        self.gufo_start_btn.set_sensitive(bool(self.gufo_spec and not self.gufo_spec.get("image_error")))
+        self.gufo_stop_btn.set_sensitive(bool(self.gufo_status.get("owned")))
+        self.gufo_download_btn.set_sensitive(bool(data.get("downloadable")))
+        self.gufo_update_label.set_text(
+            f"Image courante : {gufo_mod.current_version(self.cfg)} · "
+            f"conteneur : {'actif' if self.gufo_status.get('owned') else 'inactif'}"
+        )
+
+    def _refresh_gufo_logs(self) -> None:
+        try:
+            self.gufo_logs_buffer.set_text(gufo_mod.logs(self.cfg, lines=200))
+        except Exception as exc:
+            self.gufo_logs_buffer.set_text(f"(journaux Gufo indisponibles : {exc})")
+
+    def _on_gufo_logs_expanded(self, expander: Gtk.Expander, _pspec: Any) -> None:
+        if expander.get_expanded():
+            self._refresh_gufo_logs()
 
     def _load_halogen_widgets_from_cfg(self) -> None:
         opts = self.cfg.get("halogen") or {}
@@ -3184,6 +3460,13 @@ class LauncherApp(Adw.Application):
 
                 extra["gateway"] = gateway.gateway_status(cfg_snapshot)
                 try:
+                    import brlauncher_gufo as gufo_mod
+                    extra["gufo_rows"] = gufo_mod.list_variants(cfg_snapshot)
+                    extra["gufo_status"] = gufo_mod.status(cfg_snapshot, query_health=False)
+                    extra["omni_status"] = gufo_mod.omni_status(cfg_snapshot, query_health=False)
+                except Exception as gufo_error:  # pragma: no cover - défense UI
+                    extra["gufo_error"] = str(gufo_error)
+                try:
                     extra["riverflash"] = riverflash.RiverFlashManager(cfg_snapshot, None).status()
                 except Exception as rf_error:  # pragma: no cover - défense UI
                     extra["riverflash"] = {"ok": False, "error": str(rf_error), "freefield": {}}
@@ -3233,6 +3516,7 @@ class LauncherApp(Adw.Application):
             self._initial_refresh_done = True
             self._update_halogen_detail()
             self._update_deepriver_detail()
+            self._update_gufo_detail()
             self._update_services_detail()
             self._update_npu_controls()
             self._update_riverfield_detail()
@@ -3244,6 +3528,12 @@ class LauncherApp(Adw.Application):
         self.report = report
         self.hal_status = report.get("halogen") or {}
         self.dr_status = report.get("deepriver") or {}
+        if extra:
+            self.gufo_rows = extra.get("gufo_rows") or self.gufo_rows
+            self.gufo_status = extra.get("gufo_status") or self.gufo_status
+            self.omni_status = extra.get("omni_status") or self.omni_status
+            self._gufo_rows_by_key = {row["key"]: row for row in self.gufo_rows}
+            self._populate_gufo_list()
         self._initial_refresh_done = True
         res = report.get("resources") or {}
         memlock = res.get("hard_memlock_bytes")
@@ -3265,6 +3555,7 @@ class LauncherApp(Adw.Application):
         self.guard_label.set_text(summary)
         self._update_halogen_detail()
         self._update_deepriver_detail()
+        self._update_gufo_detail()
         self._update_services_detail()
         self._update_riverfield_detail()
         self._update_harness_detail()
@@ -3272,12 +3563,13 @@ class LauncherApp(Adw.Application):
             self._smoke_reported = True
             rf_summary = (self.riverflash_status or {}).get("apps_summary") or {}
             print(
-                "GUI_SMOKE_OK hal_rows=%d dr_rows=%d hal_blockers=%d dr_blockers=%d"
+                "GUI_SMOKE_OK hal_rows=%d dr_rows=%d gufo_rows=%d hal_blockers=%d dr_blockers=%d"
                 " npu_rows=%d npu_ready=%d npu_selected=%d rf_apps=%d rf_ready=%d rf_freefield=%d"
                 " hal_update_btns=%d hal_download_btns=%d"
                 % (
                     len(self.hal_rows),
                     len(self.dr_rows),
+                    len(self.gufo_rows),
                     len(blockers),
                     len(core.guard_blockers(self.cfg, engine="deepriver", hal_status=self.hal_status)),
                     len(self.npu_rows),
@@ -3304,6 +3596,7 @@ class LauncherApp(Adw.Application):
         for spinner in (
             self.hal_spinner,
             self.dr_spinner,
+            self.gufo_spinner,
             self.gw_spinner,
             self.rf_spinner,
             self.harness_spinner,
@@ -3312,6 +3605,7 @@ class LauncherApp(Adw.Application):
             spinner.set_spinning(busy)
         self.hal_listbox.set_sensitive(not busy)
         self.dr_listbox.set_sensitive(not busy)
+        self.gufo_listbox.set_sensitive(not busy)
         if busy:
             for btn in (
                 self.hal_start_btn,
@@ -3321,6 +3615,11 @@ class LauncherApp(Adw.Application):
                 self.hal_update_apply_btn,
                 self.dr_start_btn,
                 self.dr_stop_btn,
+                self.gufo_start_btn,
+                self.gufo_stop_btn,
+                self.gufo_download_btn,
+                self.gufo_update_check_btn,
+                self.gufo_update_apply_btn,
                 self.gw_start_btn,
                 self.gw_stop_btn,
             ):
@@ -3984,6 +4283,147 @@ class LauncherApp(Adw.Application):
             self._toast("DeepRiver arrêté")
 
         self._run_worker(work, done, self.dr_op_label)
+
+    # ------------------------------------------------------------------
+    # Opérations Gufo
+    # ------------------------------------------------------------------
+
+    def _on_gufo_start_clicked(self, *_args: Any) -> None:
+        if self._busy or not self.selected_gufo_key:
+            return
+        data = self._gufo_rows_by_key.get(self.selected_gufo_key) or {}
+        body = (
+            f"Preset : {data.get('label') or self.selected_gufo_key}\n"
+            f"Modèle DSH : {self.selected_gufo_key}\n"
+            "Le conteneur Gufo possédé sera démarré sur le port dédié 8744."
+        )
+        self._confirm(
+            f"Démarrer Gufo — {data.get('label') or self.selected_gufo_key} ?",
+            body,
+            "Démarrer",
+            lambda: self._do_gufo_start(str(self.selected_gufo_key)),
+        )
+
+    def _do_gufo_start(self, key: str) -> None:
+        self._set_busy(True)
+        self._set_status(self.gufo_op_label, "Démarrage Gufo…", None)
+        cfg_snapshot = copy.deepcopy(self.cfg)
+
+        def work() -> Any:
+            return gufo_mod.start(key, cfg_snapshot)
+
+        def done(result: Any) -> None:
+            record = result["record"]
+            self._set_status(
+                self.gufo_op_label,
+                f"Gufo démarré : variante {record['variant']}, API http://127.0.0.1:{record['api_port']}/v1.",
+                "success",
+            )
+            self._toast("Gufo démarré")
+
+        self._run_worker(work, done, self.gufo_op_label)
+
+    def _on_gufo_stop_clicked(self, *_args: Any) -> None:
+        if self._busy:
+            return
+        self._confirm(
+            "Arrêter Gufo launcher ?",
+            "Le conteneur Gufo possédé sera arrêté et retiré ; les poids ne sont pas modifiés.",
+            "Arrêter",
+            self._do_gufo_stop,
+            destructive=True,
+        )
+
+    def _do_gufo_stop(self) -> None:
+        self._set_busy(True)
+        self._set_status(self.gufo_op_label, "Arrêt du conteneur Gufo possédé…", None)
+        cfg_snapshot = copy.deepcopy(self.cfg)
+
+        def work() -> Any:
+            return gufo_mod.stop(cfg_snapshot)
+
+        def done(result: Any) -> None:
+            self._set_status(self.gufo_op_label, result.get("message") or "Gufo arrêté.", "success")
+            self._toast("Gufo arrêté")
+
+        self._run_worker(work, done, self.gufo_op_label)
+
+    def _on_gufo_download_clicked(self, *_args: Any) -> None:
+        if self._busy or not self.selected_gufo_key:
+            return
+        data = self._gufo_rows_by_key.get(self.selected_gufo_key) or {}
+        self._confirm(
+            f"Télécharger les fichiers manquants de « {data.get('label') or self.selected_gufo_key} » ?",
+            "Les fichiers existants en conflit ne sont jamais écrasés. Les transferts sont reprenables et vérifiés par SHA-256.",
+            "Télécharger",
+            lambda: self._do_gufo_download(str(self.selected_gufo_key)),
+        )
+
+    def _do_gufo_download(self, key: str) -> None:
+        self._set_busy(True)
+        self._set_status(self.gufo_op_label, "Téléchargement Gufo…", None)
+        cfg_snapshot = copy.deepcopy(self.cfg)
+
+        def work() -> Any:
+            return gufo_mod.download(key, cfg_snapshot, allow_download=True)
+
+        def done(result: Any) -> None:
+            self._set_status(
+                self.gufo_op_label,
+                f"Téléchargement terminé : {result.get('files_downloaded', 0)} fichier(s) téléchargé(s).",
+                "success",
+            )
+            self._toast("Téléchargement Gufo terminé")
+
+        self._run_worker(work, done, self.gufo_op_label)
+
+    def _on_gufo_check_update_clicked(self, *_args: Any) -> None:
+        if self._busy:
+            return
+        self._set_status(self.gufo_update_label, "Vérification de la version Gufo…", None)
+        cfg_snapshot = copy.deepcopy(self.cfg)
+
+        def work() -> Any:
+            return gufo_mod.check_update(cfg_snapshot)
+
+        def done(result: Any) -> None:
+            self.gufo_update_info = result
+            self._set_status(
+                self.gufo_update_label,
+                f"Gufo courant {result.get('currentVersion')} · dernier {result.get('latestVersion')} · "
+                f"mise à jour={'oui' if result.get('updateAvailable') else 'non'}",
+                "success" if result.get("updateAvailable") else None,
+            )
+
+        self._run_worker(work, done, self.gufo_update_label)
+
+    def _on_gufo_update_clicked(self, *_args: Any) -> None:
+        if self._busy:
+            return
+        self._confirm(
+            "Mettre à jour l'image Gufo ?",
+            "Le conteneur actif et les poids ne sont jamais modifiés. Le pull nécessite une confirmation explicite.",
+            "Mettre à jour",
+            self._do_gufo_update,
+        )
+
+    def _do_gufo_update(self) -> None:
+        self._set_busy(True)
+        self._set_status(self.gufo_update_label, "Mise à jour de l'image Gufo…", None)
+        cfg_snapshot = copy.deepcopy(self.cfg)
+
+        def work() -> Any:
+            return gufo_mod.perform_update(cfg_snapshot, allow_pull=True)
+
+        def done(result: Any) -> None:
+            self._set_status(
+                self.gufo_update_label,
+                f"Image Gufo mise à jour : {result.get('currentVersion')}",
+                "success",
+            )
+            self._toast("Image Gufo mise à jour")
+
+        self._run_worker(work, done, self.gufo_update_label)
 
     # ------------------------------------------------------------------
     # Opérations Gateway / NPU
