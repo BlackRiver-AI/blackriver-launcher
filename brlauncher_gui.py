@@ -62,6 +62,7 @@ class LauncherApp(Adw.Application):
         self.selected_gufo_key: str | None = None
         self.gufo_spec: dict[str, Any] | None = None
         self.gufo_update_info: dict[str, Any] | None = None
+        self.gufo_overrides: dict[str, Any] = {}
         self._gufo_downloading: bool = False
         self._gufo_download_task: Any = None
         self._gufo_download_progress: dict[str, Any] = {}
@@ -695,6 +696,10 @@ class LauncherApp(Adw.Application):
         self.gufo_summary.set_wrap(True)
         self.gufo_summary.set_selectable(True)
         right.append(self.gufo_summary)
+
+        self.gufo_context_row = self._make_entry_row("Contexte (vide = preset)")
+        self.gufo_context_row.connect("notify::text", self._on_gufo_context_changed)
+        right.append(self.gufo_context_row)
 
         self.gufo_cmd_expander = Gtk.Expander(label="Commande podman prévue")
         cmd_scroll, self.gufo_cmd_view, self.gufo_cmd_buffer = self._make_text_view(110)
@@ -2462,6 +2467,7 @@ class LauncherApp(Adw.Application):
             self._dr_row_ids[row] = pid
 
     def _populate_gufo_list(self) -> None:
+        selected_key = self.selected_gufo_key
         child = self.gufo_listbox.get_first_child()
         while child is not None:
             nxt = child.get_next_sibling()
@@ -2505,6 +2511,11 @@ class LauncherApp(Adw.Application):
             row.set_child(box)
             self.gufo_listbox.append(row)
             self._gufo_row_keys[row] = key
+        if selected_key:
+            for row, key in self._gufo_row_keys.items():
+                if key == selected_key:
+                    self.gufo_listbox.select_row(row)
+                    break
 
     def _gufo_filter(self, row: Gtk.ListBoxRow) -> bool:
         query = str(getattr(self, "_gufo_query", "") or "").strip().lower()
@@ -2527,6 +2538,16 @@ class LauncherApp(Adw.Application):
             return
         self.selected_gufo_key = self._gufo_row_keys.get(row)
         self._update_gufo_detail()
+
+    def _on_gufo_context_changed(self, row: Adw.EntryRow, _pspec: Any) -> None:
+        text = row.get_text().strip()
+        if not text:
+            self.gufo_overrides.pop("context", None)
+            return
+        try:
+            self.gufo_overrides["context"] = int(text)
+        except ValueError:
+            self.gufo_overrides.pop("context", None)
 
     def _update_gufo_detail(self) -> None:
         key = self.selected_gufo_key
@@ -2557,8 +2578,11 @@ class LauncherApp(Adw.Application):
             f"image {data.get('image') or 'absente'}"
         )
         self.gufo_summary.set_text(data.get("note") or "")
+        current_context = str(self.gufo_overrides.get("context") or "")
+        if self.gufo_context_row.get_text().strip() != current_context:
+            self.gufo_context_row.set_text(current_context)
         try:
-            spec = gufo_mod.launch_spec(key, self.cfg)
+            spec = gufo_mod.launch_spec(key, self.cfg, overrides=self.gufo_overrides)
             self.gufo_spec = spec
             self.gufo_cmd_buffer.set_text(" ".join(spec.get("args") or []))
             self.gufo_download_label.set_text(
@@ -4310,7 +4334,7 @@ class LauncherApp(Adw.Application):
         cfg_snapshot = copy.deepcopy(self.cfg)
 
         def work() -> Any:
-            return gufo_mod.start(key, cfg_snapshot)
+            return gufo_mod.start(key, cfg_snapshot, overrides=self.gufo_overrides)
 
         def done(result: Any) -> None:
             record = result["record"]
