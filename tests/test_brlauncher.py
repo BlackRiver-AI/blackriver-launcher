@@ -776,6 +776,28 @@ class GufoTests(unittest.TestCase):
         self.assertEqual(spec["args"], [])
         self.assertFalse(spec["status"]["launchable"])
 
+    def test_start_prefixes_podman(self) -> None:
+        spec = {
+            "key": "deepseek41",
+            "label": "DeepSeek",
+            "image": "ghcr.io/gufo-org/toolboxes/gufo-runtime:0.46.0",
+            "image_error": "",
+            "api_port": 8744,
+            "container_name": "blackriver-launcher-gufo",
+            "args": ["run", "-d", "--name", "blackriver-launcher-gufo"],
+        }
+        with mock.patch.object(self.gufo, "launch_spec", return_value=spec), \
+                mock.patch.object(self.gufo, "status", return_value={"owned": False, "running": False}), \
+                mock.patch.object(core, "port_in_use", return_value=False), \
+                mock.patch.object(core, "guard_blockers", return_value=[]), \
+                mock.patch.object(core, "run_cmd", return_value={"code": 0, "stdout": "abc123\n", "stderr": ""}) as run_cmd, \
+                mock.patch.object(core, "write_state"):
+            result = self.gufo.start("deepseek41", self.cfg)
+        self.assertTrue(result["ok"])
+        args = run_cmd.call_args[0][0]
+        self.assertEqual(args[0], "podman")
+        self.assertEqual(args[1], "run")
+
     def test_dsh_models(self) -> None:
         gufo_models, omni_models = self.gufo.dsh_models(self.cfg)
         self.assertEqual(len(gufo_models), 22)

@@ -616,7 +616,7 @@ def start(
     blockers = core.guard_blockers(cfg, engine="gufo")
     if blockers:
         raise GufoError("Démarrage refusé :\n  - " + "\n  - ".join(blockers))
-    result = core.run_cmd(spec["args"], timeout=120)
+    result = core.run_cmd(["podman"] + spec["args"], timeout=120)
     output = (result.get("stdout") or "") + (result.get("stderr") or "")
     if result.get("code") != 0:
         raise GufoError(f"podman run a échoué (code {result.get('code')}) : {core._tail(output, 1200)}")
@@ -868,7 +868,7 @@ def omni_start(
     if blockers:
         raise GufoError("Démarrage refusé :\n  - " + "\n  - ".join(blockers))
     if spec.get("image"):
-        result = core.run_cmd(spec["args"], timeout=120)
+        result = core.run_cmd(["podman"] + spec["args"], timeout=120)
         output = (result.get("stdout") or "") + (result.get("stderr") or "")
         if result.get("code") != 0:
             raise GufoError(f"podman run a échoué (code {result.get('code')}) : {core._tail(output, 1200)}")
