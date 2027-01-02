@@ -38,6 +38,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 
 import brlauncher_core as core
+import brlauncher_gufo as gufo_mod
 
 LOOPBACK = "127.0.0.1"
 LOG = logging.getLogger("blackriver.gateway")
@@ -111,6 +112,19 @@ def build_routes(cfg: dict[str, Any] | None = None) -> dict[str, ModelRoute]:
             )
     except Exception:
         LOG.exception("construction des routes DeepRiver impossible")
+    try:
+        for row in gufo_mod.list_variants(cfg):
+            engine = "omni" if row.get("modality") == "omni" else "gufo"
+            routes[row["dsh_id"]] = ModelRoute(
+                model_id=row["dsh_id"],
+                engine=engine,
+                key=row["key"],
+                label=row.get("label") or row["key"],
+                available=bool(row.get("available")),
+                context_window=int(row.get("context") or core.DSH_CONTEXT_WINDOW),
+            )
+    except Exception:
+        LOG.exception("construction des routes Gufo impossible")
     # Alias historique publié par DeepRiver (start.sh / harness) : route explicite
     # vers le profil Flash par défaut.
     alias = "blackriver-deepriver-flash-1214"
@@ -131,7 +145,11 @@ def build_routes(cfg: dict[str, Any] | None = None) -> dict[str, ModelRoute]:
 
 
 def _engine_probe_url(route: ModelRoute, cfg: dict[str, Any]) -> str:
-    if route.engine == "halogen":
+    if route.engine == "gufo":
+        port = int((cfg.get("gufo") or {}).get("api_port") or 8744)
+    elif route.engine == "omni":
+        port = int((cfg.get("gufo") or {}).get("omni_port") or 8745)
+    elif route.engine == "halogen":
         port = int(cfg["halogen"].get("api_port") or 8741)
     else:
         port = int(cfg["deepriver"].get("port") or 8092)
@@ -154,6 +172,12 @@ class GatewaySupervisor:
         stop_deepriver_fn: Callable[..., dict[str, Any]] | None = None,
         halogen_status_fn: Callable[..., dict[str, Any]] | None = None,
         deepriver_status_fn: Callable[..., dict[str, Any]] | None = None,
+        start_gufo_fn: Callable[..., dict[str, Any]] | None = None,
+        stop_gufo_fn: Callable[..., dict[str, Any]] | None = None,
+        gufo_status_fn: Callable[..., dict[str, Any]] | None = None,
+        start_omni_fn: Callable[..., dict[str, Any]] | None = None,
+        stop_omni_fn: Callable[..., dict[str, Any]] | None = None,
+        omni_status_fn: Callable[..., dict[str, Any]] | None = None,
         memory_fn: Callable[[], dict[str, Any]] | None = None,
         workloads_fn: Callable[[], list[dict[str, Any]]] | None = None,
         clock_fn: Callable[[], float] | None = None,
@@ -194,6 +218,12 @@ class GatewaySupervisor:
         self._stop_deepriver = stop_deepriver_fn or core.deepriver_stop
         self._halogen_status = halogen_status_fn or core.halogen_status
         self._deepriver_status = deepriver_status_fn or core.deepriver_status
+        self._start_gufo = start_gufo_fn or gufo_mod.start
+        self._stop_gufo = stop_gufo_fn or gufo_mod.stop
+        self._gufo_status = gufo_status_fn or gufo_mod.status
+        self._start_omni = start_omni_fn or gufo_mod.omni_start
+        self._stop_omni = stop_omni_fn or gufo_mod.omni_stop
+        self._omni_status = omni_status_fn or gufo_mod.omni_status
         self._memory = memory_fn or core.host_memory
         self._workloads = workloads_fn or core.kfd_workloads
         self._log = logger or LOG.info
@@ -271,6 +301,30 @@ class GatewaySupervisor:
                 self.phase = "ready"
                 self.last_used = self._now()
                 return True
+        try:
+            gs = self._gufo_status(self.cfg, query_health=False)
+        except Exception:
+            gs = {}
+        if gs.get("owned") and gs.get("running"):
+            route = self.routes.get(str(gs.get("variant") or ""))
+            if route is not None and route.engine == "gufo":
+                self.active = route
+                self.active_url = _engine_probe_url(route, self.cfg)
+                self.phase = "ready"
+                self.last_used = self._now()
+                return True
+        try:
+            os = self._omni_status(self.cfg, query_health=False)
+        except Exception:
+            os = {}
+        if os.get("owned") and os.get("running"):
+            route = self.routes.get(str(os.get("variant") or ""))
+            if route is not None and route.engine == "omni":
+                self.active = route
+                self.active_url = _engine_probe_url(route, self.cfg)
+                self.phase = "ready"
+                self.last_used = self._now()
+                return True
         return False
 
     def refresh_routes(self) -> dict[str, ModelRoute]:
@@ -333,6 +387,12 @@ class GatewaySupervisor:
     # -- moteurs ------------------------------------------------------------
     def _engine_running(self, route: ModelRoute) -> bool:
         try:
+            if route.engine == "gufo":
+                status = self._gufo_status(self.cfg, query_health=False)
+                return bool(status.get("owned") and status.get("running") and status.get("variant") == route.key)
+            if route.engine == "omni":
+                status = self._omni_status(self.cfg, query_health=False)
+                return bool(status.get("owned") and status.get("running") and status.get("variant") == route.key)
             if route.engine == "halogen":
                 status = self._halogen_status(self.cfg, query_health=False)
                 return bool(status.get("owned") and status.get("running") and status.get("model_id") == route.model_id)
@@ -342,7 +402,21 @@ class GatewaySupervisor:
             return False
 
     def _stop_active_engine(self, route: ModelRoute) -> None:
-        if route.engine == "halogen":
+        if route.engine == "gufo":
+            try:
+                result = self._stop_gufo(self.cfg)
+            except Exception as error:
+                if "Aucun conteneur" in str(error) or "Aucun" in str(error):
+                    return
+                raise
+        elif route.engine == "omni":
+            try:
+                result = self._stop_omni(self.cfg)
+            except Exception as error:
+                if "Aucun" in str(error):
+                    return
+                raise
+        elif route.engine == "halogen":
             try:
                 result = self._stop_halogen(self.cfg)
             except Exception as error:
@@ -393,7 +467,15 @@ class GatewaySupervisor:
         while True:
             if cancel_event is not None and cancel_event.is_set():
                 raise GatewayError(499, "client_disconnected", "Le client s'est déconnecté.")
-            if route.engine == "halogen":
+            if route.engine == "gufo":
+                status = self._gufo_status(self.cfg, query_health=True)
+                ready = bool(status.get("owned") and status.get("running") and status.get("ready"))
+                model_ok = status.get("variant") == route.key
+            elif route.engine == "omni":
+                status = self._omni_status(self.cfg, query_health=True)
+                ready = bool(status.get("owned") and status.get("running") and status.get("ready"))
+                model_ok = status.get("variant") == route.key
+            elif route.engine == "halogen":
                 status = self._halogen_status(self.cfg, query_health=True)
                 ready = bool(status.get("owned") and status.get("running") and status.get("ready"))
                 model_ok = status.get("model_present") is not False
@@ -409,7 +491,17 @@ class GatewaySupervisor:
 
     def _start_engine(self, route: ModelRoute, *, cancel_event: threading.Event | None = None) -> str:
         timeout = core.timeout_or_none(self._gw().get("startup_timeout_s"))
-        if route.engine == "halogen":
+        if route.engine == "gufo":
+            result = self._start_gufo(route.key, self.cfg)
+            record = result.get("record") or {}
+            if record.get("variant") != route.key:
+                raise GatewayError(502, "model_mismatch", "Gufo a démarré une variante inattendue.")
+        elif route.engine == "omni":
+            result = self._start_omni(route.key, self.cfg)
+            record = result.get("record") or {}
+            if record.get("variant") != route.key:
+                raise GatewayError(502, "model_mismatch", "Le preset omni a démarré une variante inattendue.")
+        elif route.engine == "halogen":
             result = self._start_halogen(route.key, self.cfg, require_ready=True)
             record = result.get("record") or {}
             if record.get("model_id") != route.model_id:
@@ -1511,6 +1603,8 @@ def gateway_status(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     out["llm"] = _http_json_local(f"{base}/health", 1.5) if state["daemon_running"] else None
     out["npu"] = _http_json_local(f"http://{host}:{state['npu_port']}/health", 1.5) if state["daemon_running"] else None
     out["mcp"] = _http_json_local(f"http://{host}:{state['mcp_port']}/health", 1.5) if state["daemon_running"] else None
+    out["gufo"] = gufo_mod.status(cfg, query_health=False)
+    out["omni"] = gufo_mod.omni_status(cfg, query_health=False)
     out["running"] = bool(state["daemon_running"] and out["llm"] is not None)
     return out
 

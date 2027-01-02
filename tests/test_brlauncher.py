@@ -806,6 +806,20 @@ class GufoTests(unittest.TestCase):
         self.assertIn("audio", omni_models[0]["input"])
         self.assertIn("image", omni_models[0]["input"])
 
+    def test_gateway_routes_include_gufo_and_omni(self) -> None:
+        import brlauncher_gateway as gateway
+
+        routes = gateway.build_routes(self.cfg)
+        self.assertIn("deepseek41", routes)
+        self.assertEqual(routes["deepseek41"].engine, "gufo")
+        self.assertIn("minicpm-o-5_5-uncensored-q4_k_m", routes)
+        self.assertEqual(routes["minicpm-o-5_5-uncensored-q4_k_m"].engine, "omni")
+        supervisor = gateway.GatewaySupervisor(self.cfg, adopt=False, adopt_lease=False)
+        models = supervisor.list_models(refresh=False)
+        ids = {model["id"] for model in models["data"]}
+        self.assertIn("deepseek41", ids)
+        self.assertIn("minicpm-o-5_5-uncensored-q4_k_m", ids)
+
     def test_cli_list_and_download_dry_run(self) -> None:
         listed = subprocess.run(
             [sys.executable, str(ROOT / "brlauncher"), "gufo", "list", "--json"],
@@ -2653,8 +2667,10 @@ class DeepRiverAndDshTests(unittest.TestCase):
         self.assertEqual(len(dr["models"]), 11)
         self.assertEqual(len(gufo["models"]), 22)
         self.assertEqual(len(omni["models"]), 1)
-        self.assertEqual(gufo["baseURL"], "http://127.0.0.1:8744/v1")
-        self.assertEqual(omni["baseURL"], "http://127.0.0.1:8745/v1")
+        self.assertEqual(gufo["baseURL"], "http://127.0.0.1:8740/v1")
+        self.assertEqual(omni["baseURL"], "http://127.0.0.1:8740/v1")
+        self.assertEqual(gufo["apiKey"], "blackriver")
+        self.assertEqual(omni["apiKey"], "blackriver")
         hal_model_ids = [model["id"] for model in hal["models"]]
         self.assertIn("halogen-selfsynth-halogen-loom", hal_model_ids)
         self.assertIn("halogen-deepseek-v41-flash-loom", hal_model_ids)

@@ -4236,6 +4236,7 @@ def dsh_model_entries(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
                 "api": "openai-completions",
                 "baseURL": gateway_v1,
                 "apiKeyEnv": DSH_API_KEY_ENV,
+                "apiKey": "blackriver",
                 "streamIdleTimeoutMs": DSH_HALOGEN_STREAM_IDLE_TIMEOUT_MS,
                 "timeoutMs": DSH_REQUEST_TIMEOUT_MS,
                 "compat": {
@@ -4249,6 +4250,7 @@ def dsh_model_entries(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
                 "api": "openai-completions",
                 "baseURL": gateway_v1,
                 "apiKeyEnv": DSH_API_KEY_ENV,
+                "apiKey": "blackriver",
                 "streamIdleTimeoutMs": DSH_DEEPRIVER_STREAM_IDLE_TIMEOUT_MS,
                 "timeoutMs": DSH_REQUEST_TIMEOUT_MS,
                 "compat": {
@@ -4261,8 +4263,9 @@ def dsh_model_entries(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
             DSH_GUFO_PROVIDER: {
                 "displayName": "BlackRiver Launcher — Gufo",
                 "api": "openai-completions",
-                "baseURL": f"http://127.0.0.1:{int((cfg.get('gufo') or {}).get('api_port') or 8744)}/v1",
+                "baseURL": gateway_v1,
                 "apiKeyEnv": DSH_API_KEY_ENV,
+                "apiKey": "blackriver",
                 "streamIdleTimeoutMs": DSH_MAX_TIMER_DELAY_MS,
                 "timeoutMs": DSH_REQUEST_TIMEOUT_MS,
                 "compat": {
@@ -4274,8 +4277,9 @@ def dsh_model_entries(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
             DSH_OMNI_PROVIDER: {
                 "displayName": "BlackRiver Launcher — Gufo Omni",
                 "api": "openai-completions",
-                "baseURL": f"http://127.0.0.1:{int((cfg.get('gufo') or {}).get('omni_port') or 8745)}/v1",
+                "baseURL": gateway_v1,
                 "apiKeyEnv": DSH_API_KEY_ENV,
+                "apiKey": "blackriver",
                 "streamIdleTimeoutMs": DSH_MAX_TIMER_DELAY_MS,
                 "timeoutMs": DSH_REQUEST_TIMEOUT_MS,
                 "compat": {
